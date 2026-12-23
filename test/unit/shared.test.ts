@@ -123,7 +123,7 @@ describe('export', () => {
 describe('looks', () => {
   it('has everything each look needs', () => {
     for (const s of STYLES) {
-      for (const f of ['scene.html', 'cast.json', 'preview.mp4', 'poster.jpg', 'thumb.jpg']) expect(fs.existsSync(`resources/styles/${s.id}/${f}`), `${s.id}/${f}`).toBe(true)
+      for (const f of ['scene.html', 'cast.json', 'preview.webp', 'preview.mp3', 'poster.jpg', 'thumb.jpg']) expect(fs.existsSync(`resources/styles/${s.id}/${f}`), `${s.id}/${f}`).toBe(true)
       const skill = fs.readFileSync(`resources/plugin/skills/style-${s.id}/SKILL.md`, 'utf8')
       expect(skill).toMatch(new RegExp(`^---\\nname: style-${s.id}\\ndescription: .+\\n---\\n`))
       for (const f of [s.captionFont, ...s.fonts.map((x) => x.family)]) expect(FONT_FILES).toHaveProperty([f])

@@ -5,10 +5,10 @@ import { call } from '../lib/bridge'
 import { calm } from '../lib/place'
 import { blankDraft, get, goSettings, openProject, pickLook, set, setDraft, toast, useStudio, type Draft } from '../lib/store'
 import { Button, Field, NumberField, Segments, Select, Switch } from '../ui/controls'
-import { reel, usePlayable } from '../lib/host'
+import { reel } from '../lib/host'
 
 export const LENGTHS = [15, 30, 45, 60, 90]
-export const lookUrl = (id: string, f: 'preview.mp4' | 'poster.jpg' | 'thumb.jpg') => reel('media', `styles/${id}/${f}`)
+export const lookUrl = (id: string, f: 'preview.webp' | 'preview.mp3' | 'poster.jpg' | 'thumb.jpg') => reel('media', `styles/${id}/${f}`)
 
 export function useDrawFilm() {
   const [busy, setBusy] = useState(false)
@@ -53,11 +53,15 @@ export function LookPicker({ onPick }: { onPick?: (s: VideoStyle) => void }) {
     </div>
   )
 }
-/** The chosen look, moving, so the choice is made by eye. */
-export function LookVideo({ id, name }: { id: string; name: string }) {
-  const src = usePlayable(lookUrl(id, 'preview.mp4'))
-  return <figure className="look-video"><span className="cel"><video key={id} src={src} poster={lookUrl(id, 'poster.jpg')} autoPlay={!calm()} loop muted playsInline aria-label={`Example of ${name}`} /></span><figcaption>{name}</figcaption></figure>
+/** A look's example. It is a picture that moves, not a video, so a page full of them needs no player and stays light. */
+export function Example({ id, name, moving, round = 0, onClick }: { id: string; name: string; moving: boolean; round?: number; onClick?: () => void }) {
+  const still = lookUrl(id, 'poster.jpg')
+  return <img key={`${id}${moving ? round : ''}`} src={moving ? `${lookUrl(id, 'preview.webp')}${round ? `?round=${round}` : ''}` : still} style={{ backgroundImage: `url("${still}")`, backgroundSize: 'cover' }} alt={`Example of ${name}`} draggable={false} onClick={onClick} />
 }
+/** The chosen look, moving, so the choice is made by eye. */
+export const LookVideo = ({ id, name }: { id: string; name: string }) => (
+  <figure className="look-video"><span className="cel"><Example id={id} name={name} moving={!calm()} /></span><figcaption>{name}</figcaption></figure>
+)
 export const SHAPE_NAMES: [Draft['aspect'], string][] = [['9:16', 'Tall, 9:16'], ['4:5', 'Portrait, 4:5'], ['1:1', 'Square, 1:1'], ['16:9', 'Wide, 16:9']]
 export const CAPTION_NAMES: [Draft['captions'], string][] = [['auto', 'Where they help'], ['off', 'None'], ['plain', 'Plain'], ['strip', 'On a strip'], ['words', 'Word by word'], ['spoken', 'Big, spoken word lit']]
 export const PACES: { value: Draft['pacing']; label: string }[] = [{ value: 'calm', label: 'Calm' }, { value: 'balanced', label: 'Balanced' }, { value: 'quick', label: 'Quick' }]

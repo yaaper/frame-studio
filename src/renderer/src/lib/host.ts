@@ -1,6 +1,5 @@
 import { invoke } from '@tauri-apps/api/core'
 import { listen } from '@tauri-apps/api/event'
-import { useEffect, useState } from 'react'
 import { CALLS, EVENTS, type StudioBridge } from '../../../shared/api'
 
 /** Where the engine serves films, looks and sounds. Windows gives every app address a web form. */
@@ -29,7 +28,7 @@ export async function connect() {
 }
 
 const kept = new Map<string, Promise<string>>()
-/** Not every system can play sound and video straight from the engine's own address, so the file is fetched first. */
+/** Not every system can play sound straight from the engine's own address, so the file is fetched first. */
 export function playable(url: string): Promise<string> {
   let p = kept.get(url)
   if (!p) {
@@ -40,10 +39,4 @@ export function playable(url: string): Promise<string> {
     if (kept.size > 24) { const [old, was] = kept.entries().next().value!; kept.delete(old); void was.then((u) => setTimeout(() => URL.revokeObjectURL(u), 60000), () => {}) }
   }
   return p
-}
-/** The same for a picture that moves. Nothing is fetched before it is needed. */
-export function usePlayable(url: string, now = true) {
-  const [src, setSrc] = useState<string>()
-  useEffect(() => { let on = true; setSrc(undefined); if (now) playable(url).then((u) => on && setSrc(u), () => {}); return () => { on = false } }, [url, now])
-  return src
 }

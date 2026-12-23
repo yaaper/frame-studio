@@ -30,7 +30,8 @@ for (const [s, [, music, at]] of Object.entries(looks)) {
   const r = await page.evaluate(() => (window as any).last)
   if (!r.file) throw new Error(r.error)
   const out = path.join(root, 'resources/styles', s)
-  execFileSync('ffmpeg', ['-v', 'error', '-y', '-i', r.file, '-vf', 'scale=720:-2', '-c:v', 'libx264', '-crf', '22', '-preset', 'slow', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '96k', '-movflags', '+faststart', path.join(out, 'preview.mp4')])
+  execFileSync('ffmpeg', ['-v', 'error', '-y', '-i', r.file, '-an', '-vf', 'fps=20,scale=432:-2:flags=lanczos', '-c:v', 'libwebp_anim', '-q:v', '58', '-compression_level', '4', '-loop', '0', path.join(out, 'preview.webp')])
+  execFileSync('ffmpeg', ['-v', 'error', '-y', '-i', r.file, '-vn', '-c:a', 'libmp3lame', '-b:a', '96k', '-ar', '44100', path.join(out, 'preview.mp3')])
   execFileSync('ffmpeg', ['-v', 'error', '-y', '-ss', String(at), '-i', r.file, '-frames:v', '1', '-vf', 'scale=102:-2:flags=area', '-q:v', '3', path.join(out, 'thumb.jpg')])
   execFileSync('ffmpeg', ['-v', 'error', '-y', '-ss', String(at), '-i', r.file, '-frames:v', '1', '-vf', 'scale=540:-2', '-q:v', '3', path.join(out, 'poster.jpg')])
 }

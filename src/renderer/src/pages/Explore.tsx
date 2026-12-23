@@ -3,21 +3,34 @@ import { STYLES, type VideoStyle } from '../../../shared/styles'
 import { calm } from '../lib/place'
 import { go, pickLook } from '../lib/store'
 import { Button, IconButton } from '../ui/controls'
-import { lookUrl } from './composer'
-import { usePlayable } from '../lib/host'
+import { Example, lookUrl } from './composer'
+import { playable } from '../lib/host'
 
 function LookCard({ s, loud, setLoud }: { s: VideoStyle; loud: boolean; setLoud: (on: boolean) => void }) {
-  const v = useRef<HTMLVideoElement>(null)
+  const box = useRef<HTMLDivElement>(null)
   const [seen, setSeen] = useState(false)
-  const src = usePlayable(lookUrl(s.id, 'preview.mp4'), seen)
   const [on, setOn] = useState(!calm())
-  useEffect(() => { const io = new IntersectionObserver(([e]) => setSeen(e.isIntersecting), { threshold: 0.15 }); io.observe(v.current!); return () => io.disconnect() }, [])
-  useEffect(() => { const el = v.current!; if (on && seen && src) void el.play().catch(() => setOn(false)); else el.pause() }, [on, seen, src])
-  useEffect(() => { v.current!.muted = !loud; if (loud) { v.current!.currentTime = 0; setOn(true) } }, [loud])
+  // Each round starts the picture from its beginning, so it stays together with the sound.
+  const [round, setRound] = useState(0)
+  useEffect(() => { const io = new IntersectionObserver(([e]) => setSeen(e.isIntersecting), { threshold: 0.15 }); io.observe(box.current!); return () => io.disconnect() }, [])
+  useEffect(() => { if (loud) setOn(true) }, [loud])
+  useEffect(() => {
+    if (!loud || !on) return
+    let sound: HTMLAudioElement | null = null
+    let here = true
+    void playable(lookUrl(s.id, 'preview.mp3')).then((url) => {
+      if (!here) return
+      sound = new Audio(url)
+      const go = () => { setRound((n) => n + 1); void sound!.play().catch(() => setLoud(false)) }
+      sound.onended = go
+      go()
+    }, () => setLoud(false))
+    return () => { here = false; if (sound) { sound.onended = null; sound.pause() } }
+  }, [loud, on])
   return (
     <article className="look-card">
-      <div className="cel">
-        <video ref={v} src={src} poster={lookUrl(s.id, 'poster.jpg')} loop muted playsInline preload="metadata" aria-label={`Example of ${s.name}`} onClick={() => setOn(!on)} />
+      <div className="cel" ref={box}>
+        <Example id={s.id} name={s.name} moving={on && seen} round={round} onClick={() => setOn(!on)} />
         <span className="look-tools"><IconButton icon={on ? 'pause' : 'play'} label={on ? 'Pause' : 'Play'} onClick={() => setOn(!on)} /><IconButton icon={loud ? 'sound' : 'mute'} label={loud ? 'Turn sound off' : 'Play with sound'} onClick={() => setLoud(!loud)} /></span>
       </div>
       <h2>{s.name}</h2>

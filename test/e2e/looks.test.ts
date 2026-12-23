@@ -62,3 +62,12 @@ test('picking a look told by a voice turns narration on, and never overrules the
   await voice.click({ force: true }); assert.equal(await on(), false)
   await look('Cartoon world'); assert.equal(await on(), false)
 })
+test('leaving the Looks page while its examples still load never freezes the window', async () => {
+  const go = (n: string) => s.page.getByRole('navigation').getByRole('button', { name: n }).click()
+  const back = s.page.getByRole('button', { name: 'Back to projects' }); if (await back.count()) await back.click()
+  for (const stay of [0, 150, 400, 600]) { await go('Looks'); await s.page.waitForTimeout(stay); await go('Home') }
+  await go('Looks'); await s.page.waitForTimeout(500)
+  // Video players made the page engine hang here. The examples are moving pictures instead.
+  assert.equal(await s.page.locator('video').count(), 0)
+  assert.ok(await s.page.locator('.look-card img').first().evaluate((e) => e.complete && e.naturalWidth > 0))
+})
