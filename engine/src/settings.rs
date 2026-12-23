@@ -1,0 +1,108 @@
+//! What the person has chosen, and where things are kept on this computer.
+use crate::fail::Res;
+use crate::files::write_json;
+use crate::looks::looks;
+use crate::model::{MAX_SECONDS, MIN_SECONDS, aspects, captions, pacing};
+use crate::shape::{Extra, Shape, Shape::*, one, part, text};
+use crate::words::{DATA_NAME, NAME};
+use serde::{Deserialize, Serialize};
+use serde_json::{Map, Value, json};
+use std::path::{Path, PathBuf};
+use std::sync::{LazyLock, RwLock};
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct FilmDefaults { pub style: String, pub aspect: String, pub seconds: f64, pub pacing: String, pub captions: String, pub language: String, pub music: String, pub sfx: bool }
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct ExportDefaults { pub height: f64, pub fps: f64, pub quality: String, pub sound: bool, pub after: String }
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Settings {
+    pub film: FilmDefaults, pub export: ExportDefaults, pub open_in: String, pub layout: String, pub motion: String, pub claude_path: String, pub model: String, pub projects_dir: String, pub export_dir: String,
+    pub workers: f64, pub preview_quality: f64, pub review_pass: bool, pub voice_command: String,
+}
+type Fields = Vec<(&'static str, Shape)>;
+fn film() -> Fields {
+    let mut styles = vec![String::new()];
+    styles.extend(looks().iter().map(|s| s.id.clone()));
+    vec![("style", One(styles)), ("aspect", aspects()), ("seconds", Num(MIN_SECONDS, MAX_SECONDS)), ("pacing", pacing()), ("captions", captions()), ("language", Text(1, 60)), ("music", one(&["auto", "off"])), ("sfx", Bool)]
+}
+fn export() -> Fields { vec![("height", Of(&[1080.0, 720.0])), ("fps", Of(&[0.0, 24.0, 25.0, 30.0, 50.0, 60.0])), ("quality", one(&["draft", "good", "best"])), ("sound", Bool), ("after", one(&["nothing", "folder", "play"]))] }
+fn plain() -> Fields { vec![("openIn", one(&["director", "editor"])), ("layout", one(&["strip", "desk"])), ("motion", one(&["system", "less"]))] }
+fn tail() -> Fields { vec![("workers", Int(1.0, 8.0)), ("previewQuality", Num(0.25, 1.0)), ("reviewPass", Bool), ("voiceCommand", text(1000))] }
+fn model() -> Shape { one(&["default", "sonnet", "opus", "haiku"]) }
+
+/// What the window may change directly. Folders and programs are only ever picked in the system's own window.
+pub fn patch_shape() -> Shape {
+    let mut f = vec![("film", Obj(part(film()), Extra::Refuse)), ("export", Obj(part(export()), Extra::Refuse))];
+    f.extend(plain());
+    f.extend(vec![("claudePath", Is(json!(""))), ("model", model())]);
+    f.extend(tail());
+    Obj(part(f), Extra::Refuse)
+}
+fn home() -> PathBuf { dirs::home_dir().unwrap_or_else(|| PathBuf::from(".")) }
+/// Settings and saved films stay where they have always been, whatever the product is called.
+pub fn user_dir(p: &str) -> PathBuf {
+    let base = std::env::var_os("REEL_USER_DATA").map(PathBuf::from).unwrap_or_else(|| dirs::config_dir().unwrap_or_else(home).join(DATA_NAME));
+    if p.is_empty() { base } else { base.join(p) }
+}
+/// Fonts, looks, sounds and Claude's guides: next to the installed program, or in this repository while developing.
+pub fn resources(p: &str) -> PathBuf {
+    static BASE: LazyLock<PathBuf> = LazyLock::new(|| {
+        if let Some(r) = std::env::var_os("REEL_RESOURCES") { return r.into() }
+        let exe = std::env::current_exe().and_then(std::fs::canonicalize).unwrap_or_default();
+        let dir = exe.parent().unwrap_or(Path::new("."));
+        let near = [dir.join("studio"), dir.join("../lib").join(NAME).join("studio"), dir.join("../Resources/studio")];
+        near.into_iter().find(|d| d.is_dir()).unwrap_or_else(|| Path::new(env!("CARGO_MANIFEST_DIR")).join("../resources"))
+    });
+    BASE.join(p)
+}
+pub fn usual() -> Settings {
+    let root = std::env::var_os("REEL_HOME").map(PathBuf::from).unwrap_or_else(|| dirs::video_dir().unwrap_or_else(|| home().join("Videos")).join(DATA_NAME));
+    let dir = |n: &str| root.join(n).to_string_lossy().into_owned();
+    Settings {
+        film: FilmDefaults { style: String::new(), aspect: "9:16".into(), seconds: 30.0, pacing: "balanced".into(), captions: "auto".into(), language: "English".into(), music: "auto".into(), sfx: true },
+        export: ExportDefaults { height: 1080.0, fps: 0.0, quality: "good".into(), sound: true, after: "nothing".into() },
+        open_in: "director".into(), layout: "strip".into(), motion: "system".into(), claude_path: String::new(), model: "default".into(), projects_dir: dir("Projects"), export_dir: dir("Exports"), workers: 3.0, preview_quality: 0.6, review_pass: true, voice_command: String::new(),
+    }
+}
+static NOW: RwLock<Option<Settings>> = RwLock::new(None);
+/// One damaged value must not take the others with it, least of all the folder the films are in.
+fn keep(base: &mut Map<String, Value>, shape: &Fields, from: &Value) {
+    for (k, s) in shape { if let Some(Ok(v)) = from.get(*k).map(|v| s.check(Some(v))) { base.insert(k.to_string(), v); } }
+}
+pub fn settings() -> Settings {
+    if let Some(s) = NOW.read().unwrap_or_else(|e| e.into_inner()).as_ref() { return s.clone() }
+    let saved: Value = std::fs::read_to_string(user_dir("settings.json")).ok().and_then(|t| serde_json::from_str(&t).ok()).unwrap_or(Value::Null);
+    let mut v = json!(usual());
+    if let Some(m) = v.as_object_mut() {
+        let mut all = plain();
+        all.extend(vec![("claudePath", text(500)), ("model", model()), ("projectsDir", Text(1, 500)), ("exportDir", Text(1, 500))]);
+        all.extend(tail());
+        keep(m, &all, &saved);
+        for (k, f) in [("film", film()), ("export", export())] { if let Some(m) = m.get_mut(k).and_then(Value::as_object_mut) { keep(m, &f, &saved[k]) } }
+    }
+    let s: Settings = serde_json::from_value(v).unwrap_or_else(|_| usual());
+    *NOW.write().unwrap_or_else(|e| e.into_inner()) = Some(s.clone());
+    s
+}
+/// Takes a change that has already been checked, and keeps everything else.
+pub fn save(patch: &Map<String, Value>) -> Res<Settings> {
+    let mut v = json!(settings());
+    for (k, x) in patch {
+        match (v[k.as_str()].as_object_mut(), x.as_object()) {
+            (Some(old), Some(new)) => old.extend(new.clone()),
+            _ => v[k.as_str()] = x.clone(),
+        }
+    }
+    let s: Settings = serde_json::from_value(v)?;
+    write_json(&user_dir("settings.json"), &s)?;
+    *NOW.write().unwrap_or_else(|e| e.into_inner()) = Some(s.clone());
+    Ok(s)
+}
+pub fn save_one(k: &str, v: impl Into<Value>) -> Res<Settings> { let mut m = Map::new(); m.insert(k.into(), v.into()); save(&m) }
+/// Everything back to usual, except folders, the voice and the Claude program.
+pub fn reset() -> Res<Settings> {
+    let mut m = json!(usual()).as_object().cloned().unwrap_or_default();
+    for k in ["projectsDir", "exportDir", "claudePath", "voiceCommand"] { m.remove(k); }
+    save(&m)
+}

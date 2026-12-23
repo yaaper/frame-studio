@@ -1,0 +1,186 @@
+//! Everything the app says to Claude.
+use crate::js::{fixed, head, num, round};
+use crate::looks::look;
+use crate::model::{Project, Scene};
+use crate::words::NAME;
+
+fn quote(s: &str) -> String { format!("<<<\n{}\n>>>", s.trim()) }
+fn bullets<T>(l: &[T], f: impl Fn(&T) -> String) -> String { l.iter().map(|x| format!("- {}", f(x))).collect::<Vec<_>>().join("\n") }
+fn when(yes: bool, s: impl Into<String>) -> String { if yes { s.into() } else { String::new() } }
+
+pub fn brief_text(p: &Project) -> String {
+    let b = &p.brief;
+    let s = look(&b.style);
+    let voice = if s.narrated { "Yes, and it leads the film. The voice runs from the first second to the last with only short breaths: 2.2 to 2.5 words for each second of a scene. Write it per scene in `narration`, in short spoken sentences. Each scene shows what is being said at that moment" } else { "Yes. Write it per scene in `narration`" };
+    let captions = match () {
+        _ if b.captions == "off" => "No captions.",
+        _ if b.narration => "The app makes captions from the narration. Leave `captions` empty.",
+        _ if b.captions == "auto" && b.style == "kinetic-type" => "No captions: the type is the film.",
+        _ if b.captions == "auto" => "Captions only if the film needs words the picture cannot carry. Zero to four short lines in the whole film.",
+        _ => "Write short captions where words help.",
+    };
+    let pace = match b.pacing.as_str() { "calm" => "Calm. Longer holds, fewer cuts.", "quick" => "Quick. Short scenes, tight holds.", _ => "Balanced." };
+    let music = match b.music.as_str() { "off" => "none, set `music` to null".to_string(), "auto" => "choose the track that fits".into(), m => format!("the person asked for: {m}") };
+    format!("THE BRIEF
+What the person wants (their words, follow them):
+{story}
+{message}{title}Length: {seconds} seconds. Frame: {w}×{h} at {fps} fps.
+Look: {name} (style id {style}).
+Kind of story: {kind}.
+Language of every word on screen{spoken}: {language}.
+Pacing: {pace}
+{colours}Narration: {narration}
+Captions: {captions}
+Music: {music}.
+Sound effects: {sfx}.",
+        story = quote(&b.story), message = when(!b.message.is_empty(), format!("Core message:\n{}\n", quote(&b.message))), title = if b.title.is_empty() { "Title: suggest one, under six words.\n".to_string() } else { format!("Title: {}\n", b.title) },
+        seconds = num(b.seconds), w = num(p.width), h = num(p.height), fps = num(p.fps), name = s.name, style = s.id, kind = b.format.as_deref().unwrap_or("choose what fits the brief"), spoken = when(b.narration, " and of the narration"), language = b.language,
+        colours = when(!b.colors.is_empty(), format!("Colour wishes: {}\n", b.colors)), narration = if b.narration { format!("{voice}.") } else { "None. Leave `narration` empty.".into() }, sfx = if b.sfx { "yes, sparingly" } else { "none" })
+}
+const FINISH: &str = "When everything is written, reply with one or two short plain sentences for the person who asked. Talk about the film, not about files, code or checks, and never say what you could not see or test, or that something still has to be rendered or checked: the app does that. No lists, no headings, no bold.";
+
+pub fn story(p: &Project) -> String {
+    let style = &p.brief.style;
+    format!(r#"You are the director and animator inside {NAME}, a studio that turns a written story into a short animated film. You work only with the files in this folder.
+
+First load these skills with the Skill tool: reel:storytelling, reel:short-form-video, reel:creative-direction, reel:sound-design, reel:style-{style}.
+
+{brief}
+
+THIS STEP: story and storyboard only. Write two files and no scenes.
+
+1. creative-direction.json with title, logline, format, tone, palette (names to hex), cast (id to kit cast fields, see the Figures part of reference/kit.md{cast}), environment, motion, sound.
+
+2. storyboard.json:
+{{
+  "title": "…",
+  "music": {{ "track": "<id from reference/sounds.json>", "volume": 0.5 }} or null,
+  "scenes": [
+    {{
+      "id": "scene-001",
+      "name": "Two to four plain words",
+      "description": "What we see happen, in one or two sentences anyone can picture",
+      "purpose": "What this scene does for the story",
+      "duration": 4.5,
+      "elements": ["what has to be drawn"],
+      "action": "who does what, in order, with rough times",
+      "camera": "framing and movement, or still",
+      "sound": [{{ "sound": "<id>", "at": 0.4, "volume": 0.6 }}],
+      "captions": [{{ "text": "…", "at": 0.5, "duration": 2 }}],
+      "narration": "",
+      "transition": {{ "type": "cut", "duration": 0.4 }}
+    }}
+  ]
+}}
+Ids run scene-001, scene-002 and so on in story order. Durations add up to {seconds}. transition is how the scene arrives: cut, crossfade, dip, blur, wipe-left, wipe-up, iris or push. The first scene is a cut.
+
+{FINISH}"#, brief = brief_text(p), cast = when(style == "kinetic-type", "; an empty object is fine for this look"), seconds = num(p.brief.seconds))
+}
+pub fn scenes(p: &Project, todo: &[Scene], fresh: bool) -> String {
+    let opening = when(fresh, format!("You are the director and animator inside {NAME}. You work only with the files in this folder. This film is already planned: read creative-direction.json and storyboard.json first, and load reel:style-{}.\n\n{}\n\n", p.brief.style, brief_text(p)));
+    let y = p.caption_style.y;
+    let band = when(!p.captions.is_empty(), format!("This film has captions. The app draws them across the band from {}% to {}% of the height. {}", num(round((y - 0.06) * 100.0)), num(round((y + 0.06) * 100.0)),
+        if p.caption_style.look == "spoken" { "They are large and outlined, so legs, ground and furniture may pass behind them. Keep faces, hands that act, key props and lettering out of that band." } else { "Compose every captioned scene so that band holds nothing but background: no faces, bodies, props or lettering." }));
+    format!("{opening}Now draw the film.
+
+Load the skills reel:scene-contract and reel:motion-design. Read reference/kit.md and reference/example.html.
+
+The app adjusted the lengths so they fit the film exactly. Use these, not the ones you wrote:
+{list}
+
+Make each scene in that order. For each: write scenes/<id>/scene.html, then scenes/<id>/scene.json, then go on. The person watches scenes appear one by one, so finish one before the next.
+
+Frame size is {w}×{h}. {band}
+
+Hold yourself to the example's level: a composed first frame, a clear subject, real acting, light or line that belongs to the look, and something happening in the last third of every scene. Do not repeat a composition from one scene to the next.
+
+{FINISH}", list = bullets(todo, |s| format!("{} “{}”: {} s", s.id, s.name, fixed(s.duration, 3))), w = num(p.width), h = num(p.height))
+}
+pub fn review(p: &Project, problems: &[(String, Vec<String>)]) -> String {
+    let drawn: Vec<&Scene> = p.scenes.iter().filter(|s| s.rev > 0).collect();
+    format!("The app rendered your film. Load the skill reel:quality-review.
+
+Look at each sheet with Read. Each shows one scene at five moments from left to right:
+{}
+{}
+Fix what is really wrong, worst first, at most three scenes unless something is broken. Edit scene files in place. Leave good scenes alone. Keep durations and element ids.
+
+{FINISH}", bullets(&drawn, |s| format!("review/{}.jpg “{}”", s.id, s.name)), when(!problems.is_empty(), format!("\nAutomatic checks found:\n{}\n", bullets(problems, |(id, l)| format!("{id}: {}", l.join(". "))))))
+}
+pub fn repair(id: &str, errors: &[String]) -> String {
+    format!("scenes/{id}/scene.html does not work yet. The app reported:
+{}
+
+Find the cause and fix that file. Keep the picture, the duration and the element ids. Reply with one short sentence.", bullets(&errors[..errors.len().min(6)], |e| head(e, 400)))
+}
+fn context(p: &Project, fresh: bool) -> String {
+    format!("{}storyboard.json is up to date with the edits the person made by hand (order, lengths, captions, sounds).", when(fresh, format!("You are the director and animator inside {NAME}. You work only with the files in this folder. This is a finished film: read creative-direction.json and storyboard.json first. Load reel:scene-contract, reel:motion-design and reel:style-{}, and read reference/kit.md.\n\n", p.brief.style)))
+}
+const RULES: &str = r#"Rules:
+- Touch as little as possible. Do not rewrite scenes that are not affected.
+- Keep element ids. The person's own adjustments are stored against them.
+- Order, lengths, transitions, captions, music, sounds and narration live in storyboard.json. Pictures and motion live in the scene files. If a scene's length changes, its scene.json and motion change too.
+- A new scene gets the next free id and its own folder, and is listed in storyboard.json where it belongs.
+- Palette or cast changes go in creative-direction.json, then into the scenes that use them.
+- If the request cannot be done with these files, change nothing and say so plainly.
+- If the request can mean two very different things and a wrong guess would waste the person's time, change nothing and write question.json: { "text": "one short question", "options": ["two to four short answers"] }. Do this rarely. When there is a sensible reading, take it."#;
+fn shown(files: &[String]) -> String { when(!files.is_empty(), format!("\nThey attached: {}. Read each one first. They are references: do not link to them from a scene.\n", files.join(", "))) }
+fn labelled(s: &Scene, el: &str) -> String {
+    let e = s.elements.iter().find(|x| x.id == el);
+    let name = s.marks.get(el).and_then(|m| m.name.as_deref()).or(e.map(|e| e.name.as_str())).unwrap_or(el);
+    format!("“{name}” (element id {el}{})", e.map(|e| format!(", {}", e.kind)).unwrap_or_default())
+}
+pub fn direct_scene(p: &Project, s: &Scene, text: &str, fresh: bool, element: Option<&str>, files: &[String]) -> String {
+    let id = &s.id;
+    let locked: Vec<&str> = s.marks.iter().filter(|(_, m)| m.locked == Some(true)).map(|(k, _)| k.as_str()).collect();
+    let by_hand: Vec<&str> = s.overrides.keys().map(String::as_str).collect();
+    format!("{}
+
+The person selected {id} “{}” ({} s){} and said:
+{}
+{}
+{}
+{}{}
+{RULES}
+
+{FINISH}", context(p, fresh), s.name, fixed(s.duration, 3), element.map(|e| format!(", and in it {},", labelled(s, e))).unwrap_or_default(), quote(text), shown(files),
+        if element.is_some() { format!("Change only that element in scenes/{id}/scene.html: how it looks, moves or reads. Leave everything else in the scene exactly as it is.") } else { format!("Change only this scene: scenes/{id}/, and its entry in storyboard.json if needed. Files of other scenes will not be taken in.") },
+        when(!locked.is_empty(), format!("They have locked these elements, so leave them alone: {}.\n", locked.join(", "))),
+        when(!by_hand.is_empty(), format!("They have adjusted these elements by hand: {}. Those adjustments are added on top of your drawing, so keep the elements in place unless the request is about them.\n", by_hand.join(", "))))
+}
+pub fn direct_film(p: &Project, text: &str, fresh: bool, files: &[String]) -> String {
+    format!("{}
+
+About the whole film, the person said:
+{}
+{}
+Scenes now: {}.
+
+{RULES}
+
+{FINISH}", context(p, fresh), quote(text), shown(files), p.scenes.iter().map(|s| format!("{} “{}” {} s", s.id, s.name, fixed(s.duration, 2))).collect::<Vec<_>>().join("; "))
+}
+/// The first request again, now with the answer to Claude's question.
+pub fn answered(request: &str, question: &str, answer: &str) -> String { format!("{request}\n\nYou asked: {question}\nThe answer: {answer}") }
+pub fn redraw(p: &Project, s: &Scene, fresh: bool) -> String {
+    let id = &s.id;
+    format!("{}
+
+Draw {id} “{}” again from nothing, {} s long, for this description:
+{}
+
+{}Write scenes/{id}/scene.html and scenes/{id}/scene.json. Keep the same cast and palette. Change nothing else.
+
+{FINISH}", context(p, fresh), s.name, fixed(s.duration, 3), quote(&s.description), when(s.rev > 0, "The person wants a different take, so choose another composition and another way to play the moment. "))
+}
+pub fn add_scene(p: &Project, s: &Scene, before: Option<&Scene>, after: Option<&Scene>, fresh: bool) -> String {
+    let id = &s.id;
+    format!("{}
+
+Add a new scene, {id}, {} s long, {}{}. The person described it:
+{}
+
+Write scenes/{id}/scene.html and scenes/{id}/scene.json, and improve this scene's name, description, sound and transition in storyboard.json. Change no other scene.
+
+{FINISH}", context(p, fresh), fixed(s.duration, 3), before.map_or("at the very start".into(), |b| format!("right after {} “{}”", b.id, b.name)), after.map(|a| format!(" and before {} “{}”", a.id, a.name)).unwrap_or_default(), quote(&s.description))
+}

@@ -1,0 +1,50 @@
+[package]
+name = "reel-maker"
+version = "0.2.0"
+edition = "2024"
+description = "Frame Studio: short animated videos, directed in plain language"
+publish = false
+
+[[bin]]
+name = "reel-maker"
+path = "src/main.rs"
+
+[lib]
+name = "studio"
+path = "src/lib.rs"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+tauri-plugin-dialog = "2"
+tauri-plugin-opener = "2"
+tauri-plugin-single-instance = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["preserve_order", "float_roundtrip"] }
+regex = "1"
+indexmap = { version = "2", features = ["serde"] }
+ryu-js = "1"
+sha1 = "0.10"
+getrandom = "0.3"
+unicode-normalization = "0.1"
+jpeg-encoder = "0.6"
+libc = "0.2"
+dirs = "6"
+
+[target.'cfg(target_os = "linux")'.dependencies]
+webkit2gtk = { version = "2.0", features = ["v2_40"] }
+gtk = "0.18"
+soup = { package = "soup3", version = "0.5" }
+
+[profile.dev]
+debug = "line-tables-only"
+[profile.dev.package."*"]
+debug = false
+opt-level = 1
+[profile.release]
+lto = "thin"
+codegen-units = 4
+strip = true
+panic = "unwind"
