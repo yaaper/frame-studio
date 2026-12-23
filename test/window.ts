@@ -72,8 +72,14 @@ export class Page {
       const list = await this.send('POST', '/elements', { using: 'css selector', value: '.screen iframe[data-on]' })
       const el = list.at(-1) ?? (await this.send('POST', '/elements', { using: 'css selector', value: '.screen iframe' })).at(-1)
       if (!el) throw new Error('There is no film on screen')
+      // Going into the film takes the keyboard along, which no person can do. It is given back afterwards,
+      // also when the film was swapped for a newer one in the meantime.
+      await this.script('() => { window.__held = document.activeElement }', [])
       await this.send('POST', '/frame', { id: el })
-      try { return await this.script(String(fn), arg === undefined ? [] : [arg]) } finally { await this.send('POST', '/frame', { id: null }) }
+      try { return await this.script(String(fn), arg === undefined ? [] : [arg]) } finally {
+        await this.send('POST', '/frame', { id: null })
+        await this.script(`() => { const e = window.__held; if (document.activeElement?.tagName === 'IFRAME') document.activeElement.blur(); window.focus(); if (e?.isConnected && e !== document.body && e !== document.activeElement && e.tagName !== 'IFRAME') e.focus({ preventScroll: true }) }`, [])
+      }
     })
   }
   waitForTimeout = sleep
@@ -170,7 +176,7 @@ export class Locator {
   async hover(o: Wait = {}) { const [x, y] = await this.point(o); await this.page.mouse.move(x, y) }
   async press(key: string) { await this.focus(); await this.page.keyboard.press(key) }
   fill(text: string) { return this.until<void>(`(all, seen, text) => { const e = all[0]; if (!seen(e) || e.disabled) return { no: 'cannot be written in' }; e.focus(); Object.getOwnPropertyDescriptor(Object.getPrototypeOf(e), 'value').set.call(e, text); e.dispatchEvent(new Event('input', { bubbles: true })); return { ok: null } }`, [text]) }
-  selectOption(value: string) { return this.until<void>(`(all, seen, value) => { const e = all[0]; if (!seen(e) || e.disabled || ![...e.options].some((o) => o.value === value)) return { no: 'has no such choice' }; e.focus(); Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set.call(e, value); e.dispatchEvent(new Event('input', { bubbles: true })); e.dispatchEvent(new Event('change', { bubbles: true })); return { ok: null } }`, [value]) }
+  selectOption(value: string) { return this.until<void>(`(all, seen, value) => { const e = all[0]; if (!seen(e) || e.disabled || ![...e.options].some((o) => o.value === value)) return { no: 'has no such choice' }; Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set.call(e, value); e.dispatchEvent(new Event('input', { bubbles: true })); e.dispatchEvent(new Event('change', { bubbles: true })); return { ok: null } }`, [value]) }
   /** The system's own dragging cannot be driven from outside, so the page is sent the same events it would send. */
   async dragTo(to: Locator, o: { targetPosition?: { x: number; y: number } } = {}) {
     await this.page.evaluate(`async ([a, b, p]) => { const find = ${FIND}; const e = find(a)[0], t = find(b)[0]; const d = new DataTransfer(); const s = e.getBoundingClientRect(), r = t.getBoundingClientRect(); const x = r.x + (p ? p.x : r.width / 2), y = r.y + (p ? p.y : r.height / 2)

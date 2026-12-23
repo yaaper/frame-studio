@@ -25,7 +25,7 @@ for (const [s, [, music, at]] of Object.entries(looks)) {
   await call(page, 'audio.use', { id, item: music, at: 0 })
   const set = await call(page, 'settings.get')
   await page.evaluate(() => ((window as any).last = null))
-  await call(page, 'export.start', { id, options: { height: 1080, fps: 30, quality: 'best', dir: set.exportDir, name: s } })
+  await call(page, 'export.start', { id, options: { height: 1080, fps: 30, quality: 'best', shape: 'film', sound: true, dir: set.exportDir, name: s } })
   await page.waitForFunction(() => ['done', 'failed'].includes((window as any).last?.stage), null, { timeout: 120000 })
   const r = await page.evaluate(() => (window as any).last)
   if (!r.file) throw new Error(r.error)

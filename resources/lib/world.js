@@ -155,17 +155,19 @@
       c.style.cssText = `position:absolute;inset:0;width:100%;height:100%;z-index:${z}`
       return c
     }
+    // The graphics card does the drawing where there is one, in the preview and in an export.
+    const brush = (c) => c.getContext('2d')
     const back = layer(0)
     back.setAttribute('data-el', 'world')
     stage.appendChild(back)
     RM.wrap(back).style.zIndex = 0
-    const G0 = back.getContext('2d', { willReadFrequently: true })
+    const G0 = brush(back)
     const fronts = []
     const front = (i) => {
-      if (!fronts[i]) { const c = layer(1); c.setAttribute('data-with', 'world'); stage.appendChild(c); fronts[i] = { c, g: c.getContext('2d', { willReadFrequently: true }), used: false } }
+      if (!fronts[i]) { const c = layer(1); c.setAttribute('data-with', 'world'); stage.appendChild(c); fronts[i] = { c, g: brush(c), used: false } }
       return fronts[i]
     }
-    const small = (k) => { const c = document.createElement('canvas'); c.width = Math.round(W / k); c.height = Math.round(H / k); return { c, g: c.getContext('2d', { willReadFrequently: true }), k } }
+    const small = (k) => { const c = document.createElement('canvas'); c.width = Math.round(W / k); c.height = Math.round(H / k); return { c, g: brush(c), k } }
     const soft = small(3)
     const soft2 = small(4)
     const dusk = small(2)
@@ -1191,7 +1193,7 @@
           const sharp = it.d > edge * 0.8 && it.d > deepest && o.blur > 0.02 ? clamp((edge - it.d) / (edge * 0.2)) : 1
           if (sharp > 0.98) DRAW[it.b.type](cur, it.b, t)
           else if (sharp > 0.02) {
-            if (!spare) spare = layer(0).getContext('2d', { willReadFrequently: true })
+            if (!spare) spare = brush(layer(0))
             spare.setTransform(sc, 0, 0, sc, 0, 0)
             spare.clearRect(0, 0, W, H)
             spare.lineJoin = 'round'
@@ -1204,15 +1206,43 @@
       }
       for (const f of fronts) f.c.style.display = f.used ? 'block' : 'none'
     }
+    /**
+     * Blurs a small canvas in place. Not every system offers this, so it is built from many faint copies laid side by side,
+     * first across and then down. A full picture is averaged copy by copy, which keeps its colours exact.
+     */
+    const scratch = new Map()
+    function blur(s, r, full) {
+      const { width: w, height: h } = s.c
+      const key = `${w}x${h}`
+      if (!scratch.has(key)) scratch.set(key, small(s.k))
+      const t = scratch.get(key)
+      const n = clamp(Math.ceil((r * 4.8) / 1.25), 2, 24) | 1
+      const taps = Array.from({ length: n }, (_, i) => (i / (n - 1) - 0.5) * 4.8 * r).sort((a, b) => Math.abs(a) - Math.abs(b))
+      const weight = taps.map((d) => Math.exp((-d * d) / (2 * r * r)))
+      const all = weight.reduce((a, b) => a + b, 0)
+      const run = (from, to, x, y) => {
+        to.save()
+        to.setTransform(1, 0, 0, 1, 0, 0)
+        let sum = 0
+        taps.forEach((d, i) => {
+          sum += weight[i]
+          to.globalCompositeOperation = i === 0 ? 'copy' : full ? 'source-over' : 'lighter'
+          to.globalAlpha = weight[i] / (full ? sum : all)
+          to.drawImage(from, d * x, d * y)
+        })
+        to.restore()
+      }
+      run(s.c, t.g, 1, 0)
+      run(t.c, s.g, 0, 1)
+    }
     /** Softens everything beyond the focus, more with distance. */
     function haze(g, focus, edge, amount) {
       const s = soft.g
       s.setTransform(1, 0, 0, 1, 0, 0)
       s.globalCompositeOperation = 'copy'
       s.imageSmoothingQuality = 'medium'
-      s.filter = `blur(${Math.max(1.5, (amount * 0.5) / soft.k)}px)`
       s.drawImage(back, 0, 0, soft.c.width, soft.c.height)
-      s.filter = 'none'
+      blur(soft, Math.max(1.5, (amount * 0.5) / soft.k), true)
       s.globalCompositeOperation = 'destination-in'
       const y1 = G ? rowAt(focus * 1.15 + 0.4) / soft.k : soft.c.height
       const y0 = G ? rowAt(edge) / soft.k : soft.c.height
@@ -1232,10 +1262,8 @@
       s.setTransform(1 / soft2.k, 0, 0, 1 / soft2.k, 0, 0)
       s.lineJoin = 'round'
       DRAW[b.type](s, b, t)
-      g.save()
-      g.filter = r > 1 ? `blur(${r.toFixed(1)}px)` : 'none'
+      if (r > 1) blur(soft2, r / soft2.k, false)
       g.drawImage(soft2.c, 0, 0, W, H)
-      g.restore()
     }
     function place(a, z, focus, amount) {
       const p = a.pos

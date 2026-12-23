@@ -147,10 +147,32 @@ fn build(app: &AppHandle) -> tauri::Result<()> {
 }
 fn end() { storage::stop_moving(); production::stop_all(); exporter::cancel(); checks::close() }
 
-pub fn run() -> Result<(), String> {
+/// Scenes are code that Claude wrote, so the studio does not start when the system will not lock pages in.
+#[cfg(target_os = "linux")]
+fn lock() -> Result<(), String> {
+    if !locked() { return Ok(()) }
+    let try_it = |more: &[&str]| { let mut c = crate::run::command("bwrap"); c.args(["--ro-bind", "/", "/", "--unshare-user", "--unshare-pid"]).args(more).arg("true"); crate::run::finish(c, "", 10).code == 0 };
+    if !try_it(&[]) { return Err("This computer does not let the studio lock scenes in, so it did not start.\n\nThe installed package sets this up by itself. If it is installed, install it once more, and make sure the package bubblewrap is there.\n\nWhen you run it from its source folder, see “Run from this folder” in docs/INSTALL.md.".into()) }
     // SAFETY: nothing else runs yet. The page engine reads this when it starts its own processes.
+    unsafe { std::env::set_var("WEBKIT_FORCE_SANDBOX", "1") }
+    Ok(())
+}
+#[cfg(not(target_os = "linux"))]
+fn lock() -> Result<(), String> { Ok(()) }
+
+/// Someone who starts the studio from the menu never sees a terminal, so the reason gets a window.
+pub fn sorry(why: &str) {
     #[cfg(target_os = "linux")]
-    if locked() { unsafe { std::env::set_var("WEBKIT_FORCE_SANDBOX", "1") } }
+    if !quiet() && gtk::init().is_ok() {
+        use gtk::prelude::*;
+        let d = gtk::MessageDialog::new(None::<&gtk::Window>, gtk::DialogFlags::MODAL, gtk::MessageType::Error, gtk::ButtonsType::Close, why);
+        d.set_title(NAME);
+        d.run();
+    }
+    let _ = why;
+}
+pub fn run() -> Result<(), String> {
+    lock()?;
     let mut b = tauri::Builder::default();
     if std::env::var_os("REEL_USER_DATA").is_none() {
         b = b.plugin(tauri_plugin_single_instance::init(|app, _, _| if let Some(w) = app.get_webview_window(MAIN) { let _ = w.unminimize(); let _ = w.set_focus(); }));

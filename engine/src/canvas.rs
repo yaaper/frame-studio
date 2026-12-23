@@ -7,13 +7,14 @@ use serde_json::Value;
 #[cfg(target_os = "linux")]
 #[path = "canvas_linux.rs"]
 mod system;
-#[cfg(windows)]
-#[path = "canvas_windows.rs"]
-mod system;
+#[cfg(not(target_os = "linux"))]
+compile_error!("Only Linux has a drawing page so far. canvas_linux.rs shows what another system has to provide.");
 pub use system::{Page, begin};
 
 /// What a page says about itself once it is ready.
 pub struct Opened { pub errors: Vec<String>, pub built: Value }
+/// How many frames of an export are on their way at once.
+const AHEAD: usize = 3;
 /// Room under the picture for the frame number.
 pub const STRIP: usize = 16;
 /// Errors that a page reports while it runs, kept where the studio can read them.
@@ -31,10 +32,24 @@ impl Page {
     /// Asks for one frame. It is only handed over once the number drawn under it is the right one.
     pub fn grab(&mut self, n: u32) -> Res<Picture> {
         for _ in 0..40 {
-            let p = self.draw(n)?;
+            let asked = self.request(n);
+            let p = self.wait(&asked)?;
             if number(&p) == Some(n) { return Ok(p) }
         }
         crate::fail::no(format!("Frame {n} was not drawn in time"))
+    }
+    /// Hands over a run of frames, one by one. The page is always asked a little ahead, so it draws while the last picture is copied.
+    pub fn run(&mut self, first: u32, count: u32, mut each: impl FnMut(Picture) -> bool) -> Res {
+        let mut asked = std::collections::VecDeque::with_capacity(AHEAD);
+        let mut next = first;
+        for n in first..first + count {
+            while next < first + count && asked.len() < AHEAD { asked.push_back(self.request(next)); next += 1 }
+            let Some(one) = asked.pop_front() else { break };
+            let p = self.wait(&one)?;
+            // A wrong number means the page was late. That frame is asked for again, on its own.
+            if !each(if number(&p) == Some(n) { p } else { self.grab(n)? }) { break }
+        }
+        Ok(())
     }
 }
 /// The strip spells the frame number in sixteen black and white cells.

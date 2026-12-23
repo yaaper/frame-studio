@@ -10,8 +10,10 @@ use std::time::{Duration, Instant};
 use webkit2gtk::*;
 use webkit2gtk::SettingsExt as _;
 
-pub struct Page { window: gtk::OffscreenWindow, view: WebView, w: usize, h: usize }
+pub struct Page { window: gtk::Window, view: WebView, w: usize, h: usize }
 type Slot<T> = Rc<RefCell<Option<T>>>;
+/// A frame that is on its way.
+pub(super) type Pending = Slot<Res<Picture>>;
 /// Lets the page work until an answer is there.
 fn until<T>(slot: &Slot<T>, limit: Duration, what: &str) -> Res<T> {
     let end = Instant::now() + limit;
@@ -57,8 +59,8 @@ impl Page {
         let manager = UserContentManager::new();
         manager.add_script(&UserScript::new(LISTEN, UserContentInjectedFrames::TopFrame, UserScriptInjectionTime::Start, &[], &[]));
         let settings = Settings::new();
-        // Frames are read back as plain pixels, so there is nothing a graphics card could keep for itself.
-        settings.set_hardware_acceleration_policy(HardwareAccelerationPolicy::Never);
+        // Busy sets are several times faster with the graphics card. Without one, the page engine draws by itself.
+        settings.set_hardware_acceleration_policy(HardwareAccelerationPolicy::Always);
         settings.set_enable_page_cache(false);
         let view = WebView::builder().web_context(&context(std::env::var_os("REEL_OPEN").is_none())?).user_content_manager(&manager).settings(&settings).build();
         view.connect_decide_policy(|_, d, kind| {
@@ -69,11 +71,17 @@ impl Page {
         });
         view.connect_permission_request(|_, r| { r.deny(); true });
         view.set_is_muted(true);
-        let window = gtk::OffscreenWindow::new();
-        window.set_default_size(w as i32, (h + STRIP) as i32);
-        view.set_size_request(w as i32, (h + STRIP) as i32);
+        // The window gets everything a real one has, except that it is never put on the screen.
+        let window = gtk::Window::new(gtk::WindowType::Toplevel);
+        let (tw, th) = (w as i32, (h + STRIP) as i32);
+        window.set_decorated(false);
+        window.set_default_size(tw, th);
+        view.set_size_request(tw, th);
         window.add(&view);
-        window.show_all();
+        view.show();
+        window.realize();
+        window.size_allocate(&gtk::Allocation::new(0, 0, tw, th));
+        view.realize();
         Ok(Page { window, view, w, h })
     }
     pub(super) fn load(&mut self, url: &str) -> Res {
@@ -96,16 +104,18 @@ impl Page {
         });
         until(&got, Duration::from_secs(20), "The film page")?
     }
-    pub(super) fn draw(&mut self, n: u32) -> Res<Picture> {
+    /// Asks for a frame without waiting for it. Frames come back in the order they were asked for.
+    pub(super) fn request(&mut self, n: u32) -> Pending {
         // Both requests go to the page in this order, so the picture is taken after the frame was drawn.
         self.view.evaluate_javascript(&format!("RM.film.frame({n})"), None, None, None::<&gtk::gio::Cancellable>, |_| {});
-        let got: Slot<Res<Picture>> = Rc::default();
+        let got: Pending = Rc::default();
         let (g, w, h) = (got.clone(), self.w, self.h + STRIP);
         self.view.snapshot(SnapshotRegion::Visible, SnapshotOptions::NONE, None::<&gtk::gio::Cancellable>, move |r| {
             *g.borrow_mut() = Some(r.map_err(|e| e.to_string().into()).and_then(|s| pixels(s, w, h)))
         });
-        until(&got, Duration::from_secs(15), "Drawing a frame")?
+        got
     }
+    pub(super) fn wait(&mut self, p: &Pending) -> Res<Picture> { until(p, Duration::from_secs(15), "Drawing a frame")? }
 }
 fn pixels(s: gtk::cairo::Surface, w: usize, h: usize) -> Res<Picture> {
     let e = |e: gtk::cairo::Error| e.to_string();

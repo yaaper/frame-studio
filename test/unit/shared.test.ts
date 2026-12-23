@@ -1,6 +1,6 @@
 import fs from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { compile, mixList, splitScene } from '../../src/shared/compile'
+import { FONT_FILES, STYLES } from '../../src/shared/styles'
 import { Project, RelPath, StoryboardFile } from '../../src/shared/model'
 import { estimateBytes, outSize } from '../../src/shared/api'
 import { applyOp, canSplit, nextSceneId, Op } from '../../src/shared/ops'
@@ -60,27 +60,6 @@ describe('edits', () => {
   })
   it('never reuses a scene id', () => expect(nextSceneId(['scene-002', 'scene-009'])).toBe('scene-010'))
 })
-describe('compile', () => {
-  it('keeps project text from breaking out into markup', () => {
-    const p = film({ name: '</title><script>alert(1)</script>', captions: [{ id: 'c', text: '</script><img src=x onerror=1>', sceneId: null, start: 0, duration: 1 }] })
-    const html = compile(p, { 'scene-001': '<div class="frame"></div><script>RM.scene("scene-001",()=>{})</script>' })
-    expect(html).not.toContain('<script>alert')
-    expect(html).not.toContain('</script><img')
-  })
-  it('leaves undrawn scenes out but keeps their place in time', () => {
-    const p = film({ scenes: [scene(1), scene(2, 4, { rev: 0, state: 'planned' }), scene(3, 5)] })
-    const data = JSON.parse(/window\.RM_DATA=(.*?)<\/script>/s.exec(compile(p, { 'scene-001': '<i></i>', 'scene-003': '<i></i>' }))![1])
-    expect(data.order.map((o: { id: string; start: number }) => [o.id, o.start])).toEqual([['scene-001', 0], ['scene-003', 7]])
-    expect(data.duration).toBe(12)
-  })
-  it('separates script from drawing', () => expect(splitScene('<b>1</b><script>a()</script><i></i>')).toEqual({ art: '<b>1</b><i></i>', script: 'a()' }))
-  it('mixes only what can be heard, inside the film', () => {
-    const p = film({ audio: [sound, { ...sound, id: 'm', muted: true }, { ...sound, id: 'late', sceneId: null, start: 50 }, { ...sound, id: 'long', sceneId: null, start: 11, duration: 9, source: 9, fadeOut: 4 }], mutedTracks: [] })
-    const l = mixList(p)
-    expect(l.map((x) => [x.start, x.duration, x.fadeOut])).toEqual([[4, 1, 0], [11, 1, 0.5]])
-    expect(mixList({ ...p, mutedTracks: ['sfx'] })).toEqual([])
-  })
-})
 describe('files from Claude', () => {
   it('accepts sloppy but usable storyboards', () => {
     const b = StoryboardFile.parse({ scenes: [{ id: 'scene-001', name: 'A', description: 'd'.repeat(3000), duration: 3, extra: 1, transition: { type: 'cut', duration: 0 }, sound: [{ sound: 'pop', at: -1, volume: 9 }] }] })
@@ -139,5 +118,22 @@ describe('export', () => {
       const real = fs.statSync(`examples/${p.name}.mp4`).size
       expect(real, `${p.name}: ${low} to ${high}`).toBeGreaterThan(low); expect(real, `${p.name}: ${low} to ${high}`).toBeLessThan(high)
     }
+  })
+})
+describe('looks', () => {
+  it('has everything each look needs', () => {
+    for (const s of STYLES) {
+      for (const f of ['scene.html', 'cast.json', 'preview.mp4', 'poster.jpg', 'thumb.jpg']) expect(fs.existsSync(`resources/styles/${s.id}/${f}`), `${s.id}/${f}`).toBe(true)
+      const skill = fs.readFileSync(`resources/plugin/skills/style-${s.id}/SKILL.md`, 'utf8')
+      expect(skill).toMatch(new RegExp(`^---\\nname: style-${s.id}\\ndescription: .+\\n---\\n`))
+      for (const f of [s.captionFont, ...s.fonts.map((x) => x.family)]) expect(FONT_FILES).toHaveProperty([f])
+    }
+    expect(new Set(STYLES.map((s) => s.id)).size).toBe(STYLES.length)
+  })
+  it('names only drawings that exist in the guide Claude reads', () => {
+    const hand = fs.readFileSync('resources/lib/hand.js', 'utf8')
+    const known = [...hand.slice(hand.indexOf('DOODLES = {'), hand.indexOf('function doodle(')).matchAll(/^    ([a-z]+): \[\[/gm)].map((m) => m[1]).sort()
+    const told = /Known: (arrow, [^.]+)\./.exec(fs.readFileSync('resources/reference/kit.md', 'utf8'))![1].split(', ').sort()
+    expect(told).toEqual(known)
   })
 })

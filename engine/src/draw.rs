@@ -46,10 +46,7 @@ fn export(url: &str, size: (f64, f64), out: (f64, f64), fps: f64, first: u32, co
     // The next frame is drawn while the last one is still on its way to the encoder.
     let (tx, rx) = mpsc::sync_channel::<Picture>(2);
     let feed = std::thread::spawn(move || { let mut n = 0u32; for p in rx { if to.write_all(&p.px[..w * h * 4]).is_err() { break } n += 1; say(json!({"frame": n})); } });
-    let mut drawn: Res = Ok(());
-    for i in 0..count {
-        match page.grab(first + i) { Ok(p) => if tx.send(p).is_err() { break }, Err(e) => { drawn = Err(e); break } }
-    }
+    let drawn = page.run(first, count, |p| tx.send(p).is_ok());
     drop(tx);
     let _ = feed.join();
     let ok = enc.wait().is_ok_and(|s| s.success());

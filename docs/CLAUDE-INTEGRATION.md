@@ -1,6 +1,6 @@
 # Claude Code
 
-The app has one provider: the official, unmodified `claude` program on your computer, with your own sign-in and your own plan. It is behind a small interface (`src/main/agent.ts`), so another could be added.
+The app has one provider: the official, unmodified `claude` program on your computer, with your own sign-in and your own plan. `engine/src/claude.rs` starts it, and `agent.rs` reads what it says.
 
 ## How it is started
 
@@ -35,7 +35,7 @@ What Claude Code sends when it works: the story, the directions, the files in `s
 
 ## Following the work
 
-`streamParser` turns the program's output into plain events: which file is being written, when it is done, what was refused. The activity line comes only from these. There are no made-up percentages.
+`agent.rs` turns the program's output into plain events: which file is being written, when it is done, what was refused. The activity line comes only from these. There are no made-up percentages.
 
 - **Stop** ends the whole process group. Finished scenes stay
 - **Continue** draws only what is missing, in the same session if it still exists

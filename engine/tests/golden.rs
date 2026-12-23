@@ -1,4 +1,4 @@
-//! The first engine's answers, recorded before the port. This one has to give the same.
+//! The first engine's answers, recorded before the port (`main`, version 0.1.0). This one has to give the same.
 use indexmap::IndexMap;
 use serde_json::{Value, json};
 use std::path::Path;
@@ -117,4 +117,19 @@ fn what_claude_says_and_draws() {
     let mut r = agent::Reader::default();
     for g in all("stream") { let got = json!(r.line(s(&g["in"]))); let (a, b) = (got.as_array().unwrap(), g["out"].as_array().unwrap()); assert_eq!(a.len(), b.len(), "{}", g["in"]); for (x, y) in a.iter().zip(b) { for (k, v) in y.as_object().unwrap() { assert_eq!(&x[k], v, "{k} in {}", g["in"]) } } }
     for g in all("checks") { assert_eq!(json!(lint::problems("scene-001", s(&g["in"]))), g["out"], "{}", js::head(s(&g["in"]), 300)) }
+}
+#[test]
+fn text_never_breaks_out_into_markup() {
+    let (mut p, src) = load("the-3-am-cringe-replay");
+    p.name = "</title><script>alert(1)</script>".into();
+    p.captions[0].text = "</script><img src=x onerror=1>".into();
+    let html = film::page(&p, &src, 1.0);
+    assert!(!html.contains("<script>alert") && !html.contains("</script><img"));
+    // A scene that is not drawn yet is left out, but keeps its place in time.
+    p.scenes[1].rev = 0;
+    let html = film::page(&p, &src, 1.0);
+    let data: Value = serde_json::from_str(html.split("window.RM_DATA=").nth(1).unwrap().split("</script>").next().unwrap()).unwrap();
+    assert_eq!(data["order"].as_array().unwrap().len(), p.scenes.len() - 1);
+    assert_eq!(f(&data["order"][1]["start"]), timing::four(p.scenes[0].duration + p.scenes[1].duration));
+    assert_eq!(film::split_scene("<b>1</b><script>a()</script><i></i>"), ("<b>1</b><i></i>".to_string(), "a()".to_string()));
 }

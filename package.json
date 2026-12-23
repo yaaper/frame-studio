@@ -1,38 +1,31 @@
 {
   "name": "reel-maker",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Local-first studio for short animated videos, directed in plain language and built by Claude Code.",
   "license": "UNLICENSED",
   "private": true,
   "type": "module",
-  "main": "out/main/index.js",
-  "desktopName": "reel-maker.desktop",
   "scripts": {
-    "dev": "node scripts/start.mjs dev",
-    "build": "electron-vite build",
-    "start": "node scripts/start.mjs",
+    "dev": "tauri dev",
+    "build": "vite build",
+    "start": "tauri dev --no-watch",
     "typecheck": "tsc --noEmit -p tsconfig.json",
-    "test": "vitest run",
-    "test:app": "npm run build && node --test --test-concurrency=3 \"test/e2e/*.test.ts\"",
-    "bench": "npm run build && node test/bench.ts 3",
+    "test": "vitest run && npm run build && cargo test --manifest-path engine/Cargo.toml --lib --test golden",
+    "test:draw": "npm run build && xvfb-run -a cargo test --manifest-path engine/Cargo.toml --test drawing",
+    "test:app": "npm run build && cargo build --manifest-path engine/Cargo.toml && node --test --test-concurrency=3 \"test/e2e/*.test.ts\"",
+    "bench": "node test/bench.ts 3",
     "assets": "node scripts/make-audio.mjs",
     "previews": "node scripts/make-previews.ts",
     "notices": "node scripts/make-notices.mjs",
-    "package:dir": "npm run build && electron-builder --dir",
-    "package:linux": "npm run build && electron-builder --linux deb",
-    "package:win": "npm run build && electron-builder --win nsis"
+    "package:linux": "tauri build --bundles deb"
   },
   "devDependencies": {
-    "@tauri-apps/api": "^2.13.0",
-    "@tauri-apps/cli": "^2.13.1",
+    "@tauri-apps/api": "~2.12.0",
+    "@tauri-apps/cli": "~2.12.0",
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.4.0",
-    "electron": "^45.8.2",
-    "electron-builder": "^26.18.0",
-    "electron-vite": "^6.0.0",
-    "playwright-core": "^1.66.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "typescript": "^7.1.2",
@@ -46,62 +39,5 @@
   "repository": {
     "type": "git",
     "url": "git+https://github.com/yaaper/frame-studio.git"
-  },
-  "build": {
-    "appId": "studio.reelmaker.app",
-    "productName": "Frame Studio",
-    "directories": {
-      "output": "release",
-      "buildResources": "build"
-    },
-    "files": [
-      "out/**",
-      "package.json",
-      "THIRD-PARTY-NOTICES.md"
-    ],
-    "extraResources": [
-      {
-        "from": "resources",
-        "to": "studio"
-      },
-      {
-        "from": "THIRD-PARTY-NOTICES.md",
-        "to": "THIRD-PARTY-NOTICES.md"
-      }
-    ],
-    "electronLanguages": [
-      "en-US"
-    ],
-    "npmRebuild": false,
-    "publish": null,
-    "linux": {
-      "target": [
-        "deb"
-      ],
-      "category": "AudioVideo",
-      "icon": "build/icons",
-      "executableName": "reel-maker",
-      "syncDesktopName": true,
-      "maintainer": "Frame Studio <noreply@localhost>",
-      "synopsis": "Short animated videos, directed in plain language"
-    },
-    "deb": {
-      "depends": [
-        "ffmpeg",
-        "libgtk-3-0t64 | libgtk-3-0",
-        "libnss3",
-        "libxss1",
-        "libxtst6",
-        "libatspi2.0-0t64 | libatspi2.0-0",
-        "libsecret-1-0",
-        "xdg-utils"
-      ]
-    },
-    "win": {
-      "target": [
-        "nsis"
-      ],
-      "icon": "build/icon.png"
-    }
   }
 }

@@ -1,0 +1,9 @@
+# Lets the studio lock the pages it shows into their own spaces. Ubuntu 24.04 and newer ask for this rule.
+abi <abi/4.0>,
+include <tunables/global>
+
+profile frame-studio /usr/bin/reel-maker flags=(unconfined) {
+  userns,
+
+  include if exists <local/frame-studio>
+}

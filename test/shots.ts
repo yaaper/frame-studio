@@ -11,9 +11,9 @@ for (const d of fs.readdirSync(path.join(root, 'examples'))) { const from = path
 fs.writeFileSync(path.join(home, 'data/settings.json'), JSON.stringify({ claudePath: path.join(root, 'test/fake-claude.mjs') }))
 const { app, page, errors } = await launch(home)
 page.setDefaultTimeout(6000)
-await app.evaluate(({ BrowserWindow }, s) => BrowserWindow.getAllWindows()[0].setContentSize(s[0], s[1]), [w, h])
+await page.resize(w, h)
 await page.waitForTimeout(1500)
-const shot = async (n: string) => { await shoot(app, page, path.join(home, 'shots', `${n}-${w}.png`)) }
+const shot = async (n: string) => { await shoot(page, path.join(home, 'shots', `${n}-${w}.png`)) }
 const nav = (n: string) => page.getByRole('navigation').getByRole('button', { name: n }).click()
 if (want('home')) { await shot('home') }
 if (want('new')) { await page.getByRole('button', { name: 'More settings' }).click(); await page.waitForTimeout(700); await shot('new') }

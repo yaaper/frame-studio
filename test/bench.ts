@@ -1,12 +1,13 @@
 // Measures what a person feels: start-up, preview, seeking, switching views, edits, memory and load, export speed.
-// It draws with the real graphics card and opens nothing on the screen. node test/bench.ts [export workers] [one look]
+// Build it first (npx tauri build --no-bundle). node test/bench.ts [export workers] [one look]
+// Without REEL_DISPLAY it runs on a hidden screen that has no graphics card. See docs/INSTALL.md for one that has.
 import { execFile } from 'node:child_process'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { STYLES } from '../src/shared/styles.ts'
 
-process.env.REEL_GPU = '1'
+process.env.REEL_APP ??= new URL('../engine/target/release/reel-maker', import.meta.url).pathname
 const { call, film, openFilm, plant, studio, until } = await import('./e2e/helpers.ts')
 const [workers, only] = [Number(process.argv[2] ?? 3), process.argv[3]]
 const rows: [string, string][] = []
@@ -19,7 +20,7 @@ const s = await studio((h) => {
   for (const k of STYLES.map((x) => x.id)) plant(h, k, [6, 6, 6])
   plant(h, 'silhouette', Array(15).fill(6), { id: 'demo-long', name: 'Ninety seconds' } as never)
 })
-await s.page.getByRole('heading', { level: 1 }).waitFor()
+await s.page.locator('h1').waitFor()
 add('Launch to a usable Home screen', `${((Date.now() - t0) / 1000).toFixed(1)} s, including the test harness`)
 const card = await s.page.evaluate(() => { const g = document.createElement('canvas').getContext('webgl')!; const x = g.getExtension('WEBGL_debug_renderer_info'); return x ? String(g.getParameter(x.UNMASKED_RENDERER_WEBGL)) : 'unknown' })
 add('Drawn with', card)
@@ -29,7 +30,7 @@ add('Drawn with', card)
 const used = new Map<number, number>()
 const tree = () => new Promise<{ mb: number; ticks: number }>((ok) => execFile('ps', ['-eo', 'pid,ppid'], (_e, out) => {
   const all = out.trim().split('\n').slice(1).map((l) => l.trim().split(/\s+/).map(Number))
-  const mine = new Set([s.app.process().pid!]); for (let k = 0; k < 6; k++) for (const [p, pp] of all) if (mine.has(pp)) mine.add(p)
+  const mine = new Set([s.app.pid()]); for (let k = 0; k < 9; k++) for (const [p, pp] of all) if (mine.has(pp)) mine.add(p)
   let mb = 0
   for (const p of mine) try {
     mb += Number(/^Pss:\s+(\d+)/m.exec(fs.readFileSync(`/proc/${p}/smaps_rollup`, 'utf8'))?.[1] ?? 0) / 1024
@@ -47,7 +48,8 @@ async function load(run: Promise<unknown>) {
 }
 const said = (l: Awaited<ReturnType<typeof load>>) => `${l.cpu}% of the processor, ${l.gpu == null ? 'graphics card not read' : `${l.gpu}% of the NVIDIA card`}, ${l.mb} MB`
 
-const gapsFor = (ms: number) => film(s.page).evaluate((ms) => new Promise<number[]>((ok) => { const g: number[] = []; let last = performance.now(); const end = last + ms; const f = () => { const n = performance.now(); g.push(n - last); last = n; if (n < end) requestAnimationFrame(f); else ok(g) }; requestAnimationFrame(f) }), ms)
+/** Times between the moments the film really drew while playing, as it reports them. */
+const gapsFor = (ms: number) => s.page.evaluate((ms) => new Promise<number[]>((ok) => { const g: number[] = []; let last = performance.now(); const h = (e: MessageEvent) => { if (e.data?.type !== 'time' || !e.data.playing) return; const n = performance.now(); g.push(n - last); last = n }; addEventListener('message', h); setTimeout(() => { removeEventListener('message', h); ok(g) }, ms) }), ms)
 for (const [name, label] of [...STYLES.map((x) => [x.id, x.name]), ['Ninety seconds', 'Silhouette, 15 scenes, 90 s']].filter(([k]) => !only || k === only)) {
   const o = Date.now()
   await openFilm(s.page, name)

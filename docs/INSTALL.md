@@ -7,7 +7,7 @@
 | System | Linux, 64-bit. Built and tested on Ubuntu 24.04 with a normal desktop |
 | Claude Code | Recent version, signed in with your own account. `claude --version` should answer. The app tells you if it is too old |
 | ffmpeg | `sudo apt install ffmpeg`. The `.deb` asks for it by itself |
-| Node.js | 24 or newer, only to build or develop |
+| To build | Node.js 24, Rust 1.90 or newer, and `sudo apt install libwebkit2gtk-4.1-dev librsvg2-dev` |
 
 ## Install the package
 
@@ -16,27 +16,26 @@ git clone https://github.com/yaaper/frame-studio.git
 cd frame-studio
 npm install
 npm run package:linux
-sudo apt install ./release/reel-maker_0.1.0_amd64.deb
+sudo apt install "./engine/target/release/bundle/deb/Frame Studio_0.2.0_amd64.deb"
 ```
 
-The package is about 112 MB and also installs the rule Ubuntu needs to let the app lock scenes in. Remove it with `sudo apt remove reel-maker`. Your films stay.
+The package is about @SIZE@. It brings the rule Ubuntu needs to let the app lock scenes in, and replaces version 0.1.0 (`reel-maker`). Remove it with `sudo apt remove frame-studio`. Your films stay.
 
 ## Run from this folder
 
 ```sh
 npm install
-npm run build
 npm start
 ```
 
-Ubuntu 24.04 lets a program lock its pages in only if one helper file belongs to the system. `npm start` checks for this, and if it is missing prints the exact command and stops:
+Ubuntu 24.04 lets a program lock its pages in only if a rule names it. If the app says so and does not start, set the rule for this folder once:
 
 ```sh
-sudo chown root:root node_modules/electron/dist/chrome-sandbox
-sudo chmod 4755 node_modules/electron/dist/chrome-sandbox
+sed "s|/usr/bin/reel-maker|$PWD/engine/target/debug/reel-maker|; s|profile frame-studio|profile frame-studio-dev|" engine/linux/apparmor | sudo tee /etc/apparmor.d/frame-studio-dev
+sudo apparmor_parser -r /etc/apparmor.d/frame-studio-dev
 ```
 
-You need this once, and again after `npm install` replaces the runtime. The app is never started without its lock on your behalf, because films are code that Claude wrote.
+The app never starts without its lock, because films are code that Claude wrote.
 
 ## Where things are kept
 
@@ -60,31 +59,25 @@ Any speech program on your computer works. In **Settings → Voice** enter its c
 ## Develop
 
 ```sh
-npm run dev          # live reload; needs the same setup step
+npm run dev          # live reload
 npm run typecheck
-npm test             # 33 unit tests, under a second
+npm test             # window and engine, a few seconds after building
+npm run test:draw    # scenes and exports in the real page engine
 npm run test:app     # 85 tests that drive the real app
 node test/ui-check.ts     # layout, names, target sizes and contrast on every screen
 node test/examples.ts     # opens the examples and compares export with preview
-npm run bench
+node test/smoke.ts        # one full trip, and whether the pages are really locked in
+npm run bench             # needs the optimised build: npx tauri build --no-bundle
 ```
 
-App tests open on an invisible display (`sudo apt install xvfb`) with the sound off, so they do not cover your screen, catch your typing or play anything. The benchmark uses the real graphics card without any screen. They use a stand-in for Claude Code and never spend your plan. `REEL_DISPLAY=real` shows the windows.
+App tests need `sudo apt install xvfb webkit2gtk-driver`. They open on an invisible display with the sound off, so they do not cover your screen, catch your typing or play anything. They use a stand-in for Claude Code and never spend your plan. `REEL_DISPLAY=real` shows the windows, and `REEL_APP=/usr/bin/reel-maker` tries the installed program.
 
 `node test/make-film.ts <folder> <brief.json>` makes a film with the real Claude Code and prints every step. **That one uses your plan.**
 
-After the setup step you can test a packaged build with the system lock on:
-
-```sh
-REEL_SANDBOX=1 REEL_APP=$PWD/release/linux-unpacked/reel-maker node test/smoke.ts
-```
-
-(For the unpacked build, apply the two commands above to `release/linux-unpacked/chrome-sandbox`.)
-
 ## Remaking what ships with the app
 
-`npm run assets` makes the music and sounds. `npm run previews` redraws the examples on the Looks page. `npm run notices` rewrites the licence file. `scripts/make-icons.mjs` draws the icon.
+`npm run assets` makes the music and sounds. `npm run previews` redraws the examples on the Looks page. `npm run notices` rewrites the licence file. `npx tauri icon src/renderer/public/icon.svg` draws the icons.
 
-## Windows
+## Other systems
 
-`npm run package:win` is configured but has never been run.
+Only Linux works today. The engine is written so that one file, `engine/src/canvas_linux.rs`, has to be written again for another system: a page that is never shown and hands over exact frames.

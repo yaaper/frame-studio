@@ -3,17 +3,72 @@
   "productName": "Frame Studio",
   "version": "0.2.0",
   "identifier": "studio.reelmaker.app",
-  "build": { "frontendDist": "../out/window" },
+  "build": {
+    "beforeBuildCommand": "npm run build",
+    "beforeDevCommand": "npx vite --config vite.config.ts",
+    "devUrl": "http://localhost:5199",
+    "frontendDist": "../out/window"
+  },
   "app": {
     "windows": [],
     "security": {
       "csp": "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' reel: data: blob:; media-src reel: blob:; font-src 'self' reel:; connect-src ipc: http://ipc.localhost reel:; frame-src reel:; base-uri 'none'; form-action 'none'",
-      "capabilities": ["window"]
+      "capabilities": [
+        "window"
+      ]
     }
   },
   "bundle": {
     "active": true,
-    "targets": ["deb"],
-    "icon": ["icons/32x32.png", "icons/128x128.png", "icons/256x256.png"]
+    "targets": [
+      "deb"
+    ],
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/256x256.png",
+      "icons/512x512.png",
+      "icons/icon.ico"
+    ],
+    "category": "Video",
+    "shortDescription": "Short animated videos, directed in plain language",
+    "publisher": "Frame Studio",
+    "homepage": "https://github.com/yaaper/frame-studio",
+    "resources": {
+      "../resources/fonts": "studio/fonts",
+      "../resources/lib": "studio/lib",
+      "../resources/plugin": "studio/plugin",
+      "../resources/reference": "studio/reference",
+      "../resources/sounds": "studio/sounds",
+      "../resources/styles": "studio/styles",
+      "../THIRD-PARTY-NOTICES.md": "THIRD-PARTY-NOTICES.md"
+    },
+    "linux": {
+      "deb": {
+        "depends": [
+          "ffmpeg",
+          "bubblewrap",
+          "xdg-dbus-proxy",
+          "xdg-utils",
+          "gstreamer1.0-plugins-good",
+          "gstreamer1.0-libav"
+        ],
+        "provides": [
+          "reel-maker"
+        ],
+        "conflicts": [
+          "reel-maker"
+        ],
+        "replaces": [
+          "reel-maker"
+        ],
+        "section": "video",
+        "files": {
+          "/etc/apparmor.d/frame-studio": "linux/apparmor"
+        },
+        "postInstallScript": "linux/after-install.sh",
+        "preRemoveScript": "linux/before-remove.sh"
+      }
+    }
   }
 }

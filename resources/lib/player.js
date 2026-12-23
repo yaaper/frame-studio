@@ -254,12 +254,19 @@
     stopSound()
     send({ type: 'time', t: now, playing })
   }
-  function loop() {
+  // Some page engines give an embedded page only half the screen's frames. The window around it gets all of them,
+  // so it sets the beat, and the film falls back to its own when nobody does.
+  let beat = -1e9
+  function step() {
     if (!playing) return
     const t = position()
     if (t >= until) { seek(until === total ? total : until - 0.5 / DATA.fps); pause(); return }
     seek(t)
     send({ type: 'time', t: now, playing })
+  }
+  function loop() {
+    if (!playing) return
+    if (performance.now() - beat > 100) step()
     requestAnimationFrame(loop)
   }
   function elements(sceneId) {
@@ -274,7 +281,8 @@
   window.addEventListener('message', (e) => {
     if (e.source !== window.parent || !e.data || e.data.rm !== 1) return
     const m = e.data
-    if (m.type === 'play') { rate = m.rate || 1; play(typeof m.until === 'number' ? m.until : null) }
+    if (m.type === 'beat') { beat = performance.now(); step() }
+    else if (m.type === 'play') { rate = m.rate || 1; play(typeof m.until === 'number' ? m.until : null) }
     else if (m.type === 'pause') pause()
     else if (m.type === 'seek' && Number.isFinite(m.t)) {
       const was = playing

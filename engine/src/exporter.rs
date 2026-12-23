@@ -112,21 +112,29 @@ pub fn export(p: Project, o: Options) {
     clear_abandoned();
     let tmp = std::env::temp_dir().join(format!("reel-export-{}", crate::files::uid(3)));
     let over = AtomicBool::new(false);
-    std::thread::scope(|s| {
+    let r = std::thread::scope(|s| {
         s.spawn(|| while !over.load(SeqCst) { std::thread::sleep(Duration::from_millis(100)); static N: AtomicU32 = AtomicU32::new(0); if N.fetch_add(1, SeqCst) % 4 == 3 && !over.load(SeqCst) { w.push(|_| {}) } });
         let r = fs::create_dir_all(&tmp).map_err(Fail::from).and_then(|_| make(&p, &o, &w, &tmp));
         over.store(true, SeqCst);
-        if let Err(e) = r {
-            for k in KIDS.lock().unwrap_or_else(|e| e.into_inner()).iter() { end(*k) }
-            let stopped = CANCEL.load(SeqCst) || matches!(e, Fail::Stop);
-            if !stopped { log(format!("Export failed: {e}")) }
-            w.push(|s| { s.stage = if stopped { "cancelled" } else { "failed" }.into(); s.eta = None; s.error = (!stopped).then(|| e.to_string()) });
-        }
+        if r.is_err() { for k in KIDS.lock().unwrap_or_else(|e| e.into_inner()).iter() { end(*k) } }
+        r
     });
     remove(&at(&w.id, "film-export.html"));
     for _ in 0..5 { if fs::remove_dir_all(&tmp).is_ok() || !tmp.exists() { break } std::thread::sleep(Duration::from_millis(300)) }
-    ON.store(false, SeqCst);
+    let stopped = CANCEL.load(SeqCst) || matches!(r, Err(Fail::Stop));
+    if let Err(e) = &r { if !stopped { log(format!("Export failed: {e}")) } }
+    // The place is free again before the window hears about it, so the next export can start right away.
+    w.push(|s| {
+        s.eta = None;
+        match r {
+            Ok(d) => { s.stage = "done".into(); s.frame = w.frames; s.file = Some(d.file); s.bytes = Some(d.bytes); s.seconds = d.seconds; s.checks = d.checks }
+            Err(e) => { s.stage = if stopped { "cancelled" } else { "failed" }.into(); s.error = (!stopped).then(|| e.to_string()) }
+        }
+        ON.store(false, SeqCst);
+    });
 }
+/// A finished file, and what was measured in it.
+struct Done { file: String, bytes: f64, seconds: Option<f64>, checks: Vec<String> }
 fn draw_part(job: &Job, i: usize, w: &Work) -> Res {
     let mut h = Helper::start()?;
     kid(h.pid(), true);
@@ -144,7 +152,7 @@ fn draw_part(job: &Job, i: usize, w: &Work) -> Res {
     kid(h.pid(), false);
     r
 }
-fn make(p: &Project, o: &Options, w: &Work, tmp: &Path) -> Res {
+fn make(p: &Project, o: &Options, w: &Work, tmp: &Path) -> Res<Done> {
     let length = total(p);
     // A page of its own, so edits made during the export cannot change the film halfway through.
     write(&at(&p.id, "film-export.html"), page(p, &sources(p), 1.0))?;
@@ -200,7 +208,7 @@ fn make(p: &Project, o: &Options, w: &Work, tmp: &Path) -> Res {
     r
 }
 #[allow(clippy::too_many_arguments)]
-fn finish_file(p: &Project, _o: &Options, w: &Work, listing: &Path, sound: &[String], loud: bool, size: (f64, f64), length: f64, half: &Path, file: &Path, mut checks: Vec<String>) -> Res {
+fn finish_file(p: &Project, _o: &Options, w: &Work, listing: &Path, sound: &[String], loud: bool, size: (f64, f64), length: f64, half: &Path, file: &Path, mut checks: Vec<String>) -> Res<Done> {
     let mut a = strings(&["-v", "error", "-y", "-f", "concat", "-safe", "0", "-i", &text(listing)]);
     a.extend_from_slice(sound);
     a.extend(strings(&["-c:v", "copy", "-movflags", "+faststart", "-metadata", &format!("title={}", p.name), "-f", "mp4", &text(half)]));
@@ -223,8 +231,7 @@ fn finish_file(p: &Project, _o: &Options, w: &Work, listing: &Path, sound: &[Str
     let bytes = fs::metadata(file).map_or(0.0, |m| m.len() as f64);
     let seconds = info["format"]["duration"].as_str().and_then(|d| d.parse().ok());
     log(format!("Exported {} frames in {} s", w.frames, fixed(w.began.elapsed().as_secs_f64(), 1)));
-    w.push(|s| { s.stage = "done".into(); s.frame = w.frames; s.eta = None; s.file = Some(text(file)); s.bytes = Some(bytes); s.seconds = seconds; s.checks = checks });
-    Ok(())
+    Ok(Done { file: text(file), bytes, seconds, checks })
 }
 /// Whether the encoder can be used, and which one it is.
 pub fn encoder_version() -> Result<String, String> {

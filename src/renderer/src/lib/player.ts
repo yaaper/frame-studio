@@ -9,6 +9,15 @@ const get = usePlayer.getState
 let frame: HTMLIFrameElement | null = null
 const post = (m: object) => frame?.contentWindow?.postMessage({ rm: 1, ...m }, '*')
 
+/** The film moves on the window's frames. By itself, an embedded page may only get every second one. */
+let beating = false
+usePlayer.subscribe((s) => {
+  if (!s.playing || beating) return
+  beating = true
+  const beat = () => { if (!get().playing) { beating = false; return } post({ type: 'beat' }); requestAnimationFrame(beat) }
+  requestAnimationFrame(beat)
+})
+
 /** One film page is on screen at a time. It is swapped for a newer one without losing the moment. */
 export function attach(next: HTMLIFrameElement | null) {
   const { t, playing, muted } = get()

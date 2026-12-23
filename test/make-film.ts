@@ -1,20 +1,14 @@
 // Makes a film through the running app, exactly as the New video screen does, and logs what happens.
 import fs from 'node:fs'
-import path from 'node:path'
-import { _electron } from 'playwright-core'
-import { call, display, root, unseen, UNSEEN, UNSEEN_ARGS } from './app.ts'
+import { call, launch } from './app.ts'
 
-const [home, briefFile, appDir = root] = process.argv.slice(2)
-const env = { ...process.env, REEL_HOME: path.join(home, 'videos'), REEL_USER_DATA: path.join(home, 'data'), REEL_QUIET: '1', DISPLAY: await display(), ...(unseen ? UNSEEN : {}) } as Record<string, string>
-fs.mkdirSync(home, { recursive: true })
-const app = await _electron.launch({ executablePath: path.join(root, 'node_modules/electron/dist/electron'), args: [...(unseen ? UNSEEN_ARGS : []), '--no-sandbox', appDir], env, timeout: 60000 })
-const page = await app.firstWindow()
-await page.waitForFunction(() => 'studio' in window)
+const [home, briefFile] = process.argv.slice(2)
+const { app, page } = await launch(home)
 const t0 = Date.now()
 const at = () => ((Date.now() - t0) / 1000).toFixed(1).padStart(6)
-await page.exposeFunction('logLine', (s: string) => console.log(at(), s))
 await page.evaluate(() => {
   const w = window as any
+  w.lines = []; w.logLine = (s: string) => w.lines.push(s)
   const was: Record<string, string> = {}
   w.studio.on('project.activity', (a: any) => w.logLine(a.activity.text))
   w.studio.on('toast', (a: any) => w.logLine(`! ${a.text}`))
@@ -28,7 +22,13 @@ const brief = JSON.parse(fs.readFileSync(briefFile, 'utf8'))
 const { id } = brief.id ? brief : await call(page, 'projects.create', brief)
 if (brief.id) { await call(page, 'projects.open', { id }); await call(page, 'project.act', { id, action: brief.action }) }
 console.log(at(), 'project', id)
-await page.waitForFunction(() => { const l = (window as any).live; return l && !l.busy && ['done', 'failed', 'cancelled'].includes(l.project.gen.stage) }, null, { timeout: 40 * 60000, polling: 500 })
+for (;;) {
+  const { lines, over } = await page.evaluate(() => { const w = window as any; const l = w.live; return { lines: w.lines.splice(0) as string[], over: l && !l.busy && ['done', 'failed', 'cancelled'].includes(l.project.gen.stage) } })
+  for (const l of lines) console.log(at(), l)
+  if (over) break
+  if (Date.now() - t0 > 40 * 60000) throw new Error('It took longer than 40 minutes')
+  await page.waitForTimeout(500)
+}
 const live = await call(page, 'projects.open', { id })
 for (const n of live.project.notes) console.log(`${n.from}: ${n.text}`)
 if (live.project.gen.stage === 'done' && !process.env.NO_EXPORT) {

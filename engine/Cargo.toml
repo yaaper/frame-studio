@@ -13,6 +13,11 @@ path = "src/main.rs"
 name = "studio"
 path = "src/lib.rs"
 
+[features]
+# The window's own files are built in. Only `npm run dev` leaves this out and loads them live.
+default = ["custom-protocol"]
+custom-protocol = ["tauri/custom-protocol"]
+
 [build-dependencies]
 tauri-build = { version = "2", features = [] }
 
