@@ -1,0 +1,160 @@
+{
+  "when": "2026-12-23",
+  "cpu": "13th Gen Intel(R) Core(TM) i5-13420H",
+  "threads": 12,
+  "graphics": "NVIDIA GeForce RTX 4050 Laptop GPU, 6141 MiB",
+  "cardMbBefore": 138.0,
+  "loadBefore": 4.69,
+  "runs": [
+    {
+      "what": "One word",
+      "recordings": 1,
+      "words": 1,
+      "speech": 0.4,
+      "took": 9.1,
+      "perSecond": 22.79,
+      "memoryMb": 3625.0,
+      "card": {
+        "mb": 4406.0,
+        "busy": 15.0,
+        "heat": 72.0,
+        "watts": 11.0
+      }
+    },
+    {
+      "what": "One word",
+      "recordings": 1,
+      "words": 1,
+      "speech": 0.4,
+      "took": 8.6,
+      "perSecond": 21.39,
+      "memoryMb": 4478.0,
+      "card": {
+        "mb": 4396.0,
+        "busy": 21.0,
+        "heat": 73.0,
+        "watts": 16.0
+      }
+    },
+    {
+      "what": "One scene",
+      "recordings": 1,
+      "words": 13,
+      "speech": 4.9,
+      "took": 13.1,
+      "perSecond": 2.69,
+      "memoryMb": 3477.0,
+      "card": {
+        "mb": 4418.0,
+        "busy": 30.0,
+        "heat": 81.0,
+        "watts": 27.0
+      }
+    },
+    {
+      "what": "One scene",
+      "recordings": 1,
+      "words": 13,
+      "speech": 4.9,
+      "took": 12.2,
+      "perSecond": 2.5,
+      "memoryMb": 3909.0,
+      "card": {
+        "mb": 4418.0,
+        "busy": 22.0,
+        "heat": 82.0,
+        "watts": 29.0
+      }
+    },
+    {
+      "what": "One scene",
+      "recordings": 1,
+      "words": 13,
+      "speech": 4.9,
+      "took": 11.8,
+      "perSecond": 2.42,
+      "memoryMb": 2452.0,
+      "card": {
+        "mb": 4418.0,
+        "busy": 33.0,
+        "heat": 84.0,
+        "watts": 30.0
+      }
+    },
+    {
+      "what": "Two scenes in one recording",
+      "recordings": 1,
+      "words": 28,
+      "speech": 12.4,
+      "took": 20.4,
+      "perSecond": 1.65,
+      "memoryMb": 4319.0,
+      "card": {
+        "mb": 4630.0,
+        "busy": 41.0,
+        "heat": 86.0,
+        "watts": 36.0
+      }
+    },
+    {
+      "what": "Two scenes in one recording",
+      "recordings": 1,
+      "words": 28,
+      "speech": 12.4,
+      "took": 21.9,
+      "perSecond": 1.77,
+      "memoryMb": 2668.0,
+      "card": {
+        "mb": 4630.0,
+        "busy": 35.0,
+        "heat": 88.0,
+        "watts": 36.0
+      }
+    },
+    {
+      "what": "Whole film in one recording",
+      "recordings": 1,
+      "words": 83,
+      "speech": 39.8,
+      "took": 52.7,
+      "perSecond": 1.32,
+      "memoryMb": 3516.0,
+      "card": {
+        "mb": 4979.0,
+        "busy": 45.0,
+        "heat": 88.0,
+        "watts": 37.0
+      }
+    },
+    {
+      "what": "Whole film in one recording",
+      "recordings": 1,
+      "words": 83,
+      "speech": 39.8,
+      "took": 49.2,
+      "perSecond": 1.24,
+      "memoryMb": 3192.0,
+      "card": {
+        "mb": 4968.0,
+        "busy": 51.0,
+        "heat": 88.0,
+        "watts": 35.0
+      }
+    },
+    {
+      "what": "Whole film, scene by scene, as the app does it",
+      "recordings": 7,
+      "words": 83,
+      "speech": 39.8,
+      "took": 101.1,
+      "perSecond": 2.54,
+      "memoryMb": 4039.0,
+      "card": {
+        "mb": 5762.0,
+        "busy": 29.0,
+        "heat": 88.0,
+        "watts": 29.0
+      }
+    }
+  ]
+}
