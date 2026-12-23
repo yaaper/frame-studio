@@ -8,6 +8,7 @@ import { edit, get, toast, useProject, useStudio } from '../lib/store'
 import { Button, Dialog, Field, NumberField } from '../ui/controls'
 import { Still } from '../ui/frame'
 import { Icon, type IconName } from '../ui/icons'
+import { reel } from '../lib/host'
 
 export const when = (t: number) => new Date(t).toLocaleString('en', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })
 
@@ -22,7 +23,7 @@ export function Versions({ sceneId, onClose }: { sceneId: string; onClose: () =>
     <Dialog title={`Versions of “${s.name}”`} onClose={onClose} wide>
       <ul className="versions">{list?.map((v) => (
         <li key={v.rev} data-on={v.rev === s.rev || undefined}>
-          {v.frame ? <Still src={`reel://p-${p.id}/${v.frame}`} /> : <span className="cel" />}
+          {v.frame ? <Still src={reel(`p-${p.id}`, v.frame)} /> : <span className="cel" />}
           <strong>{v.note || 'First drawing'}</strong><small>{v.at ? when(v.at) : ''}</small>
           {v.rev === s.rev ? <span className="now"><Icon name="check" size={16} />In the film</span> : <Button disabled={busy} onClick={() => { void edit({ type: 'scene.rev', id: s.id, rev: v.rev }); onClose() }}>Use this one</Button>}
         </li>))}</ul>

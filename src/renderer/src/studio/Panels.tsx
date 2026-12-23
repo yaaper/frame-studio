@@ -12,6 +12,7 @@ import { Button, IconButton, Menu, Select, Switch, TextField } from '../ui/contr
 import { frameUrl, StateWord, Still } from '../ui/frame'
 import { Icon, type IconName } from '../ui/icons'
 import { Speak, useSceneMenu } from './Dialogs'
+import { reel } from '../lib/host'
 
 const now = () => usePlayer.getState().t
 export const newId = () => Math.random().toString(36).slice(2, 10)
@@ -127,7 +128,7 @@ function AudioTab() {
       return <section key={k.kind}>
         <h3>{k.name}{k.kind === 'narration' && voice && <IconButton icon="voice" size={15} label="Record a line in the computer’s voice" disabled={busy} onClick={() => setSpeak(true)} />}<IconButton icon="plus" size={15} label={`Import ${k.name.toLowerCase()} from a file`} disabled={busy} onClick={() => void bring(k.kind)} /></h3>
         {list.length ? <ul className="rows">{list.map((a) => <li key={a.id} data-on={(sel?.kind === 'audio' && sel.id === a.id) || undefined} data-hidden={a.muted || p.mutedTracks.includes(a.kind) || undefined}>
-          <IconButton icon={on === a.id ? 'pause' : 'play'} size={16} label={on === a.id ? `Stop ${a.name}` : `Hear ${a.name}`} onClick={() => listen({ id: a.id, url: `reel://p-${p.id}/${encodeURI(a.file)}` })} />
+          <IconButton icon={on === a.id ? 'pause' : 'play'} size={16} label={on === a.id ? `Stop ${a.name}` : `Hear ${a.name}`} onClick={() => listen({ id: a.id, url: reel(`p-${p.id}`, encodeURI(a.file)) })} />
           <button type="button" className="row-name" onClick={() => { goTo(absStart(p, a)); set({ sel: { kind: 'audio', id: a.id } }) }}><span>{a.name}</span></button><small className="mono">{mmss(absStart(p, a))}</small>
           <IconButton icon={a.muted ? 'mute' : 'sound'} size={16} label={a.muted ? `Turn ${a.name} on` : `Mute ${a.name}`} aria-pressed={a.muted} onClick={() => updateAudioClip(a.id, { muted: !a.muted })} />
         </li>)}</ul> : <p className="quiet">None in this film.</p>}

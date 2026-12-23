@@ -23,6 +23,8 @@
     "package:win": "npm run build && electron-builder --win nsis"
   },
   "devDependencies": {
+    "@tauri-apps/api": "^2.13.0",
+    "@tauri-apps/cli": "^2.13.1",
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
@@ -41,7 +43,10 @@
   },
   "author": "Frame Studio",
   "homepage": "https://github.com/yaaper/frame-studio",
-  "repository": { "type": "git", "url": "git+https://github.com/yaaper/frame-studio.git" },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/yaaper/frame-studio.git"
+  },
   "build": {
     "appId": "studio.reelmaker.app",
     "productName": "Frame Studio",

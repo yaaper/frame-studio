@@ -2,8 +2,9 @@ import { useEffect, useState, type ComponentProps, type KeyboardEvent, type Reac
 import type { Scene } from '../../../shared/model'
 import { THUMBS } from '../../../shared/timing'
 import { Icon, type IconName } from './icons'
+import { reel } from '../lib/host'
 
-export const frameUrl = (projectId: string, s: { id: string; rev: number }, i = 6) => `reel://p-${projectId}/previews/${s.id}/r${s.rev}/${String(i).padStart(2, '0')}.jpg`
+export const frameUrl = (projectId: string, s: { id: string; rev: number }, i = 6) => reel(`p-${projectId}`, `previews/${s.id}/r${s.rev}/${String(i).padStart(2, '0')}.jpg`)
 export const frameUrls = (projectId: string, s: { id: string; rev: number }) => (s.rev > 0 ? Array.from({ length: THUMBS }, (_, i) => frameUrl(projectId, s, i)) : [])
 
 /** One saved frame. While it is still being drawn it stays empty and looks again. */

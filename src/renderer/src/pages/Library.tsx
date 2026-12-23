@@ -6,6 +6,7 @@ import { attempt } from '../lib/bridge'
 import { toast } from '../lib/store'
 import { Button, Confirm, IconButton, Segments } from '../ui/controls'
 import { Icon } from '../ui/icons'
+import { playable } from '../lib/host'
 
 export type Kind = LibraryItem['kind']
 export const KINDS: { value: Kind; label: string; empty: string }[] = [
@@ -20,7 +21,7 @@ export function useListen() {
   const audio = useRef<HTMLAudioElement | null>(null)
   const [on, setOn] = useState<string | null>(null)
   useEffect(() => () => audio.current?.pause(), [])
-  return { on, listen: (it: { id: string; url: string }) => { audio.current?.pause(); if (on === it.id) return setOn(null); const a = new Audio(it.url); audio.current = a; a.onended = () => setOn(null); void a.play().then(() => setOn(it.id), () => toast('This sound could not be played', 'error')) } }
+  return { on, listen: (it: { id: string; url: string }) => { audio.current?.pause(); if (on === it.id) return setOn(null); const a = new Audio(); audio.current = a; a.onended = () => setOn(null); void playable(it.url).then((u) => { if (audio.current !== a) return; a.src = u; return a.play().then(() => setOn(it.id)) }).catch(() => toast('This sound could not be played', 'error')) } }
 }
 export function LibraryPage() {
   const [kind, setKind] = useState<Kind>('music')

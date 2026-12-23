@@ -6,6 +6,7 @@ import { attach, hear, player, usePlayer } from '../lib/player'
 import { get, set, useProject, useStudio } from '../lib/store'
 import { Blank } from '../ui/frame'
 import { Handles } from './Handles'
+import { reel } from '../lib/host'
 
 /** Tell the film where this view wants it. `shape` turns the space that was measured into the space the film may use. */
 export function useSpot(spot: Spot, ref: RefObject<HTMLElement | null>, active: boolean, shape: (r: Rect) => Rect = (r) => r, deps: unknown[] = []) {
@@ -47,7 +48,7 @@ function Film() {
   }, [pages, shown])
   useEffect(() => () => player.reset(), [])
   return <>{pages.map((n) => (
-    <iframe key={n} ref={(el) => { if (el) refs.current.set(n, el); else refs.current.delete(n) }} title="Film preview" sandbox="allow-scripts" allow="autoplay" tabIndex={-1} src={`reel://p-${p.id}/film.html?v=${n}`} data-on={n === shown || undefined} style={{ width: p.width, height: p.height }} />
+    <iframe key={n} ref={(el) => { if (el) refs.current.set(n, el); else refs.current.delete(n) }} title="Film preview" sandbox="allow-scripts" allow="autoplay" tabIndex={-1} src={reel(`p-${p.id}`, `film.html?v=${n}`)} data-on={n === shown || undefined} style={{ width: p.width, height: p.height }} />
   ))}</>
 }
 /** Where phones put their own buttons and text over a tall film, and the usual margins for the other shapes. */

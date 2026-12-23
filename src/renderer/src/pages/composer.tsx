@@ -5,9 +5,10 @@ import { call } from '../lib/bridge'
 import { calm } from '../lib/place'
 import { blankDraft, get, goSettings, openProject, pickLook, set, setDraft, toast, useStudio, type Draft } from '../lib/store'
 import { Button, Field, NumberField, Segments, Select, Switch } from '../ui/controls'
+import { reel, usePlayable } from '../lib/host'
 
 export const LENGTHS = [15, 30, 45, 60, 90]
-export const lookUrl = (id: string, f: 'preview.mp4' | 'poster.jpg' | 'thumb.jpg') => `reel://media/styles/${id}/${f}`
+export const lookUrl = (id: string, f: 'preview.mp4' | 'poster.jpg' | 'thumb.jpg') => reel('media', `styles/${id}/${f}`)
 
 export function useDrawFilm() {
   const [busy, setBusy] = useState(false)
@@ -53,9 +54,10 @@ export function LookPicker({ onPick }: { onPick?: (s: VideoStyle) => void }) {
   )
 }
 /** The chosen look, moving, so the choice is made by eye. */
-export const LookVideo = ({ id, name }: { id: string; name: string }) => (
-  <figure className="look-video"><span className="cel"><video key={id} src={lookUrl(id, 'preview.mp4')} poster={lookUrl(id, 'poster.jpg')} autoPlay={!calm()} loop muted playsInline aria-label={`Example of ${name}`} /></span><figcaption>{name}</figcaption></figure>
-)
+export function LookVideo({ id, name }: { id: string; name: string }) {
+  const src = usePlayable(lookUrl(id, 'preview.mp4'))
+  return <figure className="look-video"><span className="cel"><video key={id} src={src} poster={lookUrl(id, 'poster.jpg')} autoPlay={!calm()} loop muted playsInline aria-label={`Example of ${name}`} /></span><figcaption>{name}</figcaption></figure>
+}
 export const SHAPE_NAMES: [Draft['aspect'], string][] = [['9:16', 'Tall, 9:16'], ['4:5', 'Portrait, 4:5'], ['1:1', 'Square, 1:1'], ['16:9', 'Wide, 16:9']]
 export const CAPTION_NAMES: [Draft['captions'], string][] = [['auto', 'Where they help'], ['off', 'None'], ['plain', 'Plain'], ['strip', 'On a strip'], ['words', 'Word by word'], ['spoken', 'Big, spoken word lit']]
 export const PACES: { value: Draft['pacing']; label: string }[] = [{ value: 'calm', label: 'Calm' }, { value: 'balanced', label: 'Balanced' }, { value: 'quick', label: 'Quick' }]

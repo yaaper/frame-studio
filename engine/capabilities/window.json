@@ -2,5 +2,5 @@
   "identifier": "window",
   "description": "The studio window may listen to the engine and send it requests. Nothing else.",
   "windows": ["main"],
-  "permissions": ["core:event:allow-listen", "core:event:allow-unlisten"]
+  "permissions": ["core:event:allow-listen", "core:event:allow-unlisten", "allow-studio"]
 }
