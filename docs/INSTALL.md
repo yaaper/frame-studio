@@ -19,7 +19,7 @@ npm run package:linux
 sudo apt install "./engine/target/release/bundle/deb/Frame Studio_0.2.0_amd64.deb"
 ```
 
-The package is about @SIZE@. It brings the rule Ubuntu needs to let the app lock scenes in, and replaces version 0.1.0 (`reel-maker`). Remove it with `sudo apt remove frame-studio`. Your films stay.
+The package is about 18 MB. It brings the rule Ubuntu needs to let the app lock scenes in, and replaces version 0.1.0 (`reel-maker`). Remove it with `sudo apt remove frame-studio`. Your films stay.
 
 ## Run from this folder
 
@@ -63,7 +63,7 @@ npm run dev          # live reload
 npm run typecheck
 npm test             # window and engine, a few seconds after building
 npm run test:draw    # scenes and exports in the real page engine
-npm run test:app     # 85 tests that drive the real app
+npm run test:app     # 86 tests that drive the real app
 node test/ui-check.ts     # layout, names, target sizes and contrast on every screen
 node test/examples.ts     # opens the examples and compares export with preview
 node test/smoke.ts        # one full trip, and whether the pages are really locked in
@@ -71,6 +71,13 @@ npm run bench             # needs the optimised build: npx tauri build --no-bund
 ```
 
 App tests need `sudo apt install xvfb webkit2gtk-driver`. They open on an invisible display with the sound off, so they do not cover your screen, catch your typing or play anything. They use a stand-in for Claude Code and never spend your plan. `REEL_DISPLAY=real` shows the windows, and `REEL_APP=/usr/bin/reel-maker` tries the installed program.
+
+The hidden display has no graphics card. To measure with yours, without anything on your screen, start a hidden desktop first:
+
+```sh
+export XDG_RUNTIME_DIR=$(mktemp -d)
+dbus-run-session -- sh -c 'gnome-shell --headless --wayland --no-x11 --wayland-display=hidden --virtual-monitor 1920x2000 & sleep 4; REEL_DISPLAY=hidden npm run bench; kill $!'
+```
 
 `node test/make-film.ts <folder> <brief.json>` makes a film with the real Claude Code and prints every step. **That one uses your plan.**
 

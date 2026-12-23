@@ -1,5 +1,6 @@
-// Measures what a person feels: start-up, preview, seeking, switching views, edits, memory and load, export speed.
-// Build it first (npx tauri build --no-bundle). node test/bench.ts [export workers] [one look]
+// Measures what a person feels: preview, seeking, switching views, edits, memory and load, export speed.
+// Build it first (npx tauri build --no-bundle). node test/bench.ts [export workers] [looks, or long]
+// Naming a few looks measures only those and adds them to today's results.
 // Without REEL_DISPLAY it runs on a hidden screen that has no graphics card. See docs/INSTALL.md for one that has.
 import { execFile } from 'node:child_process'
 import fs from 'node:fs'
@@ -9,21 +10,17 @@ import { STYLES } from '../src/shared/styles.ts'
 
 process.env.REEL_APP ??= new URL('../engine/target/release/reel-maker', import.meta.url).pathname
 const { call, film, openFilm, plant, studio, until } = await import('./e2e/helpers.ts')
-const [workers, only] = [Number(process.argv[2] ?? 3), process.argv[3]]
+const [workers, only] = [Number(process.argv[2] ?? 3), process.argv[3]?.split(',')]
 const rows: [string, string][] = []
 const add = (k: string, v: string) => { rows.push([k, v]); console.log(`${k}: ${v}`) }
 const mid = (a: number[]) => [...a].sort((x, y) => x - y)[Math.floor(a.length / 2)]
 const p95 = (a: number[]) => [...a].sort((x, y) => x - y)[Math.floor(a.length * 0.95)]
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms))
-const t0 = Date.now()
 const s = await studio((h) => {
   for (const k of STYLES.map((x) => x.id)) plant(h, k, [6, 6, 6])
   plant(h, 'silhouette', Array(15).fill(6), { id: 'demo-long', name: 'Ninety seconds' } as never)
 })
 await s.page.locator('h1').waitFor()
-add('Launch to a usable Home screen', `${((Date.now() - t0) / 1000).toFixed(1)} s, including the test harness`)
-const card = await s.page.evaluate(() => { const g = document.createElement('canvas').getContext('webgl')!; const x = g.getExtension('WEBGL_debug_renderer_info'); return x ? String(g.getParameter(x.UNMASKED_RENDERER_WEBGL)) : 'unknown' })
-add('Drawn with', card)
 
 /** Processor share of the whole computer, and memory really in use, across every process of the app and its exporters. */
 /** What each process has used so far. Kept after it ends, so short-lived helpers count too. */
@@ -50,7 +47,7 @@ const said = (l: Awaited<ReturnType<typeof load>>) => `${l.cpu}% of the processo
 
 /** Times between the moments the film really drew while playing, as it reports them. */
 const gapsFor = (ms: number) => s.page.evaluate((ms) => new Promise<number[]>((ok) => { const g: number[] = []; let last = performance.now(); const h = (e: MessageEvent) => { if (e.data?.type !== 'time' || !e.data.playing) return; const n = performance.now(); g.push(n - last); last = n }; addEventListener('message', h); setTimeout(() => { removeEventListener('message', h); ok(g) }, ms) }), ms)
-for (const [name, label] of [...STYLES.map((x) => [x.id, x.name]), ['Ninety seconds', 'Silhouette, 15 scenes, 90 s']].filter(([k]) => !only || k === only)) {
+for (const [name, label] of [...STYLES.map((x) => [x.id, x.name]), ['Ninety seconds', 'Silhouette, 15 scenes, 90 s']].filter(([k]) => !only || only.includes(k.replace('Ninety seconds', 'long')))) {
   const o = Date.now()
   await openFilm(s.page, name)
   await film(s.page).evaluate(() => (window as any).RM.film.ready)
@@ -97,4 +94,9 @@ if (workers) {
   add('Load while exporting', said(l))
 }
 await s.close()
-if (!only) { fs.mkdirSync('docs', { recursive: true }); fs.writeFileSync(path.join('docs', 'bench.json'), JSON.stringify({ when: new Date().toISOString().slice(0, 10), cpu: os.cpus()[0].model, threads: os.cpus().length, graphics: card, rows }, null, 2)) }
+// Parts of a measurement add up: a line that was measured again replaces the old one.
+const to = path.join(import.meta.dirname, '../docs/bench.json')
+const today = new Date().toISOString().slice(0, 10)
+const was = fs.existsSync(to) ? JSON.parse(fs.readFileSync(to, 'utf8')) : null
+const kept: [string, string][] = only && was?.engine === 'rust' && was.when === today ? was.rows.filter(([k]: [string, string]) => !rows.some(([n]) => n === k)) : []
+fs.writeFileSync(to, `${JSON.stringify({ when: today, engine: 'rust', cpu: os.cpus()[0].model, threads: os.cpus().length, rows: [...kept, ...rows] }, null, 2)}\n`)

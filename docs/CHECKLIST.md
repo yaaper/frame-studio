@@ -53,9 +53,9 @@
 - [x] No shell or web for Claude, confined to its folder, no bypass mode
 - [x] Scenes cannot reach the network, Node, files, other films or the window
 - [x] Every request checked for sender and shape
-- [x] System sandbox: on by default, checked in the installed app
+- [x] Pages locked in by the system: always on, checked in the packaged program
 
 ## Shipping
 - [x] `.deb` built, packaged program tested
-- [x] Installing the `.deb` on Ubuntu 24.04
+- [~] Installing the new `.deb`: unpacked and run, not installed yet
 - [ ] Windows, macOS, automatic updates, signing

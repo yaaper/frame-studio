@@ -1,68 +1,116 @@
 {
   "when": "2026-12-23",
+  "engine": "rust",
   "cpu": "13th Gen Intel(R) Core(TM) i5-13420H",
   "threads": 12,
-  "graphics": "ANGLE (NVIDIA Corporation, NVIDIA GeForce RTX 4050 Laptop GPU/PCIe/SSE2, OpenGL ES 3.2)",
   "rows": [
     [
-      "Launch to a usable Home screen",
-      "0.5 s, including the test harness"
-    ],
-    [
-      "Drawn with",
-      "ANGLE (NVIDIA Corporation, NVIDIA GeForce RTX 4050 Laptop GPU/PCIe/SSE2, OpenGL ES 3.2)"
-    ],
-    [
       "Cartoon world: open",
-      "579 ms"
+      "981 ms"
     ],
     [
       "Cartoon world: preview",
-      "39 frames a second, slowest 5% of frames 33 ms"
+      "60 frames a second, slowest 5% of frames 20 ms"
     ],
     [
       "Cartoon world: load while playing",
-      "16% of the processor, 38% of the NVIDIA card, 904 MB"
+      "15% of the processor, 0% of the NVIDIA card, 516 MB"
     ],
     [
       "Cartoon world: seek",
-      "16.5 ms typical, 33.5 ms slow"
+      "6.0 ms typical, 10.0 ms slow"
     ],
     [
       "Stickman: open",
-      "947 ms"
+      "346 ms"
     ],
     [
       "Stickman: preview",
-      "60 frames a second, slowest 5% of frames 18 ms"
+      "60 frames a second, slowest 5% of frames 19 ms"
     ],
     [
       "Stickman: load while playing",
-      "7% of the processor, 25% of the NVIDIA card, 567 MB"
+      "6% of the processor, 0% of the NVIDIA card, 541 MB"
     ],
     [
       "Stickman: seek",
-      "0.4 ms typical, 0.8 ms slow"
+      "0.0 ms typical, 1.0 ms slow"
+    ],
+    [
+      "Silhouette: open",
+      "236 ms"
+    ],
+    [
+      "Silhouette: preview",
+      "60 frames a second, slowest 5% of frames 19 ms"
+    ],
+    [
+      "Silhouette: load while playing",
+      "9% of the processor, 0% of the NVIDIA card, 565 MB"
+    ],
+    [
+      "Silhouette: seek",
+      "1.0 ms typical, 1.0 ms slow"
+    ],
+    [
+      "Export 1080p, 18 s of Silhouette, 3 side by side",
+      "13.2 s, 41 frames a second"
+    ],
+    [
+      "Load while exporting",
+      "48% of the processor, 0% of the NVIDIA card, 1894 MB"
     ],
     [
       "Ink line: open",
-      "307 ms"
+      "568 ms"
     ],
     [
       "Ink line: preview",
-      "60 frames a second, slowest 5% of frames 18 ms"
+      "61 frames a second, slowest 5% of frames 18 ms"
     ],
     [
       "Ink line: load while playing",
-      "7% of the processor, 31% of the NVIDIA card, 553 MB"
+      "6% of the processor, 0% of the NVIDIA card, 410 MB"
     ],
     [
       "Ink line: seek",
-      "0.3 ms typical, 0.7 ms slow"
+      "0.0 ms typical, 1.0 ms slow"
+    ],
+    [
+      "Silhouette, 15 scenes, 90 s: open",
+      "313 ms"
+    ],
+    [
+      "Silhouette, 15 scenes, 90 s: preview",
+      "59 frames a second, slowest 5% of frames 19 ms"
+    ],
+    [
+      "Silhouette, 15 scenes, 90 s: load while playing",
+      "8% of the processor, 0% of the NVIDIA card, 459 MB"
+    ],
+    [
+      "Silhouette, 15 scenes, 90 s: seek",
+      "0.0 ms typical, 1.0 ms slow"
+    ],
+    [
+      "Moving to the next scene in the Filmstrip",
+      "63 frames a second, longest frame 19 ms"
+    ],
+    [
+      "Director to Editor",
+      "42 frames a second, longest frame 66 ms"
+    ],
+    [
+      "Memory with a 90 s film in the Editor",
+      "526 MB"
+    ],
+    [
+      "Editor to Director",
+      "60 frames a second, longest frame 39 ms"
     ],
     [
       "Pencil sketch: open",
-      "937 ms"
+      "1322 ms"
     ],
     [
       "Pencil sketch: preview",
@@ -70,15 +118,15 @@
     ],
     [
       "Pencil sketch: load while playing",
-      "10% of the processor, 26% of the NVIDIA card, 638 MB"
+      "14% of the processor, 0% of the NVIDIA card, 466 MB"
     ],
     [
       "Pencil sketch: seek",
-      "2.5 ms typical, 7.3 ms slow"
+      "3.0 ms typical, 5.0 ms slow"
     ],
     [
       "Chalkboard: open",
-      "958 ms"
+      "644 ms"
     ],
     [
       "Chalkboard: preview",
@@ -86,87 +134,31 @@
     ],
     [
       "Chalkboard: load while playing",
-      "8% of the processor, 21% of the NVIDIA card, 575 MB"
+      "9% of the processor, 0% of the NVIDIA card, 511 MB"
     ],
     [
       "Chalkboard: seek",
-      "1.7 ms typical, 3.5 ms slow"
-    ],
-    [
-      "Silhouette: open",
-      "321 ms"
-    ],
-    [
-      "Silhouette: preview",
-      "60 frames a second, slowest 5% of frames 17 ms"
-    ],
-    [
-      "Silhouette: load while playing",
-      "6% of the processor, 16% of the NVIDIA card, 548 MB"
-    ],
-    [
-      "Silhouette: seek",
-      "0.2 ms typical, 0.4 ms slow"
+      "1.0 ms typical, 2.0 ms slow"
     ],
     [
       "Kinetic type: open",
-      "227 ms"
+      "252 ms"
     ],
     [
       "Kinetic type: preview",
-      "60 frames a second, slowest 5% of frames 17 ms"
-    ],
-    [
-      "Kinetic type: load while playing",
-      "5% of the processor, 16% of the NVIDIA card, 543 MB"
-    ],
-    [
-      "Kinetic type: seek",
-      "0.1 ms typical, 0.2 ms slow"
-    ],
-    [
-      "Silhouette, 15 scenes, 90 s: open",
-      "380 ms"
-    ],
-    [
-      "Silhouette, 15 scenes, 90 s: preview",
       "60 frames a second, slowest 5% of frames 18 ms"
     ],
     [
-      "Silhouette, 15 scenes, 90 s: load while playing",
-      "6% of the processor, 24% of the NVIDIA card, 532 MB"
+      "Kinetic type: load while playing",
+      "4% of the processor, 0% of the NVIDIA card, 543 MB"
     ],
     [
-      "Silhouette, 15 scenes, 90 s: seek",
-      "0.3 ms typical, 0.6 ms slow"
-    ],
-    [
-      "Moving to the next scene in the Filmstrip",
-      "63 frames a second, longest frame 17 ms"
-    ],
-    [
-      "Director to Editor",
-      "51 frames a second, longest frame 45 ms"
-    ],
-    [
-      "Memory with a 90 s film in the Editor",
-      "548 MB"
-    ],
-    [
-      "Editor to Director",
-      "64 frames a second, longest frame 19 ms"
+      "Kinetic type: seek",
+      "0.0 ms typical, 1.0 ms slow"
     ],
     [
       "Saving one edit in a 15-scene film",
-      "3 ms"
-    ],
-    [
-      "Export 1080p, 18 s of Silhouette, 3 side by side",
-      "8.4 s, 64 frames a second"
-    ],
-    [
-      "Load while exporting",
-      "49% of the processor, 25% of the NVIDIA card, 2323 MB"
+      "7 ms"
     ]
   ]
 }

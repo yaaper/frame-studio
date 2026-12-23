@@ -6,12 +6,14 @@ Measured on 23 December 2026: Ubuntu 24.04, 13th Gen i5-13420H (12 threads), 31 
 
 | | Result |
 |---|---|
-| Unit: timing, edits, cutting and locking, sound warnings, export size, compiling, scene checks, paths, engine | 33 of 33 |
+| Engine: film model, edits, checks and mixing against recorded answers; files, pictures, addresses, Claude's messages | 14 of 14 |
+| Engine: scenes tried out and exported in the real page engine | 2 of 2 |
+| Window: timing, edits, captions, looks, moving parts | 22 of 22 |
 | Director: filmstrip, smooth movement, storyboard, reordering, adding and deleting scenes, playing in a card | 13 of 13 |
 | Directing: right scene, right part, attachments, questions, broken drawings, going back | 8 of 8 |
 | Editor: play, scrub, drag, trim, split, undo, move, turn, lock, inspector, sound, titles | 16 of 16 |
 | Story to film, single-scene changes, repair, stop and continue, plan limit, films told by a voice | 6 of 6 |
-| The four newest looks: open, move, draw any moment the same twice, spoken captions, narration switch | 6 of 6 |
+| The four newest looks: open, move, draw any moment the same twice, spoken captions, narration switch, leaving Looks quickly | 7 of 7 |
 | Import, voice, library, versions, rename and delete, crash and kill recovery | 8 of 8 |
 | Recolour, resize, reword, hide, every transition, pictures, clean-up, whole-film direction | 6 of 6 |
 | Settings: every choice is kept and does what it says | 5 of 5 |
@@ -19,48 +21,52 @@ Measured on 23 December 2026: Ubuntu 24.04, 13th Gen i5-13420H (12 threads), 31 
 | Export sizes, rates and shapes, cancelling, security from inside a scene | 10 of 10 |
 | Every screen at 1920×1080, 1366×768 and 1080×680: overflow, names, target size, contrast | No findings |
 | The five examples imported, played and compared with their MP4 | Average difference 2 to 4 of 255 |
-| The installed `.deb`: make a film, export it, with the system sandbox on | Works. Every page process has its own namespace and a system-call filter |
+| The packaged program, unpacked: make a film, export it | Works. Every page process has its own process space and a system-call filter |
 
-The other app tests run with the system sandbox off, and every other lock on. The app tests use a stand-in for Claude Code so that they repeat and cost nothing. The five example films and one single-scene change were made with the real one.
+All app tests run with the system's page lock on. They use a stand-in for Claude Code so that they repeat and cost nothing. The five example films and one single-scene change were made with the real one.
 
 ## Films made with the real Claude Code
 
-| Film | Story to finished film | Frames | Export, 1080p |
-|---|---|---|---|
-| Kindness comes full circle, 34 s | 8 min 21 s | 1020 | 14.9 s |
-| The cost of procrastination, 30 s | 7 min 4 s | 900 | 13.8 s |
-| The last train, 45 s | 13 min 27 s | 1350 | 21.2 s |
-| The Strangest Marathon, 30 s, Cartoon world | 15 min 40 s | 900 | 87.6 s |
-| The 3 AM Cringe Replay, 15 s, Stickman | 7 min 27 s | 450 | 9.3 s |
+| Film | Story to finished film | Frames |
+|---|---|---|
+| Kindness comes full circle, 34 s | 8 min 21 s | 1020 |
+| The cost of procrastination, 30 s | 7 min 4 s | 900 |
+| The last train, 45 s | 13 min 27 s | 1350 |
+| The Strangest Marathon, 30 s, Cartoon world | 15 min 40 s | 900 |
+| The 3 AM Cringe Replay, 15 s, Stickman | 7 min 27 s | 450 |
 
-In the first film the storyboard was ready after 99 s and the first scene after 5 min 29 s. The second and third film were made at the same time, and so were the last two. The two exports of those also overlapped.
+These were made with version 0.1.0. The prompts have not changed since, but no film has been made with the real Claude Code in 0.2.0 yet. In the first film the storyboard was ready after 99 s and the first scene after 5 min 29 s. The second and third film were made at the same time, and so were the last two.
 
 ## Speed
 
-Drawn with the RTX 4050 in this laptop, without a screen. The app on your desktop may use the processor's own graphics instead, which was not measured.
+Measured on a hidden desktop with this laptop's own graphics. The NVIDIA card was not used.
 
 | | |
 |---|---|
-| Start to a usable Home screen | 0.5 to 0.7 s |
-| Opening a film | 0.2 to 0.9 s |
-| Preview, Cartoon world | 39 to 48 frames a second. Films play at 30 |
-| Preview, the other six looks, and a 90 s film with 15 scenes | 60 frames a second |
-| Load while playing | 5 to 10% of the processor, 16 to 33% of the graphics card. Cartoon world 16% and 38% |
-| Jumping to any moment | typically under 3 ms, 13 to 17 ms in Cartoon world |
-| Next scene in the filmstrip | 60 frames a second, longest frame 17 ms |
-| Director to Editor | one frame of 45 to 86 ms while the panels are built, then smooth |
-| Editor to Director | 60 frames a second, longest frame 20 ms |
-| Saving one edit in a 15-scene film | 3 ms |
-| Memory with the 90 s film open | 530 to 640 MB, Cartoon world up to 970 MB |
-| Export, 1080p, three side by side | 64 to 68 frames a second, 49% of the processor, 2.3 to 2.5 GB of memory. Cartoon world about 12, because its sets are painted anew for every frame |
+| Start to a usable Home screen | 0.8 to 0.9 s, including the test driver |
+| Opening a film | 0.2 to 1.3 s |
+| Preview, all seven looks, and a 90 s film with 15 scenes | 59 to 61 frames a second. Films play at 30 |
+| Load while playing | 4 to 15% of the processor |
+| Jumping to any moment | typically under 3 ms, 6 to 10 ms in Cartoon world |
+| Next scene in the filmstrip | 63 frames a second, longest frame 19 ms |
+| Director to Editor | one frame of 66 ms while the panels are built, then smooth |
+| Editor to Director | 60 frames a second, longest frame 39 ms |
+| Saving one edit in a 15-scene film | 6 ms |
+| Memory on Home | 259 MB |
+| Memory with a film open and resting | 286 MB |
+| Memory while playing, after opening several films | 410 to 565 MB |
+| Export, 1080p, three side by side | Stickman 83, Silhouette 44, Cartoon world 17 frames a second. 48% of the processor and 1.9 GB of memory with Silhouette |
+| Export with four side by side | Silhouette 50 frames a second |
 
-`npm run bench` repeats this, opens nothing on the screen, and writes `docs/bench.json`.
+`npm run bench` repeats most of this, opens nothing on the screen, and writes `docs/bench.json`.
 
 ## Known limits
 
 **Not tested**
 
-- **Windows and macOS.** Windows packaging is configured only
+- **Windows and macOS.** Only Linux works. The part that draws exact frames has to be written for each system
+- **Making a film with the real Claude Code in 0.2.0.** Tested with the stand-in
+- **The new package, installed.** It was unpacked and run, not installed
 - **How it sounds.** Levels, lengths and peaks were measured. Nobody has listened to the music, the effects or a mix yet
 
 **How it behaves**
