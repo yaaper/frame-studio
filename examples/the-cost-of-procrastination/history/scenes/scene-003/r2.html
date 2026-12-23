@@ -1,0 +1,48 @@
+<style>
+.frame{background:#ff4a1c;color:#141311;font-family:"Reel Wide"}
+.shot{position:absolute;inset:0}
+.w{position:absolute;margin:0;font-weight:900;letter-spacing:-.035em;white-space:nowrap;text-transform:uppercase}
+.day{left:66px;top:440px;line-height:.8}
+.win{position:absolute;left:56px;top:724px;width:1024px;height:540px;overflow:hidden}
+.num{left:0;top:0;font-size:600px;line-height:.9;font-variant-numeric:tabular-nums}
+.s{position:absolute;margin:0;left:72px;top:236px;font:500 66px/1.12 "Reel Wide";letter-spacing:-.015em;white-space:nowrap}
+.q2{opacity:0}
+</style>
+<div class="frame" data-scene="scene-003">
+  <div class="shot">
+    <p class="s q1" data-el="claim">It isn’t free.</p>
+    <p class="s q2" data-el="claim-2">It just bills you later.</p>
+    <h1 class="w day" data-el="day">Day</h1>
+    <div class="win"><h1 class="w num" data-el="count">1</h1></div>
+  </div>
+</div>
+<script>
+RM.scene('scene-003', (s) => {
+  const { tl, $ } = s
+  const beat = 60 / 112
+  const day = $('.day'), win = $('.win')
+
+  s.fit('.day', 700)
+  const hD = day.offsetHeight || 260
+  win.style.top = (440 + hD + 26) + 'px'
+
+  // Frame 0: the meter is already running. DAY 1 settles from the cut.
+  tl.fromTo('.day', { scaleY: 1.12, transformOrigin: '0% 100%' }, { scaleY: 1, duration: 0.3, ease: 'expo.out', transformOrigin: '0% 100%' }, 0)
+
+  // One day per two beats. The number rolls like a meter and kicks the label.
+  const flip = (n, at) => {
+    tl.to('.num', { yPercent: -108, duration: 0.08, ease: 'power3.in' }, at - 0.08)
+    tl.set('.num', { textContent: n }, at)
+    tl.fromTo('.num', { yPercent: 108 }, { yPercent: 0, duration: 0.2, ease: 'back.out(1.8)' }, at)
+    tl.fromTo('.day', { y: 0 }, { y: -12, duration: 0.06, yoyo: true, repeat: 1, ease: 'power2.out' }, at)
+  }
+  flip(2, beat * 2)
+  flip(3, beat * 4)
+  flip(4, beat * 6)
+
+  // Last third: the quiet line changes its story.
+  tl.set('.q1', { opacity: 0 }, beat * 7)
+  tl.set('.q2', { opacity: 1 }, beat * 7)
+  tl.fromTo('.q2', { x: -46 }, { x: 0, duration: 0.16, ease: 'power4.out' }, beat * 7)
+})
+</script>

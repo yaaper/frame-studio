@@ -1,0 +1,22 @@
+{
+  "duration": 4.5,
+  "elements": [
+    {
+      "id": "umbrella",
+      "name": "Red umbrella",
+      "type": "shape"
+    },
+    {
+      "id": "girl-hand",
+      "name": "The girl's hand",
+      "type": "group"
+    },
+    {
+      "id": "stranger-hand",
+      "name": "The stranger's hand",
+      "type": "group"
+    }
+  ],
+  "at": 1798003261600,
+  "note": "First drawing"
+}

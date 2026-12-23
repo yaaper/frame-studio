@@ -1,0 +1,17 @@
+{
+  "duration": 5,
+  "elements": [
+    {
+      "id": "girl-grown",
+      "name": "The girl, grown",
+      "type": "figure"
+    },
+    {
+      "id": "umbrella",
+      "name": "Red umbrella",
+      "type": "shape"
+    }
+  ],
+  "at": 1798003315848,
+  "note": "First drawing"
+}

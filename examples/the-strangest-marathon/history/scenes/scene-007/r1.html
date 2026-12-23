@@ -1,0 +1,92 @@
+<style>
+.art{position:absolute;width:0;height:0}
+.ink{stroke:#1a0a1c;stroke-width:5;stroke-linejoin:round;stroke-linecap:round}
+</style>
+<div class="frame" data-scene="scene-007">
+  <svg class="art">
+    <!-- Rows of runners, filled in by the script. Ground at y 0, 100 units to the metre. -->
+    <g data-el="crowd" class="row r0"></g>
+    <g class="row r1"></g><g class="row r2"></g><g class="row r3"></g><g class="row r4"></g>
+    <g class="row r5"></g><g class="row r6"></g><g class="row r7"></g><g class="row r8"></g>
+    <!-- The cup she takes, grip at 0,0. -->
+    <g data-el="cup" class="cup">
+      <path class="ink" fill="#f6ead0" d="M-17 -26H17L12 22H-12Z"/>
+      <path class="ink" stroke-width="4" fill="#1f9ad6" d="M-17 -26Q0 -36 17 -26Q0 -17 -17 -26Z"/>
+    </g>
+  </svg>
+  <p class="stamp" data-el="stamp">Today</p>
+</div>
+<script>
+RM.scene('scene-007', (s) => {
+  const { tl } = s
+  const w = s.world({ time: 'morning', ground: 'road', hills: 'none', clouds: 3, blur: 0.25,
+    camera: { from: [-0.4, 1.45, -4.2], look: [0.2, 1.6, 0.6], fov: 44 } })
+
+  // A city avenue, the skyline far off, a banner over the course.
+  w.skyline({ z: 70 })
+  w.box({ x: -1.6, z: 12, w: 0.2, d: 0.2, h: 5.2, color: '#8a7a5a' })
+  w.box({ x: 4.6, z: 12, w: 0.2, d: 0.2, h: 5.2, color: '#8a7a5a' })
+  w.box({ x: 1.5, y: 4.1, z: 11.95, w: 6.2, d: 0.1, h: 1.0, color: '#f6ead0',
+    marks: [{ on: 'front', x: 0, y: 0.18, w: 5.0, h: 0.64, color: '#b5543a', text: '26.2 MILES' }] })
+  w.lamp({ x: 4.2, z: 6.5 })
+  w.lamp({ x: -4.4, z: 15 })
+  w.tree({ x: -6.5, z: 21, size: 5, kind: 'round', color: '#5d8a3c' })
+  w.tree({ x: 8, z: 27, size: 5.5, kind: 'round', color: '#5d8a3c' })
+
+  // The water table, close to the lens: every cup full.
+  w.table({ x: -0.9, z: -1.75, w: 0.9, d: 1.5, h: 0.72, color: '#c98a52' })
+  const cups = []
+  const xs = [-0.55, -0.72, -0.89, -1.06], zs = [-1.1, -1.3, -1.5, -1.7, -1.9, -2.1]
+  zs.forEach((z) => xs.forEach((x) => {
+    const c = w.drum({ x, y: 0.72, z, r: 0.04, h: 0.1, color: '#f6ead0' })
+    const wt = w.drum({ x, y: 0.812, z, r: 0.033, h: 0.012, color: '#1f9ad6' })
+    cups.push([c, wt])
+  }))
+
+  // The crowd: rows of runners all the way back, each row drifting on.
+  const shirts = ['#b5543a', '#f6ead0', '#5d8a3c', '#d9b26a', '#8a3c28', '#e8c98a', '#7fa85a', '#c96a4c']
+  const skins = ['#f0c39a', '#c98f62', '#8a5a3c', '#eebd94', '#b97a4e']
+  const caps = ['#1a0a1c', '#f6ead0', '#5a3a1e', '#b5543a', '#1a0a1c']
+  const depths = [1.8, 3.4, 5.2, 7.4, 10, 13.5, 18, 24, 32]
+  depths.forEach((z, r) => {
+    const g = s.$('.r' + r)
+    const span = 2 * (0.25 * (z + 8) + 1.2) + 2.6
+    const n = Math.ceil(span / 0.95)
+    for (let i = 0; i < n; i++) {
+      const x = (i - (n - 1) / 2) * 95 + s.rnd(-24, 24)
+      const slot = s.svg('g', { transform: 'translate(' + x.toFixed(1) + ' 0)' }, g)
+      const p = s.svg('g', { class: 'p' }, slot)
+      const k = Math.floor(s.rnd(0, 1000))
+      s.svg('path', { d: 'M0 -62L-26 -32L-42 -6', fill: 'none', stroke: '#1a0a1c', 'stroke-width': 13, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, p)
+      s.svg('path', { d: 'M2 -62L26 -36L20 -2', fill: 'none', stroke: '#1a0a1c', 'stroke-width': 13, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, p)
+      s.svg('rect', { x: -20, y: -130, width: 40, height: 72, rx: 16, fill: shirts[k % shirts.length], class: 'ink' }, p)
+      s.svg('path', { d: 'M-2 -112L20 -90L38 -104', fill: 'none', stroke: '#1a0a1c', 'stroke-width': 10, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, p)
+      s.svg('circle', { cx: 4, cy: -149, r: 21, fill: skins[k % skins.length], class: 'ink' }, p)
+      s.svg('path', { d: 'M-17 -153A21 21 0 0 1 25 -153Z', fill: caps[k % caps.length], class: 'ink' }, p)
+    }
+    const row = w.stand('.r' + r, { x: -0.7 - r * 0.21, z, height: 1.72, shadow: false })
+    tl.to(row.pos, { x: 1.9 - r * 0.21, duration: 5, ease: 'none' }, 0)
+    tl.to('.r' + r + ' .p', { y: -9, duration: 0.17, ease: 'sine.inOut', yoyo: true, repeat: 25, stagger: 0.36 / n }, 0)
+  })
+
+  // She arrives, takes a cup on the move, drinks, and runs on with the rest.
+  const her = w.figure('runner-today', { x: -0.75, z: -0.6, height: 1.72, pose: 'relaxed', facing: 1 })
+  her.hold('R', s.$('.cup'), { upright: true })
+  tl.fromTo('.cup', { opacity: 0 }, { opacity: 1, duration: 0.04, ease: 'none' }, 0.8)
+  her.mood(0.3)
+  her.walk({ to: -0.15, at: 0, dur: 0.8, run: true, ease: 'power1.out' })
+  her.pose({ armR: [66, 8], lean: 6, lookY: 1, head: 8 }, { at: 0.45, dur: 0.3, ease: 'power2.out' })
+  const taken = cups[0]
+  tl.to(taken[0], { h: 0.001, y: 0.72, duration: 0.04, ease: 'none' }, 0.8)
+  tl.to(taken[1], { h: 0.001, y: 0.72, r: 0.001, duration: 0.04, ease: 'none' }, 0.8)
+  her.walk({ to: 0.35, at: 0.85, dur: 1.15, ease: 'none' })
+  her.pose({ armR: [104, 122], head: -14, lean: 0, lookY: 0, jaw: 0.5 }, { at: 1.25, dur: 0.25, ease: 'power2.out' })
+  her.pose({ armR: [40, 50], head: 0, jaw: 0, mood: 1 }, { at: 1.85, dur: 0.25 })
+  her.emote('spark', { at: 1.75, dur: 0.9 })
+  her.walk({ to: 3.6, at: 2.05, dur: 2.1, run: true, ease: 'power1.in' })
+
+  // One move: up and back, until the road is all runners.
+  w.camera({ from: [-1.2, 4.4, -7.4], look: [0.4, 1.0, 4] }, { at: 0, dur: 5, ease: 'sine.inOut' })
+  tl.fromTo('.stamp', { scale: 1.18 }, { scale: 1, duration: 0.4, ease: 'back.out(2)' }, 0)
+})
+</script>

@@ -1,0 +1,53 @@
+<style>
+.art{position:absolute;inset:0;width:100%;height:100%}
+.t{position:absolute;margin:0;white-space:nowrap;color:#f4f0e2}
+.head{left:196px;top:206px;font:700 88px/1.08 "Reel Hand"}
+.day{left:212px;top:470px;font:500 64px/1 "Reel Hand";color:#8fd0ff}
+.sum{left:208px;top:540px;font:700 90px/1 "Reel Hand";color:#ffd76a}
+</style>
+<div class="frame" data-scene="scene-001">
+  <svg class="art" viewBox="0 0 1080 1920">
+    <!-- Drawn once, in the order you would draw it at the board. -->
+    <g class="axes"><path fill="none" d="M150 1090V420"/><path fill="none" d="M150 1090H930"/><path fill="none" stroke-width="5" d="M150 1090M340 1076V1104M530 1076V1104M720 1076V1104"/></g>
+    <g class="flat"><path fill="none" stroke="#8fd0ff" d="M156 760H900"/></g>
+    <g class="curve"><path fill="none" stroke="#ffd76a" stroke-width="13" d="M156 1084C400 1080 560 1066 660 1010C760 950 800 800 826 640C846 510 854 360 860 150"/></g>
+    <g class="ringed"><path fill="none" stroke="#ff9d8a" d="M770 762C770 700 880 700 884 758C888 824 772 826 768 772"/></g>
+    <g class="props"></g>
+    <g class="people"></g>
+  </svg>
+  <h1 class="t head" data-el="title">One penny,<br>doubled daily</h1>
+  <p class="t day" data-el="day">Day 1</p>
+  <p class="t sum" data-el="sum">$0.01</p>
+  <canvas class="wx dust"></canvas>
+</div>
+<script>
+RM.scene('scene-001', (s) => {
+  const { tl } = s
+  s.sheet('board')
+  s.doodle('.props', 'coin', { x: 236, y: 960, size: 120, tool: 'chalk', color: '#ffd76a', name: 'penny' })
+  s.sketch('.axes', { tool: 'chalk' })
+  s.sketch('.flat', { tool: 'chalk', at: 0.7, dur: 0.7 })
+  // The line crawls, then leaves the board.
+  s.sketch('.curve', { tool: 'chalk', width: 13, at: 1.5, dur: 3, each: 0, tip: true })
+  s.sketch('.ringed', { tool: 'chalk', at: 3.95, dur: 0.4 })
+  s.doodle('.props', 'bang', { x: 948, y: 420, size: 150, width: 15, tool: 'chalk', color: '#ff9d8a', at: 4.7, dur: 0.25 })
+
+  const her = s.figure('.people', 'teacher', { x: 850, y: 1700, facing: -1, pose: 'point' })
+  her.talk({ at: 0.2, dur: 1.6 })
+  her.pose({ armR: [20, 20], head: -10, lookY: -0.6 }, { at: 2, dur: 0.4 })
+  her.pose({ head: -24, brow: 1, mood: 0.2, jaw: 0.5, lean: -5 }, { at: 3.9, dur: 0.3 })
+  her.pose({ armR: [-20, -30], armL: [146, 8], jaw: 0, mood: 1 }, { at: 4.8, dur: 0.35, ease: 'back.out(1.6)' })
+
+  // The count is worked out from the clock, so any frame can be drawn on its own.
+  const day = s.$('.day')
+  const sum = s.$('.sum')
+  s.onFrame((t) => {
+    const d = Math.min(30, 1 + Math.floor(Math.max(0, (t - 1.5) / 3.1) * 29.99))
+    const v = 0.01 * 2 ** (d - 1)
+    day.textContent = `Day ${d}`
+    sum.textContent = `$${v < 1000 ? v.toFixed(2) : Math.round(v).toLocaleString('en-US')}`
+  })
+  tl.fromTo('.sum', { scale: 1, origin: '0% 50%' }, { scale: 1.05, duration: 0.25, ease: 'back.out(2)' }, 4.65)
+  s.dust('.dust', { count: 46, color: '244,240,226', alpha: 0.4, speed: -1.4 })
+})
+</script>

@@ -1,0 +1,83 @@
+<style>
+.frame{background:#0d1a21}
+.art,.wx{position:absolute;inset:0;width:100%;height:100%}
+.vig{position:absolute;inset:0;background:radial-gradient(110% 70% at 52% 42%,transparent 42%,rgba(3,8,11,.82) 100%)}
+</style>
+<div class="frame" data-scene="scene-003">
+  <svg class="art" viewBox="0 0 1080 1920">
+    <defs>
+      <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#081015"/><stop offset=".34" stop-color="#0d1a21"/><stop offset=".7" stop-color="#1f4450"/><stop offset="1" stop-color="#5d7f79"/></linearGradient>
+      <radialGradient id="cg"><stop offset="0" stop-color="#ffd79a" stop-opacity=".5"/><stop offset="1" stop-color="#ffd79a" stop-opacity="0"/></radialGradient>
+    </defs>
+    <rect x="-200" y="-200" width="1480" height="2320" fill="url(#sky)" data-el="sky"/>
+    <g class="stars"></g>
+    <g data-depth=".3">
+      <path fill="#0b1a20" d="M-200 96h1480v74H-200Z"/>
+      <path fill="#0b1a20" d="M-200 170h1480v16l-40 30-40-30-40 30-40-30-40 30-40-30-40 30-40-30-40 30-40-30-40 30-40-30-40 30-40-30-40 30-40-30-40 30-40-30-40 30-40-30-40 30-40-30-40 30-40-30-40 30-40-30-40 30-40-30-40 30-40-30-40 30-40-30-40 30-40-30-40 30-40-30-40 30-40-30Z"/>
+    </g>
+    <g data-depth=".55">
+      <path fill="#081015" d="M548 170h24v300h-24Z"/>
+      <path d="M572 330q130 0 130-130M548 330q-130 0-130-130" fill="none" stroke="#081015" stroke-width="14" stroke-linecap="round"/>
+      <g class="clockhost" data-el="clock"></g>
+    </g>
+    <g data-depth="1.7">
+      <path fill="#04080a" d="M-240 2100C-200 1760 90 1650 250 1622h210c190 30 370 110 420 478Z"/>
+      <path d="M462 1624c180 30 330 100 400 330" fill="none" stroke="#ffd79a" stroke-width="5" opacity=".4"/>
+      <g class="hd" data-el="hat">
+        <ellipse cx="355" cy="1510" rx="118" ry="132" fill="#04080a"/>
+        <path fill="#04080a" d="M210 1402v-102q0-70 70-70h150q70 0 70 70v102Z"/>
+        <ellipse cx="355" cy="1402" rx="236" ry="34" fill="#04080a"/>
+        <path d="M228 1270q12-36 52-38h150q40 2 52 38" fill="none" stroke="#ffd79a" stroke-width="5" opacity=".75" stroke-linecap="round"/>
+        <path d="M150 1386Q355 1352 560 1386" fill="none" stroke="#ffd79a" stroke-width="4" opacity=".55" stroke-linecap="round"/>
+      </g>
+    </g>
+  </svg>
+  <canvas class="wx dust"></canvas>
+  <div class="vig"></div>
+</div>
+<script>
+RM.scene('scene-003', (s) => {
+  const { tl, D } = s
+  const stars = s.$('.stars')
+  for (let i = 0; i < 40; i++) s.svg('circle', { cx: s.rnd(0, 1080), cy: s.rnd(220, 1500), r: s.rnd(0.8, 2.4), fill: '#c9d6cf', opacity: s.rnd(0.15, 0.6) }, stars)
+
+  const mkClock = (host, cx, cy, r) => {
+    const g = s.svg('g', {}, host)
+    s.svg('circle', { cx, cy, r: r * 2.3, fill: 'url(#cg)', class: 'cglow' }, g)
+    s.svg('circle', { cx, cy, r: r * 1.1, fill: '#081015' }, g)
+    s.svg('circle', { cx, cy, r, fill: '#ffd79a' }, g)
+    s.svg('circle', { cx, cy, r: r * 0.96, fill: 'none', stroke: '#d79a62', 'stroke-width': r * 0.012 }, g)
+    for (let i = 0; i < 60; i++) {
+      const a = i * Math.PI / 30, hour = i % 5 === 0, big = i % 15 === 0, r0 = r * (big ? 0.7 : hour ? 0.78 : 0.88)
+      s.svg('line', { x1: cx + Math.sin(a) * r0, y1: cy - Math.cos(a) * r0, x2: cx + Math.sin(a) * r * 0.92, y2: cy - Math.cos(a) * r * 0.92, stroke: '#081015', 'stroke-width': r * (big ? 0.07 : hour ? 0.04 : 0.012) }, g)
+    }
+    const hand = (len, w, tail) => {
+      const h = s.svg('g', {}, g)
+      s.svg('rect', { x: cx - len, y: cy - len, width: len * 2, height: len * 2, fill: '#000', 'fill-opacity': 0 }, h)
+      s.svg('rect', { x: cx - w / 2, y: cy - len, width: w, height: len + tail, rx: w / 2, fill: '#081015' }, h)
+      return h
+    }
+    const hr = hand(r * 0.5, r * 0.1, r * 0.1), mn = hand(r * 0.78, r * 0.07, r * 0.12), sc = hand(r * 0.86, r * 0.022, r * 0.22)
+    s.svg('circle', { cx, cy, r: r * 0.08, fill: '#081015' }, g)
+    return { hr, mn, sc }
+  }
+  const c = mkClock(s.$('.clockhost'), 560, 770, 300)
+
+  // The thin hand climbs back up to twelve from the wrong side, and when it gets there a minute is taken away.
+  const T = 2.2
+  tl.fromTo(c.sc, { rotation: 24 * T }, { rotation: 24 * (T - D), duration: D, ease: 'none' }, 0)
+  tl.fromTo(c.mn, { rotation: 0 }, { rotation: -8, duration: 0.12, ease: 'power4.out' }, T)
+  tl.to(c.mn, { rotation: -6, duration: 0.3, ease: 'sine.inOut' }, T + 0.12)
+  tl.fromTo(c.hr, { rotation: 0 }, { rotation: -0.5, duration: 0.3, ease: 'sine.out' }, T)
+  tl.fromTo('.cglow', { opacity: 0.75 }, { opacity: 1, duration: 0.12, ease: 'power2.out' }, T)
+  tl.to('.cglow', { opacity: 0.8, duration: 0.9, ease: 'sine.inOut' }, T + 0.12)
+
+  // He saw it. A small dip, then the hat tips back to look harder.
+  tl.fromTo('.hd', { rotation: 0, y: 0 }, { rotation: 3, y: 8, duration: 0.18, ease: 'power2.out' }, 2.6)
+  tl.to('.hd', { rotation: -8, y: -14, duration: 0.6, ease: 'power3.out' }, 2.78)
+  tl.to('.hd', { rotation: -6, y: -8, duration: 1.0, ease: 'sine.inOut' }, 3.45)
+
+  s.dust('.dust', { count: 50, color: '255,215,154', alpha: 0.5 })
+  s.camera({ zoom: 1.08, y: -40 }, { at: 0, dur: D, ease: 'sine.inOut' })
+})
+</script>

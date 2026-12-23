@@ -1,0 +1,99 @@
+<style>
+.frame{background:#0d1a21}
+.art,.wx{position:absolute;inset:0;width:100%;height:100%}
+.vig{position:absolute;inset:0;background:radial-gradient(120% 75% at 56% 56%,transparent 45%,rgba(3,8,11,.8) 100%)}
+</style>
+<div class="frame" data-scene="scene-004">
+  <svg class="art" viewBox="0 0 1080 1920">
+    <defs>
+      <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#081015"/><stop offset=".3" stop-color="#0d1a21"/><stop offset=".62" stop-color="#1f4450"/><stop offset=".84" stop-color="#5d7f79"/></linearGradient>
+      <radialGradient id="cg"><stop offset="0" stop-color="#ffd79a" stop-opacity=".5"/><stop offset="1" stop-color="#ffd79a" stop-opacity="0"/></radialGradient>
+      <linearGradient id="wg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff0cf"/><stop offset=".55" stop-color="#ffd79a"/><stop offset="1" stop-color="#d79a62"/></linearGradient>
+      <radialGradient id="halo"><stop offset="0" stop-color="#ffd79a" stop-opacity=".34"/><stop offset="1" stop-color="#d79a62" stop-opacity="0"/></radialGradient>
+      <linearGradient id="cone" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd79a" stop-opacity=".42"/><stop offset="1" stop-color="#d79a62" stop-opacity=".06"/></linearGradient>
+    </defs>
+    <rect x="-200" y="-200" width="1480" height="2320" fill="url(#sky)" data-el="sky"/>
+    <g class="stars"></g>
+    <g data-depth=".12"><path fill="#1a3a45" d="M-200 1520l190-130 170 70 190-120 200 160v400h-750Z"/></g>
+    <g data-depth=".3" data-el="station">
+      <path fill="#10252d" d="M330 560h1000v1200H330Z"/>
+      <path fill="#0b1a20" d="M270 560h1060v-92H330ZM1010 468v-110h90v110Z"/>
+      <path fill="#0c1d24" d="M900 1180h150v520H900Z"/>
+      <path d="M900 1180h150" stroke="#0b1a20" stroke-width="12"/>
+      <circle class="halo" cx="660" cy="1115" r="560" fill="url(#halo)"/>
+      <path fill="#0b1a20" d="M546 886h228v458H546ZM532 1338h256v18H532Z"/>
+      <rect x="560" y="900" width="200" height="430" fill="#09141a" data-el="window"/>
+      <rect class="lit" x="560" y="900" width="200" height="430" fill="url(#wg)"/>
+      <path d="M660 900v430M560 1040h200M560 1185h200" stroke="#0b1a20" stroke-width="10"/>
+      <path fill="#0b1a20" d="M150 602h190v14H150ZM186 616h8v18h-8Z"/>
+      <path d="M330 704Q330 616 240 616" fill="none" stroke="#0b1a20" stroke-width="10"/>
+      <g class="clockhost" data-el="clock"></g>
+    </g>
+    <g data-depth="1">
+      <path fill="#060c10" d="M-300 1600h1700v520H-300Z"/>
+      <path fill="#5d7f79" opacity=".3" d="M-300 1600h1700v4H-300Z"/>
+      <g class="pool"><path fill="url(#cone)" d="M560 1340H760L930 1602H400Z"/><ellipse cx="664" cy="1650" rx="400" ry="64" fill="#ffd79a" opacity=".2"/></g>
+      <g class="mist"><ellipse cx="300" cy="1610" rx="460" ry="48" fill="#5d7f79" opacity=".2"/></g>
+      <g fill="#081015" data-el="bench"><path d="M516 1392h292v14H516ZM516 1428h292v14H516ZM508 1478h308v16H508ZM530 1392h12v210h-12ZM782 1392h12v210h-12Z"/></g>
+      <path class="brim" d="M516 1392h292M508 1478h308" stroke="#ffd79a" stroke-width="3" opacity=".7"/>
+      <g class="people"></g>
+    </g>
+    <g data-depth="1.6"><path fill="#04080a" d="M-190 -100h200v2200h-200ZM10 420q96 0 96-96H10Z"/></g>
+  </svg>
+  <canvas class="wx dust"></canvas>
+  <div class="vig"></div>
+</div>
+<script>
+RM.scene('scene-004', (s) => {
+  const { tl, D } = s
+  const stars = s.$('.stars')
+  for (let i = 0; i < 30; i++) s.svg('circle', { cx: s.rnd(0, 1080), cy: s.rnd(40, 460), r: s.rnd(0.8, 2.2), fill: '#c9d6cf', opacity: s.rnd(0.2, 0.7) }, stars)
+
+  const mkClock = (host, cx, cy, r) => {
+    const g = s.svg('g', {}, host)
+    s.svg('circle', { cx, cy, r: r * 3.2, fill: 'url(#cg)', class: 'cglow' }, g)
+    s.svg('circle', { cx, cy, r: r * 1.14, fill: '#081015' }, g)
+    s.svg('circle', { cx, cy, r, fill: '#ffd79a' }, g)
+    for (let i = 0; i < 12; i++) {
+      const a = i * Math.PI / 6, big = i % 3 === 0, r0 = r * (big ? 0.72 : 0.82)
+      s.svg('line', { x1: cx + Math.sin(a) * r0, y1: cy - Math.cos(a) * r0, x2: cx + Math.sin(a) * r * 0.92, y2: cy - Math.cos(a) * r * 0.92, stroke: '#081015', 'stroke-width': r * (big ? 0.075 : 0.04) }, g)
+    }
+    const hand = (len, w, tail) => {
+      const h = s.svg('g', {}, g)
+      s.svg('rect', { x: cx - len, y: cy - len, width: len * 2, height: len * 2, fill: '#000', 'fill-opacity': 0 }, h)
+      s.svg('rect', { x: cx - w / 2, y: cy - len, width: w, height: len + tail, rx: w / 2, fill: '#081015' }, h)
+      return h
+    }
+    const hr = hand(r * 0.5, r * 0.1, r * 0.1), mn = hand(r * 0.78, r * 0.07, r * 0.12), sc = hand(r * 0.84, Math.max(3, r * 0.03), r * 0.2)
+    s.svg('circle', { cx, cy, r: r * 0.08, fill: '#081015' }, g)
+    return { hr, mn, sc }
+  }
+  const c = mkClock(s.$('.clockhost'), 190, 708, 74)
+
+  // 11:59 becomes 11:58.
+  const T = 1.2
+  tl.set(c.hr, { rotation: -0.5 }, 0)
+  tl.fromTo(c.sc, { rotation: 24 * T }, { rotation: 24 * (T - D), duration: D, ease: 'none' }, 0)
+  tl.fromTo(c.mn, { rotation: -6 }, { rotation: -14, duration: 0.12, ease: 'power4.out' }, T)
+  tl.to(c.mn, { rotation: -12, duration: 0.3, ease: 'sine.inOut' }, T + 0.12)
+  tl.fromTo('.cglow', { opacity: 0.75 }, { opacity: 1, duration: 0.12, ease: 'power2.out' }, T)
+  tl.to('.cglow', { opacity: 0.8, duration: 0.8, ease: 'sine.inOut' }, T + 0.12)
+
+  // And the window answers: one catch of the filament, then it holds.
+  tl.fromTo('.lit', { opacity: 0 }, { opacity: 0.7, duration: 0.06, ease: 'none' }, 1.5)
+  tl.to('.lit', { opacity: 0.12, duration: 0.08, ease: 'none' }, 1.56)
+  tl.to('.lit', { opacity: 1, duration: 0.5, ease: 'power2.out' }, 1.66)
+  tl.fromTo('.halo', { opacity: 0 }, { opacity: 1, duration: 0.8, ease: 'sine.out' }, 1.6)
+  tl.fromTo('.pool', { opacity: 0 }, { opacity: 1, duration: 0.8, ease: 'sine.out' }, 1.6)
+  tl.fromTo('.brim', { opacity: 0 }, { opacity: 0.7, duration: 0.8, ease: 'sine.out' }, 1.6)
+
+  // He is watching the clock. The light pulls his head round, then one unsure step.
+  const man = s.figure('.people', 'traveller', { x: 226, y: 1604, pose: 'lookUp', facing: 1 })
+  man.pose('stand', { at: 2.4, dur: 0.9, ease: 'sine.inOut' })
+  man.pose({ head: 6, lean: 4 }, { at: 3.2, dur: 0.5 })
+  man.walk({ to: 300, at: 3.7, dur: 1.1 })
+
+  tl.fromTo('.mist', { x: -30 }, { x: 40, duration: D, ease: 'none' }, 0)
+  s.dust('.dust', { count: 60, color: '255,215,154', alpha: 0.45 })
+})
+</script>

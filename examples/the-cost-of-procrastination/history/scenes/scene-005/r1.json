@@ -1,0 +1,22 @@
+{
+  "duration": 4.3,
+  "elements": [
+    {
+      "id": "ground",
+      "name": "Hot ground",
+      "type": "background"
+    },
+    {
+      "id": "question",
+      "name": "Quiet question",
+      "type": "text"
+    },
+    {
+      "id": "answer",
+      "name": "Quiet answer",
+      "type": "text"
+    }
+  ],
+  "at": 1798003875642,
+  "note": "First drawing"
+}

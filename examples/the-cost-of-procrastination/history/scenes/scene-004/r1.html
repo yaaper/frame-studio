@@ -1,0 +1,74 @@
+<style>
+.frame{background:#ff4a1c;color:#141311;font-family:"Reel Wide"}
+.shot{position:absolute;inset:0}
+.w{position:absolute;margin:0;font-weight:900;line-height:.8;letter-spacing:-.035em;white-space:nowrap;text-transform:uppercase}
+.bar{position:absolute;left:0;top:-100px;width:1080px;height:620px;background:#141311}
+.num{left:60px;bottom:28px;font-size:280px;color:#ff4a1c;font-variant-numeric:tabular-nums;transform-origin:0 100%}
+.lab{position:absolute;margin:0;left:72px;bottom:264px;font:500 62px/1.12 "Reel Wide";letter-spacing:-.015em;white-space:nowrap;color:#ece7db}
+.you{left:70px;top:970px;transform-origin:0 100%}
+</style>
+<div class="frame" data-scene="scene-004">
+  <div class="shot">
+    <h1 class="w you" data-el="you">You</h1>
+    <div class="bar" data-el="bar" data-color="background-color">
+      <p class="lab" data-el="label">days of later</p>
+      <h1 class="w num" data-el="count">5</h1>
+    </div>
+  </div>
+</div>
+<script>
+RM.scene('scene-004', (s) => {
+  const { tl, $ } = s
+  const beat = 60 / 112
+  const { clamp } = s.util
+  const you = $('.you'), bar = $('.bar'), num = $('.num')
+
+  // YOU stands on a fixed baseline. The bar comes down on it from above.
+  s.fit('.you', 900)
+  const base = 1310
+  const yh = you.offsetHeight || 340
+  const top = base - yh
+  you.style.top = top + 'px'
+
+  // Where the bar's lower edge rests after each beat: four steps down to YOU, four steps into it.
+  const end = base - yh * 0.25
+  const P = [520]
+  for (let k = 1; k <= 4; k++) P.push(520 + (top - 520) * k / 4)
+  ;[0.2, 0.42, 0.64, 1].forEach((f) => P.push(top + (end - top) * f))
+  const land = beat * 8
+  const hit = 0.13
+
+  const edge = (t) => {
+    let pos = P[0]
+    for (let k = 1; k <= 8; k++) {
+      const tk = beat * k
+      if (t >= tk) { pos = P[k]; continue }
+      if (t > tk - hit) { const u = (t - (tk - hit)) / hit; pos = P[k - 1] + (P[k] - P[k - 1]) * u * u * u }
+      break
+    }
+    // After the last blow the bar rebounds a hair and settles.
+    if (t > land) { const dt = t - land; pos -= 12 * Math.exp(-dt * 8) * Math.sin(dt * 26) }
+    return pos
+  }
+
+  s.onFrame((t) => {
+    const pos = edge(t)
+    bar.style.height = (pos + 100) + 'px'
+    // The count: slow, then running away, dead on 365.
+    const p = clamp(t / land, 0, 1)
+    num.textContent = Math.round(5 + 360 * Math.pow(p, 2.4))
+    // Each beat kicks the number. The last one hardest.
+    const since = t < land ? t % beat : t - land
+    const kick = (t < land ? 0.05 : 0.12) * Math.exp(-since * 11)
+    num.style.transform = `scale(${1 + kick})`
+    // YOU is only as tall as the room it has left.
+    const sy = clamp((base - pos) / yh, 0.05, 1)
+    you.style.transform = `scale(${1 + (1 - sy) * 0.06},${sy})`
+  })
+
+  // The frame takes the blows too, the last one hardest.
+  ;[4, 5, 6, 7].forEach((k) => tl.fromTo('.shot', { y: 0 }, { y: 6, duration: 0.04, yoyo: true, repeat: 1, ease: 'power2.out' }, beat * k))
+  tl.fromTo('.shot', { y: 0 }, { y: 20, duration: 0.05, yoyo: true, repeat: 3, ease: 'power2.out' }, land)
+  tl.fromTo('.lab', { x: 0 }, { x: 14, duration: 0.05, yoyo: true, repeat: 1, ease: 'power2.out' }, land)
+})
+</script>

@@ -1,0 +1,88 @@
+<style>
+.art{position:absolute;width:0;height:0}
+.ink{stroke:#1a0a1c;stroke-width:6;stroke-linejoin:round;stroke-linecap:round}
+</style>
+<div class="frame" data-scene="scene-005">
+  <svg class="art">
+    <!-- Brandy bottle, held around the body: grip at 0,0, neck up. -->
+    <g data-el="bottle" class="bottle"><g class="btl"><g transform="scale(2.1)">
+      <path class="ink" fill="#5a2a1e" d="M-17 48V-30Q-17 -46 -8 -54V-92H8V-54Q17 -46 17 -30V48Z"/>
+      <path class="ink" stroke-width="4" fill="#f6ead0" d="M-17 -18H17V22H-17Z"/>
+      <path fill="none" stroke="#1a0a1c" stroke-width="4" stroke-linecap="round" d="M-8 -4H8M-8 8H8"/>
+      <path class="ink" stroke-width="4" fill="#e8c46a" d="M-10 -100H10V-88H-10Z"/>
+    </g></g></g>
+    <!-- Spoon, grip at 0,0, bowl forward. -->
+    <g data-el="spoon" class="spoon"><g transform="scale(1.8)">
+      <path fill="none" stroke="#1a0a1c" stroke-width="10" stroke-linecap="round" d="M-6 0H44"/>
+      <path fill="none" stroke="#d8ccb0" stroke-width="5" stroke-linecap="round" d="M-6 0H44"/>
+      <ellipse class="ink" stroke-width="4" fill="#d8ccb0" cx="58" cy="0" rx="17" ry="11"/>
+    </g></g>
+  </svg>
+</div>
+<script>
+RM.scene('scene-005', (s) => {
+  const { tl } = s
+  const w = s.world({ time: 'sunset', ground: 'dirt', hills: 'soft', clouds: 2, blur: 0.4,
+    camera: { from: [1.6, 1.3, -5.4], look: [-0.3, 1.2, 0.6], fov: 44 } })
+
+  w.fence({ from: [-14, 4.2], to: [14, 4.2], color: '#b98a52' })
+  w.tree({ x: 2.8, z: 6.5, size: 4.2, kind: 'bare' })
+  w.tree({ x: -4.2, z: 9, size: 4.4, kind: 'round', color: '#5d8a3c' })
+  w.rock({ x: -0.3, z: -2.2, size: 0.5 })
+  w.rock({ x: 2.2, z: 2.6, size: 0.3 })
+  w.bush({ x: -2.6, z: 3.6, size: 0.7, color: '#5d8a3c' })
+
+  const hicks = w.figure('hicks', { x: -0.5, z: 0.6, height: 1.72, pose: 'slump', facing: 1 })
+  const coach = w.figure('trainer', { x: -1.25, z: 1.0, height: 1.72, pose: 'relaxed', facing: 1 })
+  const second = w.figure('trainer', { name: 'trainer-2', x: 0.6, z: 1.0, height: 1.72, pose: 'hips', facing: -1 })
+  coach.hold('R', s.$('.bottle'), { upright: true })
+  coach.hold('L', s.$('.spoon'), { upright: true })
+
+  // He shuffles, fades, and sags. Both men grab him.
+  hicks.pose({ head: 16, brow: 0.9, mood: -0.7 }, { at: 0, dur: 0.01 })
+  hicks.walk({ to: -0.1, at: 0, dur: 0.8, ease: 'power1.out' })
+  coach.walk({ to: -0.8, at: 0.1, dur: 0.8, ease: 'power1.out' })
+  second.pose({ brow: 0.6 }, { at: 0, dur: 0.01 })
+  hicks.pose({ lean: 14, head: 26, armR: [10, 4], armL: [10, 4], jaw: 0.4 }, { at: 0.8, dur: 0.3, ease: 'power2.in' })
+  hicks.emote('sweat', { at: 0.85, dur: 1.0 })
+  second.pose('reach', { at: 0.88, dur: 0.18, ease: 'power3.out' })
+  coach.pose({ armL: [70, 20], brow: 0.7 }, { at: 0.95, dur: 0.18, ease: 'power3.out' })
+
+  // He turns to his coach. Out comes the bottle.
+  hicks.face(-1, { at: 1.12, dur: 0.18 })
+  hicks.pose({ lean: 4, head: 4, jaw: 0 }, { at: 1.15, dur: 0.25 })
+  coach.pose({ armR: [96, 26], armL: [20, 20], brow: 0.2 }, { at: 1.28, dur: 0.24, ease: 'power3.out' })
+  tl.to('.btl', { rotation: 68, duration: 0.25, ease: 'power2.out', origin: '0 0' }, 1.48)
+  hicks.pose({ head: -12, jaw: 0.7 }, { at: 1.5, dur: 0.18 })
+  tl.to('.btl', { rotation: 0, duration: 0.2, ease: 'power2.inOut', origin: '0 0' }, 2.15)
+  coach.pose({ armR: [34, 34] }, { at: 2.2, dur: 0.22 })
+  hicks.pose({ head: 2, jaw: 0, brow: 0.4 }, { at: 2.2, dur: 0.18 })
+  second.pose('hips', { at: 1.6, dur: 0.3 })
+
+  // Then the spoon.
+  coach.pose({ armL: [90, 12] }, { at: 2.36, dur: 0.2, ease: 'power3.out' })
+  hicks.pose({ jaw: 0.8, head: -4 }, { at: 2.44, dur: 0.12 })
+  hicks.pose({ jaw: 0 }, { at: 2.68, dur: 0.08 })
+  coach.pose({ armL: [16, 16] }, { at: 2.8, dur: 0.22 })
+
+  // A held half second. Then it hits.
+  hicks.pose('scared', { at: 3.0, dur: 0.14, ease: 'power3.out' })
+  hicks.emote('spark', { at: 3.0, dur: 1.1 })
+  hicks.hop({ at: 3.0, h: 0.2, dur: 0.3 })
+  hicks.face(1, { at: 3.3, dur: 0.12 })
+  hicks.pose({ lean: -8, head: -10, brow: -0.4, mood: 0.3, jaw: 0.3 }, { at: 3.34, dur: 0.15 })
+  hicks.walk({ to: 1.2, at: 3.4, dur: 1.5, run: true, ease: 'power1.in' })
+
+  // One points the way. The other looks at the bottle and shrugs.
+  second.face(1, { at: 3.1, dur: 0.15 })
+  second.pose('point', { at: 3.25, dur: 0.2, ease: 'power3.out' })
+  second.talk({ at: 3.3, dur: 0.7 })
+  second.pose('cheer', { at: 4.25, dur: 0.25, ease: 'back.out(1.6)' })
+  coach.walk({ to: 0.0, at: 3.55, dur: 0.85, ease: 'power1.inOut' })
+  coach.pose({ armR: [70, 60], head: 18, lookY: 1 }, { at: 4.4, dur: 0.2 })
+  coach.pose('shrug', { at: 4.68, dur: 0.22, ease: 'back.out(1.6)' })
+
+  // One move: pushing in on the three of them, then on with him.
+  w.camera({ from: [0.5, 1.5, -3.9], look: [0.6, 1.3, 0.6] }, { at: 0, dur: 5, ease: 'sine.inOut' })
+})
+</script>

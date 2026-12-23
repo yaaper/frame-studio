@@ -1,0 +1,192 @@
+import type { AudioClip, Brief, Project } from './model.ts'
+import type { Op } from './ops.ts'
+
+/** What a new film starts with. The look can also be “the one used last”, which is an empty string. */
+export type FilmDefaults = Pick<Brief, 'aspect' | 'seconds' | 'pacing' | 'captions' | 'language' | 'music' | 'sfx'> & { style: string }
+export interface ExportDefaults {
+  height: 720 | 1080
+  /** Zero keeps the film's own frame rate. */
+  fps: 0 | 24 | 25 | 30 | 50 | 60
+  quality: 'draft' | 'good' | 'best'
+  sound: boolean
+  after: 'nothing' | 'folder' | 'play'
+}
+export interface Settings {
+  film: FilmDefaults
+  export: ExportDefaults
+  /** Where a film opens, and the Director layout of a film that has none of its own yet. */
+  openIn: 'director' | 'editor'
+  layout: 'strip' | 'desk'
+  motion: 'system' | 'less'
+  claudePath: string
+  model: 'default' | 'sonnet' | 'opus' | 'haiku'
+  projectsDir: string
+  exportDir: string
+  /** Export processes that draw frames side by side. */
+  workers: number
+  previewQuality: number
+  reviewPass: boolean
+  /** Command that reads text on stdin and writes a WAV to {out}. Empty means no voice. */
+  voiceCommand: string
+}
+export type SettingsPatch = Partial<Omit<Settings, 'film' | 'export'>> & { film?: Partial<FilmDefaults>; export?: Partial<ExportDefaults> }
+export type FolderKind = 'projectsDir' | 'exportDir'
+export interface Place {
+  dir: string
+  usual: boolean
+  /** Why the folder cannot be used right now, in words for the person. */
+  problem: string | null
+  free: number | null
+  films: number
+}
+/** A folder the person picked, with what switching to it would mean. */
+export interface Offer extends Place { same: boolean; moving: number; bytes: number; sameDisk: boolean; room: boolean }
+export interface MoveState { done: number; total: number; name: string }
+export interface ClaudeStatus {
+  state: 'checking' | 'missing' | 'outdated' | 'signed-out' | 'ready' | 'error'
+  path: string | null
+  version: string | null
+  plan: string | null
+  detail: string
+  tested: number | null
+}
+export interface ProjectCard {
+  id: string; name: string; style: string; seconds: number; scenes: number; ready: number
+  createdAt: number; updatedAt: number; stage: Project['gen']['stage']; frames: string[]
+}
+export interface Activity { at: number; text: string; sceneId: string | null; tone: 'work' | 'done' | 'warn' }
+export interface LiveProject {
+  project: Project
+  /** Changes when the preview page has to be loaded again. */
+  film: number
+  canUndo: boolean
+  canRedo: boolean
+  busy: boolean
+  activity: Activity | null
+}
+export interface SceneVersion { rev: number; at: number; note: string; frame: string | null }
+export interface Snapshot { file: string; at: number; label: string }
+/** film keeps the shape the scenes were drawn for. Other shapes show the whole picture on a soft copy of itself. */
+export const SHAPES = { film: null, '9:16': [9, 16], '4:5': [4, 5], '1:1': [1, 1], '16:9': [16, 9] } as const
+export type Shape = keyof typeof SHAPES
+export interface ExportOptions { height: 720 | 1080; fps: 24 | 25 | 30 | 50 | 60; quality: 'draft' | 'good' | 'best'; shape: Shape; sound: boolean; dir: string; name: string }
+/** “1080p” is the short side, whichever way the picture is turned. */
+export function outSize(p: { width: number; height: number }, o: Pick<ExportOptions, 'height' | 'shape'>) {
+  const [a, b] = SHAPES[o.shape] ?? [p.width, p.height]
+  const even = (v: number) => Math.round(v / 2) * 2
+  return { width: even((a * o.height) / Math.min(a, b)), height: even((b * o.height) / Math.min(a, b)) }
+}
+/** Bits per pixel measured on finished films: flat drawings sit at the low end, busy ones at the high end. */
+const BITS: Record<string, number> = { 'cartoon-world': 0.059, stickman: 0.013, 'ink-line': 0.027, 'pencil-sketch': 0.11, chalkboard: 0.047, silhouette: 0.019, 'kinetic-type': 0.0066 }
+const FINER = { draft: 0.42, good: 1, best: 1.5 } as const
+export function estimateBytes(p: { width: number; height: number; brief: { style: string } }, seconds: number, o: Pick<ExportOptions, 'height' | 'shape' | 'fps' | 'quality' | 'sound'>): [number, number] {
+  const { width, height } = outSize(p, o)
+  const audio = o.sound ? (o.quality === 'draft' ? 128000 : 192000) : 0
+  // Twice the frames is not twice the size, because neighbours are more alike.
+  const bits = width * height * 30 * (o.fps / 30) ** 0.6 * (BITS[p.brief.style] ?? 0.04) * FINER[o.quality]
+  return [0.65, 1.45].map((k) => ((bits * k + audio) * seconds) / 8) as [number, number]
+}
+export interface ExportState {
+  projectId: string
+  stage: 'preparing' | 'drawing' | 'sound' | 'finishing' | 'done' | 'failed' | 'cancelled'
+  frame: number; frames: number; elapsed: number; eta: number | null
+  file: string | null; bytes: number | null; seconds: number | null; checks: string[]; error: string | null
+}
+export interface LibraryItem {
+  id: string; kind: 'music' | 'sfx' | 'narration' | 'image' | 'scene'
+  name: string; note: string; url: string; duration: number; builtIn: boolean; source: string; style?: string
+}
+export interface Diagnostics { rows: { name: string; ok: boolean; value: string }[]; log: string[] }
+
+export interface Attachment { file: string; name: string; url: string | null }
+export type AudioTreatment = Partial<Pick<AudioClip, 'speed' | 'level' | 'clean'>>
+export type SceneAction =
+  /** sceneId null means the whole film. element narrows the request to one part of that scene. */
+  | { kind: 'direct'; sceneId: string | null; element?: string | null; text: string; files?: string[] }
+  /** Answers the question Claude stopped on. */
+  | { kind: 'answer'; text: string }
+  | { kind: 'regenerate'; sceneId: string }
+  | { kind: 'add'; after: string | null; text: string; seconds: number }
+  | { kind: 'resume' }
+
+/** Everything the window may ask for. Each name is checked against this list in the preload and again in main. */
+export interface Calls {
+  /** The film alone on the whole screen. */
+  'window.full': [{ on: boolean }, void]
+  'app.info': [void, { version: string; styles: string[] }]
+  'app.diagnostics': [{ projectId?: string }, Diagnostics]
+  'settings.get': [void, Settings]
+  'settings.set': [SettingsPatch, Settings]
+  /** Everything back to usual, except folders, the voice and the Claude program. */
+  'settings.reset': [void, Settings]
+  'settings.pick': [{ what: 'claudePath' }, Settings]
+  'storage.places': [void, Record<FolderKind, Place>]
+  'storage.choose': [{ what: FolderKind; usual?: boolean }, Offer | null]
+  'storage.use': [{ what: FolderKind; dir: string; bring: boolean }, { settings: Settings; moved: number; stayed: number }]
+  'storage.stop': [void, void]
+  'storage.open': [{ what: FolderKind }, void]
+  'storage.usage': [void, { projects: number; caches: number; exports: number }]
+  'storage.clean': [void, { freed: number }]
+  'claude.check': [void, ClaudeStatus]
+  'claude.login': [void, { started: boolean; url: string | null; detail: string }]
+  'claude.test': [void, ClaudeStatus]
+  'projects.list': [void, ProjectCard[]]
+  'projects.create': [Brief, { id: string }]
+  'projects.open': [{ id: string }, LiveProject]
+  'projects.rename': [{ id: string; name: string }, void]
+  'projects.duplicate': [{ id: string }, { id: string }]
+  'projects.delete': [{ id: string }, void]
+  'projects.import': [void, { id: string } | null]
+  'projects.reveal': [{ id: string }, void]
+  'project.op': [{ id: string; op: Op; live?: boolean; merge?: string }, void]
+  'project.undo': [{ id: string }, void]
+  'project.redo': [{ id: string }, void]
+  'project.act': [{ id: string; action: SceneAction }, void]
+  'project.stop': [{ id: string }, void]
+  /** Forget the question Claude asked, and keep the film as it is. */
+  'project.dismiss': [{ id: string }, void]
+  'project.attach': [{ id: string }, Attachment[]]
+  'project.snapshot': [{ id: string; label: string }, void]
+  'project.versions': [{ id: string; sceneId: string }, SceneVersion[]]
+  'project.snapshots': [{ id: string }, Snapshot[]]
+  'project.restore': [{ id: string; file: string }, void]
+  'audio.import': [{ id: string; kind: 'narration' | 'music' | 'sfx'; at: number }, { added: number }]
+  'audio.use': [{ id: string; item: string; at: number }, void]
+  'audio.peaks': [{ id: string; file: string }, { peaks: number[]; perSecond: number }]
+  'audio.treat': [{ id: string; clip: string; patch: AudioTreatment }, void]
+  'audio.speak': [{ id: string; text: string; at: number }, void]
+  'layer.image': [{ id: string; at: number; item?: string }, { added: number }]
+  'library.list': [void, LibraryItem[]]
+  'library.import': [{ kind: 'music' | 'sfx' | 'narration' | 'image' }, { added: number }]
+  'library.delete': [{ item: string }, void]
+  'library.saveScene': [{ id: string; sceneId: string }, void]
+  'library.useScene': [{ id: string; item: string }, void]
+  'export.start': [{ id: string; options: ExportOptions }, void]
+  'export.cancel': [void, void]
+  'export.reveal': [void, void]
+  'export.play': [void, void]
+  'export.pickDir': [{ dir: string }, { dir: string }]
+}
+export const CALLS = [
+  'window.full', 'app.info', 'app.diagnostics', 'settings.get', 'settings.set', 'settings.reset', 'settings.pick', 'storage.places', 'storage.choose', 'storage.use', 'storage.stop', 'storage.open', 'storage.usage', 'storage.clean', 'claude.check', 'claude.login', 'claude.test',
+  'projects.list', 'projects.create', 'projects.open', 'projects.rename', 'projects.duplicate', 'projects.delete', 'projects.import', 'projects.reveal',
+  'project.op', 'project.undo', 'project.redo', 'project.act', 'project.stop', 'project.dismiss', 'project.attach', 'project.snapshot', 'project.versions', 'project.snapshots', 'project.restore',
+  'audio.import', 'audio.use', 'audio.peaks', 'audio.treat', 'audio.speak', 'layer.image', 'library.list', 'library.import', 'library.delete', 'library.saveScene', 'library.useScene',
+  'export.start', 'export.cancel', 'export.reveal', 'export.play', 'export.pickDir'
+] as const satisfies readonly (keyof Calls)[]
+
+export interface Events {
+  'project.changed': LiveProject
+  'project.activity': { id: string; activity: Activity }
+  'claude.status': ClaudeStatus
+  'export.state': ExportState
+  'storage.move': MoveState | null
+  'toast': { text: string; tone: 'info' | 'error' }
+  'window.full': { on: boolean }
+}
+export const EVENTS = ['project.changed', 'project.activity', 'claude.status', 'export.state', 'storage.move', 'toast', 'window.full'] as const satisfies readonly (keyof Events)[]
+
+export interface StudioBridge {
+  call<K extends keyof Calls>(name: K, ...args: Calls[K][0] extends void ? [] : [Calls[K][0]]): Promise<Calls[K][1]>
+  on<K extends keyof Events>(name: K, fn: (payload: Events[K]) => void): () => void
+}

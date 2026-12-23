@@ -1,0 +1,79 @@
+<style>
+.art{position:absolute;inset:0;width:100%;height:100%}
+.k{stroke:#141414;stroke-width:15;stroke-linejoin:round;stroke-linecap:round}
+.day{position:absolute;left:410px;top:236px;margin:0;font:800 130px/1 "Reel Text";letter-spacing:-.02em;color:#141414}
+</style>
+<div class="frame" data-scene="scene-003">
+  <svg class="art" viewBox="0 0 1080 1920">
+    <!-- One day goes by. -->
+    <g data-el="clock">
+      <circle class="k" fill="#ffffff" cx="290" cy="300" r="74"/>
+      <path class="k hour" fill="none" style="stroke-width:11" d="M290 300H326"/>
+      <path class="k minute" fill="none" style="stroke-width:11" d="M290 300V248"/>
+    </g>
+    <!-- What is in their heads. Bigger than they are. -->
+    <g transform="translate(290 640) scale(0.92)">
+      <path class="k" fill="#ffffff" d="M-150 110C-230 100 -240 -10 -170 -40C-190 -130 -80 -180 -10 -130C50 -190 170 -160 180 -80C250 -50 240 60 170 90C130 150 30 150 -10 110C-60 150 -120 140 -150 110Z"/>
+    </g>
+    <circle class="k" fill="#ffffff" cx="290" cy="842" r="22"/><circle class="k" fill="#ffffff" cx="290" cy="896" r="12"/>
+    <g transform="translate(780 640) scale(0.92)">
+      <path class="k" fill="#ffffff" d="M150 110C230 100 240 -10 170 -40C190 -130 80 -180 10 -130C-50 -190 -170 -160 -180 -80C-250 -50 -240 60 -170 90C-130 150 -30 150 10 110C60 150 120 140 150 110Z"/>
+    </g>
+    <circle class="k" fill="#ffffff" cx="780" cy="848" r="22"/><circle class="k" fill="#ffffff" cx="780" cy="904" r="12"/>
+
+    <!-- The wave, for one blink. -->
+    <g class="h1">
+      <circle class="k" fill="#ff4a3d" data-el="wave" cx="290" cy="640" r="44"/>
+      <path fill="none" stroke="#ff4a3d" stroke-width="11" stroke-linecap="round" d="M214 596Q196 640 214 684M366 596Q384 640 366 684"/>
+    </g>
+    <g class="h2">
+      <circle class="k" fill="#ff4a3d" cx="780" cy="640" r="44"/>
+      <path fill="none" stroke="#ff4a3d" stroke-width="11" stroke-linecap="round" d="M704 596Q686 640 704 684M856 596Q874 640 856 684"/>
+    </g>
+    <g class="b1"><path class="k" fill="none" style="stroke-width:11" d="M290 560V530M360 600L384 580M360 680L384 700M290 720V750M220 680L196 700M220 600L196 580"/></g>
+    <g class="b2"><path class="k" fill="none" style="stroke-width:11" d="M780 560V530M850 600L874 580M850 680L874 700M780 720V750M710 680L686 700M710 600L686 580"/></g>
+    <g class="cupg"></g>
+    <g class="qg"></g>
+
+    <g class="people"></g>
+  </svg>
+  <p class="day" data-el="day">1 DAY</p>
+</div>
+<script>
+RM.scene('scene-003', (s) => {
+  const { tl } = s
+  s.sheet('white')
+  s.doodle('.cupg', 'cup', { x: 290, y: 640, size: 200, name: 'cup' })
+  s.doodle('.qg', 'question', { x: 780, y: 640, size: 200, name: 'question' })
+
+  const cap = s.figure('.people', 'stranger', { x: 290, y: 1700, height: 760, pose: 'relaxed', facing: 1 })
+  const pal = s.figure('.people', 'friend', { x: 780, y: 1700, height: 720, pose: 'think', facing: -1 })
+  cap.pose({ lookY: -0.7, mood: -0.1, brow: 0.3 }, { at: 0, dur: 0.01 })
+  pal.pose({ lookY: -0.7, mood: -0.1, brow: 0.3 }, { at: 0, dur: 0.01 })
+
+  // A day, in under a second.
+  tl.fromTo('.minute', { rotation: 0, origin: '290 300' }, { rotation: 720, duration: 0.9, ease: 'power2.inOut' }, 0.35)
+  tl.fromTo('.hour', { rotation: 0, origin: '290 300' }, { rotation: 360, duration: 0.9, ease: 'power2.inOut' }, 0.35)
+  tl.fromTo('.day', { scale: 1 }, { scale: 1.14, duration: 0.12, ease: 'power2.out', repeat: 1, yoyo: true }, 1.2)
+
+  // Gone. Something more important moves in: coffee.
+  const swap = (hand, burst, next, at, o) => {
+    tl.to(hand, { scale: 0, origin: o, duration: 0.1, ease: 'power3.in' }, at)
+    tl.fromTo(burst, { scale: 0.5, opacity: 0, origin: o }, { scale: 1.15, opacity: 1, duration: 0.1, ease: 'power2.out' }, at + 0.04)
+    tl.to(burst, { opacity: 0, scale: 1.4, duration: 0.14, ease: 'power2.in' }, at + 0.14)
+    tl.fromTo(next, { scale: 0, origin: o }, { scale: 1, duration: 0.2, ease: 'back.out(2)' }, at + 0.1)
+  }
+  swap('.h1', '.b1', '.cupg', 1.0, '290 640')
+  swap('.h2', '.b2', '.qg', 1.4, '780 640')
+  cap.pose({ mood: 0.6, brow: 0, lookY: -0.2 }, { at: 1.12, dur: 0.14 })
+  pal.pose({ mood: 0.1, brow: 0.5, head: -8 }, { at: 1.52, dur: 0.14 })
+
+  // Ask them about it now and this is what you get.
+  cap.pose('shrug', { at: 2.05, dur: 0.18, ease: 'back.out(1.8)' })
+  cap.pose({ lookX: 0.6, lookY: 0, mood: 0.4 }, { at: 2.07, dur: 0.14 })
+  tl.fromTo('.cupg', { rotation: 0 }, { rotation: -10, duration: 0.12, repeat: 1, yoyo: true, ease: 'power2.out', immediateRender: false }, 2.12)
+  pal.pose('relaxed', { at: 2.42, dur: 0.18, ease: 'power3.out' })
+  pal.pose({ mood: 0.8, brow: 0, head: 0, lookX: -0.8, lookY: 0 }, { at: 2.44, dur: 0.14 })
+  tl.fromTo('.qg', { rotation: 0 }, { rotation: 12, duration: 0.12, repeat: 1, yoyo: true, ease: 'power2.out', immediateRender: false }, 2.5)
+})
+</script>

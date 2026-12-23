@@ -1,0 +1,52 @@
+{
+  "duration": 7.5,
+  "elements": [
+    {
+      "id": "sky",
+      "name": "Night sky",
+      "type": "background"
+    },
+    {
+      "id": "station",
+      "name": "Station house and canopy",
+      "type": "group"
+    },
+    {
+      "id": "window",
+      "name": "Lit window",
+      "type": "shape"
+    },
+    {
+      "id": "clock",
+      "name": "Platform clock",
+      "type": "group"
+    },
+    {
+      "id": "train",
+      "name": "The train",
+      "type": "group"
+    },
+    {
+      "id": "bench",
+      "name": "Bench",
+      "type": "group"
+    },
+    {
+      "id": "dog",
+      "name": "The dog",
+      "type": "group"
+    },
+    {
+      "id": "elder",
+      "name": "The one he missed",
+      "type": "figure"
+    },
+    {
+      "id": "traveller-bare",
+      "name": "The traveller, hat in hand",
+      "type": "figure"
+    }
+  ],
+  "at": 1798004306429,
+  "note": "First drawing"
+}

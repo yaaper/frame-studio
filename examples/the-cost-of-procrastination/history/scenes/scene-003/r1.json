@@ -1,0 +1,32 @@
+{
+  "duration": 4.3,
+  "elements": [
+    {
+      "id": "ground",
+      "name": "Hot ground",
+      "type": "background"
+    },
+    {
+      "id": "claim",
+      "name": "Quiet line",
+      "type": "text"
+    },
+    {
+      "id": "claim-2",
+      "name": "Second quiet line",
+      "type": "text"
+    },
+    {
+      "id": "day",
+      "name": "DAY",
+      "type": "text"
+    },
+    {
+      "id": "count",
+      "name": "Day number",
+      "type": "text"
+    }
+  ],
+  "at": 1798003848833,
+  "note": "First drawing"
+}

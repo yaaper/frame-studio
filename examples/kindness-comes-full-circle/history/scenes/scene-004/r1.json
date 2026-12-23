@@ -1,0 +1,22 @@
+{
+  "duration": 4,
+  "elements": [
+    {
+      "id": "girl",
+      "name": "The girl",
+      "type": "figure"
+    },
+    {
+      "id": "lamp-post",
+      "name": "Lamp post",
+      "type": "group"
+    },
+    {
+      "id": "ground",
+      "name": "Ground",
+      "type": "group"
+    }
+  ],
+  "at": 1798003275959,
+  "note": "First drawing"
+}

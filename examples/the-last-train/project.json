@@ -1,0 +1,745 @@
+{
+  "schema": 1,
+  "id": "the-last-train-4c4afb",
+  "name": "The last train",
+  "brief": {
+    "story": "The last train pulls into an empty station at midnight. One passenger steps off and notices the platform clock is running backwards. With every minute it takes back, something on the platform returns: a lit window, a dog, and at last the person he came too late to say goodbye to. The train doors close. The clock stops.",
+    "title": "The last train",
+    "message": "",
+    "seconds": 45,
+    "style": "silhouette",
+    "format": "mystery",
+    "aspect": "9:16",
+    "narration": false,
+    "captions": "auto",
+    "language": "English",
+    "music": "auto",
+    "sfx": true,
+    "pacing": "calm",
+    "colors": ""
+  },
+  "direction": {
+    "title": "The last train",
+    "logline": "A man steps off the midnight train too late for a goodbye, and the platform clock, running backwards, gives him the minutes back one by one.",
+    "format": "Vertical 1080x1920, 30 fps, 45 seconds, ",
+    "tone": "Calm, hushed mystery that warms into tenderness. The one change: a man who arrived too late is given the minute he missed. Nothing is explained; the clock simply takes time back and the platform fills with what was lost.",
+    "palette": {
+      "ground": "#0d1a21",
+      "ink": "#081015",
+      "mid": "#1f4450",
+      "far": "#5d7f79",
+      "light": "#ffd79a",
+      "ember": "#d79a62"
+    },
+    "environment": "A small country station at midnight, always seen from the same side. The train stands on the LEFT, its doorway and windows the first warm light. The station house stands on the RIGHT with one tall window (dark until scene 4) and a bench beneath it. Between them, hanging from the canopy at about 22% of the frame height, is a round analogue platform clock with a faintly glowing face: it starts at 12:00 and steps back to 11:59, 11:58, 11:57. Sky is a four-stop gradient from ink (#081015) through ground (#0d1a21) and mid (#1f4450) to a far pale band (#5d7f79) at the horizon. Layers: sky 0, far hills and signal mast 0.12, station house and canopy 0.3, train 0.55, platform stage 1, a near-black lamp post or canopy pillar crossing the frame edge at 1.6. Low mist in wide flat ellipses along the platform edge; dust drifting in the warm light is the only particle system. Warm colour (light, ember) appears only on its sources: train doorway and windows, the clock face, the lit window, and the rims they throw on figures. The dog is a hand-drawn solid silhouette (medium, shaggy, upright ears, long tail), ink colour with a warm rim on the window side. A vignette sits over everything.",
+    "motion": "Slow and held. One camera move per scene, a 4 to 8 second push or drift on sine.inOut, or perfectly still. Figures move late and little; heads tilt to show thought since there are no faces. The one fast thing in each scene is the clock: its minute hand snaps back a notch (0.15 s, with a tiny overshoot) and its second hand sweeps anticlockwise at linear speed. Each return (window, dog, elder) arrives as light first, then shape: warm light blooms over 0.8 s, then the silhouette is simply there inside it. Never move camera, figure and mist all at once. The ending holds dead still for 2.5 seconds with the second hand frozen.",
+    "sound": "Music: night-platform at 0.4, a low watchful drone that leaves room for silence. Effects are sparse and always have a visible cause: the train arriving, two footsteps on stone, the clock's tick and tock on each backwards step (tock before tick, so it sounds reversed), a lamp switch for the window, the door closing, one distant horn as the train leaves. Scene 6 has no effects at all: the silence before the turn. The film ends on a single last tick, then nothing.",
+    "cast": {
+      "traveller": {
+        "look": "solid",
+        "build": "adult",
+        "height": 640,
+        "color": "#081015",
+        "hair": "hat",
+        "outfit": "coat",
+        "rim": {
+          "color": "#ffd79a",
+          "dx": -5,
+          "dy": -3
+        }
+      },
+      "elder": {
+        "look": "solid",
+        "build": "elder",
+        "height": 520,
+        "color": "#081015",
+        "hair": "bun",
+        "outfit": "dress",
+        "extras": [
+          "scarf"
+        ],
+        "rim": {
+          "color": "#ffd79a",
+          "dx": 5,
+          "dy": -3
+        }
+      }
+    }
+  },
+  "width": 1080,
+  "height": 1920,
+  "fps": 30,
+  "scenes": [
+    {
+      "id": "scene-001",
+      "name": "The train arrives",
+      "description": "A lit train is already gliding into a dark, empty station under a glowing platform clock that reads midnight. It slows and stops.",
+      "purpose": "Opens inside the situation: last train, nobody waiting. Plants the clock, the dark station window and the empty bench without comment.",
+      "camera": "Wide, low, clock in the upper third. Very slow push in (zoom 1.0 to 1.06) over the whole scene.",
+      "duration": 5.5,
+      "authored": 5.5,
+      "fit": "stretch",
+      "transition": {
+        "type": "cut",
+        "duration": 0.4
+      },
+      "state": "ready",
+      "problems": [],
+      "rev": 1,
+      "elements": [
+        {
+          "id": "sky",
+          "name": "Night sky",
+          "type": "background"
+        },
+        {
+          "id": "station",
+          "name": "Station house and canopy",
+          "type": "group"
+        },
+        {
+          "id": "window",
+          "name": "Dark station window",
+          "type": "shape"
+        },
+        {
+          "id": "clock",
+          "name": "Platform clock",
+          "type": "group"
+        },
+        {
+          "id": "train",
+          "name": "The train",
+          "type": "group"
+        },
+        {
+          "id": "bench",
+          "name": "Empty bench",
+          "type": "group"
+        }
+      ],
+      "overrides": {}
+    },
+    {
+      "id": "scene-002",
+      "name": "One passenger",
+      "description": "The train door stands open, spilling warm light. A man in a hat and long coat steps down onto the platform and stops, alone.",
+      "purpose": "Introduces the traveller and his hesitation: he has arrived, and there is no one to meet.",
+      "camera": "Medium, traveller about half the frame height. Still.",
+      "duration": 5,
+      "authored": 5,
+      "fit": "stretch",
+      "transition": {
+        "type": "cut",
+        "duration": 0.1
+      },
+      "state": "ready",
+      "problems": [],
+      "rev": 1,
+      "elements": [
+        {
+          "id": "sky",
+          "name": "Night sky",
+          "type": "background"
+        },
+        {
+          "id": "train",
+          "name": "Carriage",
+          "type": "group"
+        },
+        {
+          "id": "doorway",
+          "name": "Lit doorway",
+          "type": "shape"
+        },
+        {
+          "id": "clock",
+          "name": "Platform clock",
+          "type": "group"
+        },
+        {
+          "id": "traveller",
+          "name": "The traveller",
+          "type": "figure"
+        }
+      ],
+      "overrides": {}
+    },
+    {
+      "id": "scene-003",
+      "name": "The clock runs backwards",
+      "description": "Close on the platform clock from below, past the brim of the man's hat. Its second hand is sweeping the wrong way, and the minute hand clicks back from midnight to 11:59.",
+      "purpose": "The mystery arrives: time on this platform is running in reverse.",
+      "camera": "Close up, looking up. Slow push in (zoom 1.0 to 1.08).",
+      "duration": 4.5,
+      "authored": 4.5,
+      "fit": "stretch",
+      "transition": {
+        "type": "cut",
+        "duration": 0.1
+      },
+      "state": "ready",
+      "problems": [],
+      "rev": 1,
+      "elements": [
+        {
+          "id": "sky",
+          "name": "Night sky",
+          "type": "background"
+        },
+        {
+          "id": "clock",
+          "name": "Platform clock",
+          "type": "group"
+        },
+        {
+          "id": "hat",
+          "name": "The traveller's hat",
+          "type": "group"
+        }
+      ],
+      "overrides": {}
+    },
+    {
+      "id": "scene-004",
+      "name": "A window lights",
+      "description": "The minute hand clicks back again and the dark window of the station house comes on, warm, throwing a soft light over the empty bench below it.",
+      "purpose": "First return. Establishes the rule: each minute taken back gives something back.",
+      "camera": "Wide on the station house, the window near the centre of the frame. Still.",
+      "duration": 5,
+      "authored": 5,
+      "fit": "stretch",
+      "transition": {
+        "type": "cut",
+        "duration": 0.1
+      },
+      "state": "ready",
+      "problems": [],
+      "rev": 1,
+      "elements": [
+        {
+          "id": "sky",
+          "name": "Night sky",
+          "type": "background"
+        },
+        {
+          "id": "station",
+          "name": "Station house",
+          "type": "group"
+        },
+        {
+          "id": "window",
+          "name": "Window glass, unlit",
+          "type": "shape"
+        },
+        {
+          "id": "clock",
+          "name": "Platform clock",
+          "type": "group"
+        },
+        {
+          "id": "bench",
+          "name": "Empty bench",
+          "type": "group"
+        },
+        {
+          "id": "traveller",
+          "name": "The traveller",
+          "type": "figure"
+        }
+      ],
+      "overrides": {}
+    },
+    {
+      "id": "scene-005",
+      "name": "The dog returns",
+      "description": "Another minute goes back and a dog is suddenly there in the window's light, sitting beside the empty bench, tail slowly wagging as it looks at the man.",
+      "purpose": "Second return, closer and warmer. The dog waits at the bench the way it always did, pointing at who is still missing.",
+      "camera": "Low medium, dog and bench on the right third, traveller on the left. Slow drift right toward the bench (x 0 to 40) over the scene.",
+      "duration": 5.5,
+      "authored": 5.5,
+      "fit": "stretch",
+      "transition": {
+        "type": "cut",
+        "duration": 0.1
+      },
+      "state": "ready",
+      "problems": [],
+      "rev": 1,
+      "elements": [
+        {
+          "id": "sky",
+          "name": "Night sky",
+          "type": "background"
+        },
+        {
+          "id": "station",
+          "name": "Station wall",
+          "type": "group"
+        },
+        {
+          "id": "window",
+          "name": "Lit window",
+          "type": "shape"
+        },
+        {
+          "id": "clock",
+          "name": "Platform clock",
+          "type": "group"
+        },
+        {
+          "id": "bench",
+          "name": "Empty bench",
+          "type": "group"
+        },
+        {
+          "id": "dog",
+          "name": "The dog",
+          "type": "group"
+        },
+        {
+          "id": "traveller",
+          "name": "The traveller",
+          "type": "figure"
+        }
+      ],
+      "overrides": {}
+    },
+    {
+      "id": "scene-006",
+      "name": "He takes off his hat",
+      "description": "Close on the man from behind as he looks from the empty bench up to the clock. He slowly takes off his hat and holds it to his chest, waiting.",
+      "purpose": "The quiet scene before the turn: he understands what the clock is doing and dares to hope for one more minute.",
+      "camera": "Close, over his shoulder to the clock. Still.",
+      "duration": 4,
+      "authored": 4,
+      "fit": "stretch",
+      "transition": {
+        "type": "cut",
+        "duration": 0.1
+      },
+      "state": "ready",
+      "problems": [],
+      "rev": 1,
+      "elements": [
+        {
+          "id": "sky",
+          "name": "Night sky",
+          "type": "background"
+        },
+        {
+          "id": "clock",
+          "name": "Platform clock",
+          "type": "group"
+        },
+        {
+          "id": "window-glow",
+          "name": "Glow from the window",
+          "type": "shape"
+        },
+        {
+          "id": "traveller",
+          "name": "The traveller, from behind",
+          "type": "group"
+        }
+      ],
+      "overrides": {}
+    },
+    {
+      "id": "scene-007",
+      "name": "She is there",
+      "description": "The clock steps back once more and a small, stooped old woman is sitting on the bench in the window's light, the dog at her feet. She stands; he walks to her; she lifts a hand to his cheek.",
+      "purpose": "The turn and the payoff: the person he came too late for is given back, and the goodbye finally happens.",
+      "camera": "Medium two-shot on the bench, figures filling about a third to half of the frame height. Slow push in (zoom 1.0 to 1.1) over the full 8 seconds.",
+      "duration": 8,
+      "authored": 8,
+      "fit": "stretch",
+      "transition": {
+        "type": "crossfade",
+        "duration": 0.6
+      },
+      "state": "ready",
+      "problems": [],
+      "rev": 2,
+      "elements": [
+        {
+          "id": "sky",
+          "name": "Night sky",
+          "type": "background"
+        },
+        {
+          "id": "station",
+          "name": "Station wall",
+          "type": "group"
+        },
+        {
+          "id": "window",
+          "name": "Lit window",
+          "type": "shape"
+        },
+        {
+          "id": "clock",
+          "name": "Platform clock",
+          "type": "group"
+        },
+        {
+          "id": "bench",
+          "name": "Bench",
+          "type": "group"
+        },
+        {
+          "id": "dog",
+          "name": "The dog",
+          "type": "group"
+        },
+        {
+          "id": "elder",
+          "name": "The one he missed",
+          "type": "figure"
+        },
+        {
+          "id": "traveller-bare",
+          "name": "The traveller, hat in hand",
+          "type": "figure"
+        }
+      ],
+      "overrides": {}
+    },
+    {
+      "id": "scene-008",
+      "name": "The clock stops",
+      "description": "Behind them the train doors slide shut and the train pulls away into the dark, empty. The man, the old woman and the dog stay in the window's light under the clock, whose hands have stopped.",
+      "purpose": "The ending as written: doors close, clock stops. He stays inside the minute he was given.",
+      "camera": "Wide, small figures under a large sky. Very slow pull back (zoom 1.08 to 1.0) for the first 5 seconds, then still.",
+      "duration": 7.5,
+      "authored": 7.5,
+      "fit": "stretch",
+      "transition": {
+        "type": "cut",
+        "duration": 0.1
+      },
+      "state": "ready",
+      "problems": [],
+      "rev": 2,
+      "elements": [
+        {
+          "id": "sky",
+          "name": "Night sky",
+          "type": "background"
+        },
+        {
+          "id": "station",
+          "name": "Station house and canopy",
+          "type": "group"
+        },
+        {
+          "id": "window",
+          "name": "Lit window",
+          "type": "shape"
+        },
+        {
+          "id": "clock",
+          "name": "Platform clock",
+          "type": "group"
+        },
+        {
+          "id": "train",
+          "name": "The train",
+          "type": "group"
+        },
+        {
+          "id": "bench",
+          "name": "Bench",
+          "type": "group"
+        },
+        {
+          "id": "dog",
+          "name": "The dog",
+          "type": "group"
+        },
+        {
+          "id": "elder",
+          "name": "The one he missed",
+          "type": "figure"
+        },
+        {
+          "id": "traveller-bare",
+          "name": "The traveller, hat in hand",
+          "type": "figure"
+        }
+      ],
+      "overrides": {}
+    }
+  ],
+  "audio": [
+    {
+      "id": "sb-9daa436b",
+      "sceneId": null,
+      "start": 0,
+      "offset": 0,
+      "duration": 45,
+      "volume": 0.4,
+      "fadeIn": 0,
+      "fadeOut": 2,
+      "muted": false,
+      "kind": "music",
+      "name": "Night platform",
+      "file": "audio/library/night-platform.mp3",
+      "source": 80
+    },
+    {
+      "id": "sb-eb59786f",
+      "sceneId": "scene-001",
+      "start": 0,
+      "offset": 0,
+      "duration": 5.5,
+      "volume": 0.55,
+      "fadeIn": 0.25,
+      "fadeOut": 0.35,
+      "muted": false,
+      "kind": "sfx",
+      "name": "Train arrives",
+      "file": "audio/library/train-pass.mp3",
+      "source": 7
+    },
+    {
+      "id": "sb-2fab0a1a",
+      "sceneId": "scene-002",
+      "start": 0.9,
+      "offset": 0,
+      "duration": 0.24,
+      "volume": 0.5,
+      "fadeIn": 0,
+      "fadeOut": 0,
+      "muted": false,
+      "kind": "sfx",
+      "name": "Footstep on stone",
+      "file": "audio/library/step-stone.mp3",
+      "source": 0.24
+    },
+    {
+      "id": "sb-cde697fc",
+      "sceneId": "scene-002",
+      "start": 1.5,
+      "offset": 0,
+      "duration": 0.24,
+      "volume": 0.45,
+      "fadeIn": 0,
+      "fadeOut": 0,
+      "muted": false,
+      "kind": "sfx",
+      "name": "Footstep on stone",
+      "file": "audio/library/step-stone.mp3",
+      "source": 0.24
+    },
+    {
+      "id": "sb-379cb0fb",
+      "sceneId": "scene-003",
+      "start": 2.2,
+      "offset": 0,
+      "duration": 0.14,
+      "volume": 0.7,
+      "fadeIn": 0,
+      "fadeOut": 0,
+      "muted": false,
+      "kind": "sfx",
+      "name": "Clock tock",
+      "file": "audio/library/tock.mp3",
+      "source": 0.14
+    },
+    {
+      "id": "sb-935f3e98",
+      "sceneId": "scene-003",
+      "start": 2.55,
+      "offset": 0,
+      "duration": 0.12,
+      "volume": 0.5,
+      "fadeIn": 0,
+      "fadeOut": 0,
+      "muted": false,
+      "kind": "sfx",
+      "name": "Clock tick",
+      "file": "audio/library/tick.mp3",
+      "source": 0.12
+    },
+    {
+      "id": "sb-70abe27c",
+      "sceneId": "scene-004",
+      "start": 1.2,
+      "offset": 0,
+      "duration": 0.14,
+      "volume": 0.65,
+      "fadeIn": 0,
+      "fadeOut": 0,
+      "muted": false,
+      "kind": "sfx",
+      "name": "Clock tock",
+      "file": "audio/library/tock.mp3",
+      "source": 0.14
+    },
+    {
+      "id": "sb-45fe4aa6",
+      "sceneId": "scene-004",
+      "start": 1.5,
+      "offset": 0,
+      "duration": 0.2,
+      "volume": 0.5,
+      "fadeIn": 0,
+      "fadeOut": 0,
+      "muted": false,
+      "kind": "sfx",
+      "name": "Lamp switch",
+      "file": "audio/library/lamp.mp3",
+      "source": 0.2
+    },
+    {
+      "id": "sb-0e447145",
+      "sceneId": "scene-005",
+      "start": 1,
+      "offset": 0,
+      "duration": 0.14,
+      "volume": 0.65,
+      "fadeIn": 0,
+      "fadeOut": 0,
+      "muted": false,
+      "kind": "sfx",
+      "name": "Clock tock",
+      "file": "audio/library/tock.mp3",
+      "source": 0.14
+    },
+    {
+      "id": "sb-8111ec68",
+      "sceneId": "scene-007",
+      "start": 0.8,
+      "offset": 0,
+      "duration": 0.14,
+      "volume": 0.65,
+      "fadeIn": 0,
+      "fadeOut": 0,
+      "muted": false,
+      "kind": "sfx",
+      "name": "Clock tock",
+      "file": "audio/library/tock.mp3",
+      "source": 0.14
+    },
+    {
+      "id": "sb-e031c2bb",
+      "sceneId": "scene-007",
+      "start": 3,
+      "offset": 0,
+      "duration": 0.24,
+      "volume": 0.4,
+      "fadeIn": 0,
+      "fadeOut": 0,
+      "muted": false,
+      "kind": "sfx",
+      "name": "Footstep on stone",
+      "file": "audio/library/step-stone.mp3",
+      "source": 0.24
+    },
+    {
+      "id": "sb-1ccfb95b",
+      "sceneId": "scene-007",
+      "start": 3.7,
+      "offset": 0,
+      "duration": 0.24,
+      "volume": 0.35,
+      "fadeIn": 0,
+      "fadeOut": 0,
+      "muted": false,
+      "kind": "sfx",
+      "name": "Footstep on stone",
+      "file": "audio/library/step-stone.mp3",
+      "source": 0.24
+    },
+    {
+      "id": "sb-77b6b203",
+      "sceneId": "scene-008",
+      "start": 0.9,
+      "offset": 0,
+      "duration": 0.9,
+      "volume": 0.6,
+      "fadeIn": 0,
+      "fadeOut": 0,
+      "muted": false,
+      "kind": "sfx",
+      "name": "Door closes",
+      "file": "audio/library/door.mp3",
+      "source": 0.9
+    },
+    {
+      "id": "sb-e1b47143",
+      "sceneId": "scene-008",
+      "start": 2,
+      "offset": 0,
+      "duration": 3,
+      "volume": 0.3,
+      "fadeIn": 0,
+      "fadeOut": 0,
+      "muted": false,
+      "kind": "sfx",
+      "name": "Distant horn",
+      "file": "audio/library/train-horn.mp3",
+      "source": 3
+    },
+    {
+      "id": "sb-6593574c",
+      "sceneId": "scene-008",
+      "start": 4.4,
+      "offset": 0,
+      "duration": 0.12,
+      "volume": 0.7,
+      "fadeIn": 0,
+      "fadeOut": 0,
+      "muted": false,
+      "kind": "sfx",
+      "name": "Clock tick",
+      "file": "audio/library/tick.mp3",
+      "source": 0.12
+    }
+  ],
+  "captions": [
+    {
+      "id": "sb-6ce70630",
+      "text": "In time to say goodbye.",
+      "sceneId": "scene-008",
+      "start": 4.6,
+      "duration": 2.9
+    }
+  ],
+  "captionStyle": {
+    "look": "plain",
+    "size": 58,
+    "y": 0.84,
+    "color": "#f6ead2"
+  },
+  "layers": [],
+  "mutedTracks": [],
+  "normalize": true,
+  "notes": [
+    {
+      "from": "studio",
+      "sceneId": null,
+      "status": "done",
+      "text": "The film is planned as eight calm scenes: the train glides in under a clock at midnight, the man steps off, and each backwards click of the minute hand returns the lit window, then the dog, then the old woman on the bench. It ends with the train leaving empty while the three of them stay in the window's light under the stopped clock, with a single caption, \"In time to say goodbye.\" I chose the uneasy \"Night platform\" track played low, with one fully silent scene just before she appears.",
+      "id": "37d5b594",
+      "at": 1798003649659
+    },
+    {
+      "from": "studio",
+      "sceneId": null,
+      "status": "done",
+      "text": "The first six scenes held up well, so I left them alone. In the last two scenes the man had turned into a pale smiling stick figure; I've put him back as the same dark coated silhouette, given the two of them a little more room at the bench, and lowered his arm so it rests on her shoulder instead of crossing her face. These fixes haven't been re-rendered yet. He may appear with his hat back on in those two scenes, even though he takes it off just before, so that is the thing to check in the next render.",
+      "id": "a9cab7c8",
+      "at": 1798004358681
+    }
+  ],
+  "gen": {
+    "stage": "done",
+    "session": null,
+    "error": null
+  },
+  "createdAt": 1798003551601,
+  "updatedAt": 1798004358683,
+  "version": 32
+}

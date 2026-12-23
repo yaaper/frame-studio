@@ -1,0 +1,47 @@
+<style>
+.frame{background:#ff4a1c;color:#141311;font-family:"Reel Wide"}
+.w{position:absolute;margin:0;font-weight:900;line-height:.8;letter-spacing:-.035em;white-space:nowrap;text-transform:uppercase}
+.s{position:absolute;margin:0;left:72px;font:500 66px/1.12 "Reel Wide";letter-spacing:-.015em;white-space:nowrap}
+.you{left:70px;top:970px}
+.gone{left:68px;top:600px;opacity:0}
+.a{opacity:0}
+</style>
+<div class="frame" data-scene="scene-005" data-el="ground" data-color="background-color">
+  <p class="s q" data-el="question" style="top:226px">The person you’d be<br>in a year?</p>
+  <p class="s a" data-el="answer" style="top:404px">Never showed up.</p>
+  <h1 class="w you">You</h1>
+  <h1 class="w gone">Gone</h1>
+</div>
+<script>
+RM.scene('scene-005', (s) => {
+  const { tl, $ } = s
+  const beat = 60 / 112
+  const you = $('.you'), gone = $('.gone')
+
+  // Match the last frame of the scene before: YOU, flattened, on the same baseline.
+  s.fit('.you', 900)
+  const yh = you.offsetHeight || 340
+  you.style.top = (1310 - yh) + 'px'
+  tl.set('.you', { scaleX: 1.045, scaleY: 0.25, transformOrigin: '0% 100%' }, 0)
+
+  s.fit('.gone', 944)
+  const L = s.split(gone, 'chars')
+
+  // Beat 2: what is left of YOU gives out, and the word for it takes the frame.
+  tl.to('.you', { scaleY: 0, duration: 0.14, ease: 'power3.in', transformOrigin: '0% 100%' }, beat * 2 - 0.14)
+  tl.set('.gone', { opacity: 1 }, beat * 2)
+  tl.fromTo('.gone', { scale: 1.12 }, { scale: 1, duration: 0.1, ease: 'power4.out' }, beat * 2)
+
+  // Beat 4 on: each letter loses its footing, tips, and drops out of the frame.
+  const tilt = [-16, 10, -9, 18]
+  L.forEach((ch, i) => {
+    const at = beat * (4 + i * 0.5)
+    tl.to(ch, { rotation: tilt[i % 4] * 0.3, y: 8, duration: 0.1, ease: 'power2.out' }, at - 0.1)
+    tl.to(ch, { y: 1750, rotation: tilt[i % 4], duration: 0.62, ease: 'power2.in' }, at)
+  })
+
+  // Last third: the frame is empty, and the question gets its answer.
+  tl.set('.a', { opacity: 1 }, beat * 7)
+  tl.fromTo('.a', { x: -46 }, { x: 0, duration: 0.16, ease: 'power4.out' }, beat * 7)
+})
+</script>

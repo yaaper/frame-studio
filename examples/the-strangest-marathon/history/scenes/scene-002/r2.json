@@ -1,0 +1,22 @@
+{
+  "duration": 2.5,
+  "elements": [
+    {
+      "id": "hicks",
+      "name": "Thomas Hicks",
+      "type": "figure"
+    },
+    {
+      "id": "shimmer",
+      "name": "Heat shimmer",
+      "type": "group"
+    },
+    {
+      "id": "world",
+      "name": "Road and water bucket",
+      "type": "background"
+    }
+  ],
+  "at": 1798009484652,
+  "note": "First drawing"
+}

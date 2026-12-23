@@ -1,0 +1,607 @@
+{
+  "schema": 1,
+  "id": "kindness-comes-full-circle-6d12f7",
+  "name": "Kindness comes full circle",
+  "brief": {
+    "story": "A girl gives her umbrella to a stranger at a bus stop and walks home soaked. Years later she is grown, it is pouring, and she is standing at the same bus stop with nothing. Someone holds an umbrella over her. It is the same umbrella.",
+    "title": "Kindness comes full circle",
+    "message": "What you give away finds its way back.",
+    "seconds": 34,
+    "style": "ink-line",
+    "format": "emotional",
+    "aspect": "9:16",
+    "narration": false,
+    "captions": "auto",
+    "language": "English",
+    "music": "auto",
+    "sfx": true,
+    "pacing": "balanced",
+    "colors": ""
+  },
+  "direction": {
+    "title": "Kindness comes full circle",
+    "logline": "A girl hands her red umbrella to a soaked stranger at a bus stop and walks home in the rain. Years later, grown and caught in a downpour at the same stop, she finds the same umbrella held over her.",
+    "format": "Vertical 1080x1920, 30 fps, 34 s",
+    "tone": "Quiet, tender, unhurried. Small gestures and long looks; the rain does the talking. No one cries, no one explains. The one change: she gives shelter away as a child, and it comes back to her when she needs it.",
+    "palette": {
+      "ground": "#f1ecdf",
+      "ink": "#1d1f1e",
+      "light": "#f8f5ec",
+      "wash": "#e4decd",
+      "accent": "#d8432f"
+    },
+    "environment": "One bus stop on warm paper in few lines: a ground line past both edges, a pole with a crooked round sign, a short bench, a sapling, a puddle. Ink-stroke rain throughout, 60 to 110 strokes. The walk home is the ground line, one leaning lamp post and a huge empty sky. Years later, same framing: the sign leans further and the sapling is a small tree. The red umbrella is the only colour, on it and nowhere else; it has a hooked ink handle and a sewn paper-coloured star patch that proves it is the same one. Faces and lettering stay between 9% and 69% of the height.",
+    "motion": "Balanced pace. Figures boil gently on their own; acting is in head tilt, lean and mood. Decisions get a still beat of 0.6 to 1 second where only the eyes move. Walks are given real time so feet never slide. Camera is mostly still, with two slow pushes (sine.inOut): on the girl's decision and on the final two-shot. Arrivals ease with expo.out; nothing bounces. Mostly hard cuts; a single dip marks the years passing. The last image holds for over two seconds.",
+    "sound": "Music: quiet-rooms, felt piano over a low pad, at 0.45. A rain bed runs under every scene at 0.3 to 0.4 and softens the moment the umbrella comes over her at the end. Effects are sparse and always have a visible cause: a few wet footsteps on the walk home and on the stranger's arrival. No whooshes.",
+    "cast": {
+      "girl": {
+        "build": "child",
+        "height": 520,
+        "look": "ink",
+        "color": "#1d1f1e",
+        "paper": "#f1ecdf",
+        "accent": "#f1ecdf",
+        "hair": "bob",
+        "outfit": "dress",
+        "stroke": 10,
+        "mood": 0.3
+      },
+      "girl-grown": {
+        "build": "adult",
+        "height": 680,
+        "look": "ink",
+        "color": "#1d1f1e",
+        "paper": "#f1ecdf",
+        "accent": "#f1ecdf",
+        "hair": "bob",
+        "outfit": "coat",
+        "stroke": 10,
+        "mood": -0.4
+      },
+      "stranger": {
+        "build": "adult",
+        "height": 720,
+        "look": "ink",
+        "color": "#1d1f1e",
+        "paper": "#f1ecdf",
+        "accent": "#f1ecdf",
+        "hair": "hat",
+        "outfit": "coat",
+        "extras": [
+          "scarf"
+        ],
+        "stroke": 10,
+        "mood": -0.5
+      },
+      "stranger-old": {
+        "build": "elder",
+        "height": 660,
+        "look": "ink",
+        "color": "#1d1f1e",
+        "paper": "#f1ecdf",
+        "accent": "#f1ecdf",
+        "hair": "hat",
+        "outfit": "coat",
+        "extras": [
+          "scarf",
+          "beard",
+          "glasses"
+        ],
+        "stroke": 10,
+        "mood": 0.5
+      }
+    }
+  },
+  "width": 1080,
+  "height": 1920,
+  "fps": 30,
+  "scenes": [
+    {
+      "id": "scene-001",
+      "name": "Stranger in the rain",
+      "description": "At a bus stop in pouring rain, a man in a hat and scarf stands hunched and soaked with nothing over him. Beside him a small girl stands dry under a red umbrella with a star patch sewn on it.",
+      "purpose": "Opens inside the situation and plants the umbrella and its star patch without comment.",
+      "camera": "Medium-wide, both figures full height, bus stop sign near the top of the safe area. Still.",
+      "duration": 4.5,
+      "authored": 4.5,
+      "fit": "stretch",
+      "transition": {
+        "type": "cut",
+        "duration": 0.4
+      },
+      "state": "ready",
+      "problems": [],
+      "rev": 2,
+      "elements": [
+        {
+          "id": "stranger",
+          "name": "The stranger",
+          "type": "figure"
+        },
+        {
+          "id": "girl",
+          "name": "The girl",
+          "type": "figure"
+        },
+        {
+          "id": "umbrella",
+          "name": "Red umbrella",
+          "type": "shape"
+        },
+        {
+          "id": "bus-stop",
+          "name": "Bus stop sign",
+          "type": "group"
+        },
+        {
+          "id": "bench",
+          "name": "Bench",
+          "type": "group"
+        },
+        {
+          "id": "sapling",
+          "name": "Sapling",
+          "type": "group"
+        },
+        {
+          "id": "ground",
+          "name": "Ground",
+          "type": "group"
+        }
+      ],
+      "overrides": {}
+    },
+    {
+      "id": "scene-002",
+      "name": "She decides",
+      "description": "Close on the girl's face under the red rim of the umbrella, the star patch just above her. She looks up toward the stranger, goes still, then her face softens.",
+      "purpose": "The pause before the act: we watch her make up her mind.",
+      "camera": "Close-up, slow push in from 1.0 to 1.08 across the scene.",
+      "duration": 3.5,
+      "authored": 3.5,
+      "fit": "stretch",
+      "transition": {
+        "type": "cut",
+        "duration": 0.4
+      },
+      "state": "ready",
+      "problems": [],
+      "rev": 2,
+      "elements": [
+        {
+          "id": "girl",
+          "name": "The girl",
+          "type": "figure"
+        },
+        {
+          "id": "umbrella",
+          "name": "Red umbrella",
+          "type": "shape"
+        }
+      ],
+      "overrides": {}
+    },
+    {
+      "id": "scene-003",
+      "name": "The handover",
+      "description": "Very close: a small hand holds up the hooked handle of the red umbrella, and a large wet hand hesitates, then takes it.",
+      "purpose": "The gift itself, shown as two hands and one object.",
+      "camera": "Extreme close on hands and handle, centred in the safe area. Still.",
+      "duration": 4.5,
+      "authored": 4.5,
+      "fit": "stretch",
+      "transition": {
+        "type": "cut",
+        "duration": 0.4
+      },
+      "state": "ready",
+      "problems": [],
+      "rev": 2,
+      "elements": [
+        {
+          "id": "umbrella",
+          "name": "Red umbrella",
+          "type": "shape"
+        },
+        {
+          "id": "girl-hand",
+          "name": "The girl's hand",
+          "type": "group"
+        },
+        {
+          "id": "stranger-hand",
+          "name": "The stranger's hand",
+          "type": "group"
+        }
+      ],
+      "overrides": {}
+    },
+    {
+      "id": "scene-004",
+      "name": "Walking home soaked",
+      "description": "A tiny girl walks away alone along the ground line under a huge rainy sky, drenched, with no umbrella. She glances back once, smiling, and keeps going.",
+      "purpose": "The cost of the gift, and that she does not mind paying it.",
+      "camera": "Wide, small figure under big sky. Still.",
+      "duration": 4,
+      "authored": 4,
+      "fit": "stretch",
+      "transition": {
+        "type": "cut",
+        "duration": 0.4
+      },
+      "state": "ready",
+      "problems": [],
+      "rev": 1,
+      "elements": [
+        {
+          "id": "girl",
+          "name": "The girl",
+          "type": "figure"
+        },
+        {
+          "id": "lamp-post",
+          "name": "Lamp post",
+          "type": "group"
+        },
+        {
+          "id": "ground",
+          "name": "Ground",
+          "type": "group"
+        }
+      ],
+      "overrides": {}
+    },
+    {
+      "id": "scene-005",
+      "name": "Same stop, grown",
+      "description": "The same bus stop in the same framing, years on: the sign leans more and the sapling is now a small tree. A grown woman with the same bob haircut stands alone in the downpour with nothing over her.",
+      "purpose": "Mirrors the opening with the roles reversed: now she is the one who needs shelter.",
+      "camera": "Medium-wide, the exact framing of scene 1. Still.",
+      "duration": 5.5,
+      "authored": 5.5,
+      "fit": "stretch",
+      "transition": {
+        "type": "dip",
+        "duration": 0.6
+      },
+      "state": "ready",
+      "problems": [],
+      "rev": 2,
+      "elements": [
+        {
+          "id": "girl-grown",
+          "name": "The girl, grown",
+          "type": "figure"
+        },
+        {
+          "id": "bus-stop",
+          "name": "Bus stop sign",
+          "type": "group"
+        },
+        {
+          "id": "tree",
+          "name": "Tree",
+          "type": "group"
+        },
+        {
+          "id": "bench",
+          "name": "Bench",
+          "type": "group"
+        },
+        {
+          "id": "ground",
+          "name": "Ground",
+          "type": "group"
+        }
+      ],
+      "overrides": {}
+    },
+    {
+      "id": "scene-006",
+      "name": "The rain stops",
+      "description": "Close on the woman's bowed face in the rain. A red rim slides in above her and the rain stops falling on her. She looks up and sees the star patch.",
+      "purpose": "The return and the recognition, told only with the colour and the patch.",
+      "camera": "Close-up echoing scene 2, mirrored. Slight tilt up of about 40 px as she looks up at 2.6.",
+      "duration": 5,
+      "authored": 5,
+      "fit": "stretch",
+      "transition": {
+        "type": "cut",
+        "duration": 0.4
+      },
+      "state": "ready",
+      "problems": [],
+      "rev": 2,
+      "elements": [
+        {
+          "id": "girl-grown",
+          "name": "The girl, grown",
+          "type": "figure"
+        },
+        {
+          "id": "umbrella",
+          "name": "Red umbrella",
+          "type": "shape"
+        }
+      ],
+      "overrides": {}
+    },
+    {
+      "id": "scene-007",
+      "name": "The same umbrella",
+      "description": "The stranger, now old, in the same hat and scarf, holds the red umbrella with its star patch over her. She turns to him; they look at each other and both smile as the rain falls around them.",
+      "purpose": "Proves the message: what she gave away has come back. Lands, then holds.",
+      "camera": "Medium two-shot, closer than scene 5, umbrella high in the safe area. Very slow pull back from 1.08 to 1.0 between 3.6 and 6.0, then still.",
+      "duration": 7,
+      "authored": 7,
+      "fit": "stretch",
+      "transition": {
+        "type": "cut",
+        "duration": 0.4
+      },
+      "state": "ready",
+      "problems": [],
+      "rev": 5,
+      "elements": [
+        {
+          "id": "girl-grown",
+          "name": "The girl, grown",
+          "type": "figure"
+        },
+        {
+          "id": "stranger-old",
+          "name": "The stranger, older",
+          "type": "figure"
+        },
+        {
+          "id": "umbrella",
+          "name": "Red umbrella",
+          "type": "shape"
+        },
+        {
+          "id": "bus-stop",
+          "name": "Bus stop sign",
+          "type": "group"
+        },
+        {
+          "id": "tree",
+          "name": "Tree",
+          "type": "group"
+        },
+        {
+          "id": "ground",
+          "name": "Ground",
+          "type": "group"
+        }
+      ],
+      "overrides": {}
+    }
+  ],
+  "audio": [
+    {
+      "id": "sb-ec43b3b8",
+      "kind": "music",
+      "name": "Quiet rooms",
+      "file": "audio/library/quiet-rooms.mp3",
+      "sceneId": null,
+      "start": 0,
+      "offset": 0,
+      "duration": 34,
+      "source": 84,
+      "volume": 0.45,
+      "fadeIn": 0,
+      "fadeOut": 2,
+      "muted": false
+    },
+    {
+      "id": "sb-2dc1e786",
+      "kind": "sfx",
+      "name": "Rain",
+      "file": "audio/library/rain.mp3",
+      "sceneId": "scene-001",
+      "start": 0,
+      "offset": 0,
+      "duration": 4.5,
+      "source": 20,
+      "volume": 0.4,
+      "fadeIn": 0.25,
+      "fadeOut": 0.35,
+      "muted": false
+    },
+    {
+      "id": "sb-3882e488",
+      "kind": "sfx",
+      "name": "Rain",
+      "file": "audio/library/rain.mp3",
+      "sceneId": "scene-002",
+      "start": 0,
+      "offset": 0,
+      "duration": 3.5,
+      "source": 20,
+      "volume": 0.3,
+      "fadeIn": 0.25,
+      "fadeOut": 0.35,
+      "muted": false
+    },
+    {
+      "id": "sb-9cc625a3",
+      "kind": "sfx",
+      "name": "Rain",
+      "file": "audio/library/rain.mp3",
+      "sceneId": "scene-003",
+      "start": 0,
+      "offset": 0,
+      "duration": 4.5,
+      "source": 20,
+      "volume": 0.35,
+      "fadeIn": 0.25,
+      "fadeOut": 0.35,
+      "muted": false
+    },
+    {
+      "id": "sb-bddf680b",
+      "kind": "sfx",
+      "name": "Rain",
+      "file": "audio/library/rain.mp3",
+      "sceneId": "scene-004",
+      "start": 0,
+      "offset": 0,
+      "duration": 4,
+      "source": 20,
+      "volume": 0.4,
+      "fadeIn": 0.25,
+      "fadeOut": 0.35,
+      "muted": false
+    },
+    {
+      "id": "sb-dfe75d98",
+      "kind": "sfx",
+      "name": "Footstep",
+      "file": "audio/library/step.mp3",
+      "sceneId": "scene-004",
+      "start": 0.5,
+      "offset": 0,
+      "duration": 0.22,
+      "source": 0.22,
+      "volume": 0.35,
+      "fadeIn": 0,
+      "fadeOut": 0,
+      "muted": false
+    },
+    {
+      "id": "sb-03349a9c",
+      "kind": "sfx",
+      "name": "Footstep",
+      "file": "audio/library/step.mp3",
+      "sceneId": "scene-004",
+      "start": 3.2,
+      "offset": 0,
+      "duration": 0.22,
+      "source": 0.22,
+      "volume": 0.3,
+      "fadeIn": 0,
+      "fadeOut": 0,
+      "muted": false
+    },
+    {
+      "id": "sb-11f47881",
+      "kind": "sfx",
+      "name": "Rain",
+      "file": "audio/library/rain.mp3",
+      "sceneId": "scene-005",
+      "start": 0,
+      "offset": 0,
+      "duration": 5.5,
+      "source": 20,
+      "volume": 0.4,
+      "fadeIn": 0.25,
+      "fadeOut": 0.35,
+      "muted": false
+    },
+    {
+      "id": "sb-b89255fb",
+      "kind": "sfx",
+      "name": "Rain",
+      "file": "audio/library/rain.mp3",
+      "sceneId": "scene-006",
+      "start": 0,
+      "offset": 0,
+      "duration": 1.6,
+      "source": 20,
+      "volume": 0.4,
+      "fadeIn": 0.25,
+      "fadeOut": 0.35,
+      "muted": false
+    },
+    {
+      "id": "sb-6a9225b8",
+      "kind": "sfx",
+      "name": "Rain",
+      "file": "audio/library/rain.mp3",
+      "sceneId": "scene-006",
+      "start": 1.4,
+      "offset": 0,
+      "duration": 3.6,
+      "source": 20,
+      "volume": 0.22,
+      "fadeIn": 0.25,
+      "fadeOut": 0.35,
+      "muted": false
+    },
+    {
+      "id": "sb-8aad8b69",
+      "kind": "sfx",
+      "name": "Rain",
+      "file": "audio/library/rain.mp3",
+      "sceneId": "scene-007",
+      "start": 0,
+      "offset": 0,
+      "duration": 7,
+      "source": 20,
+      "volume": 0.28,
+      "fadeIn": 0.25,
+      "fadeOut": 0.35,
+      "muted": false
+    }
+  ],
+  "captions": [
+    {
+      "id": "sb-46cb4eb8",
+      "text": "Years later",
+      "sceneId": "scene-005",
+      "start": 0.5,
+      "duration": 2.2
+    }
+  ],
+  "captionStyle": {
+    "look": "plain",
+    "size": 58,
+    "y": 0.2,
+    "color": "#1d1f1e"
+  },
+  "layers": [],
+  "mutedTracks": [],
+  "normalize": true,
+  "notes": [
+    {
+      "id": "1e67ff26",
+      "at": 1798002992237,
+      "from": "studio",
+      "text": "The plan is fixed and the film itself is unchanged: across seven scenes, a girl gives her red umbrella with its sewn-on star patch to a soaked stranger and walks home drenched, then years later stands in the rain at the same stop until that same umbrella slides in above her, held by the stranger grown old. The only words on screen are \"Years later\", and the umbrella is the only colour in the film, with soft piano and rain underneath.",
+      "sceneId": null,
+      "status": "done"
+    },
+    {
+      "id": "02331c47",
+      "at": 1798003393756,
+      "from": "studio",
+      "text": "The film reads clearly from the girl's gift to the umbrella's return, and I corrected three things in it, though I haven't seen the corrected version rendered yet: Wrong faces: the soaked stranger and the grown woman were smiling in the rain at the start of their scenes; they should now look miserable until the umbrella arrives. Final shot: the two figures were tangled together, so I moved them apart to stand side by side under the umbrella. Handover: the girl's hand lingered at the edge of the frame after letting go; it should now drop fully out of view.",
+      "sceneId": null,
+      "status": "done"
+    },
+    {
+      "id": "ff6aa0a4",
+      "at": 1798004024807,
+      "from": "you",
+      "text": "The umbrella handle runs straight across her face. Hold it out beside her head so we can see her whole face while she decides.",
+      "sceneId": "scene-002",
+      "status": "done"
+    },
+    {
+      "id": "7f9d0bb8",
+      "at": 1798004038583,
+      "from": "studio",
+      "text": "She now holds the umbrella out beside her head from the start, so the handle should no longer cross her face while she decides, and she reaches it further away when she gives it up. I haven't seen this version rendered yet, so check that the canopy still sits far enough over her to read as shelter.",
+      "sceneId": "scene-002",
+      "status": "done"
+    }
+  ],
+  "gen": {
+    "stage": "done",
+    "session": null,
+    "error": null
+  },
+  "createdAt": 1798002892818,
+  "updatedAt": 1798004444141,
+  "version": 53
+}

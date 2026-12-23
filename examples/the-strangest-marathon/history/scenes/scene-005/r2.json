@@ -1,0 +1,37 @@
+{
+  "duration": 5,
+  "elements": [
+    {
+      "id": "hicks",
+      "name": "Thomas Hicks",
+      "type": "figure"
+    },
+    {
+      "id": "trainer",
+      "name": "Trainer with the bottle",
+      "type": "figure"
+    },
+    {
+      "id": "trainer-2",
+      "name": "Second trainer",
+      "type": "figure"
+    },
+    {
+      "id": "bottle",
+      "name": "Brandy bottle",
+      "type": "group"
+    },
+    {
+      "id": "spoon",
+      "name": "Spoon",
+      "type": "group"
+    },
+    {
+      "id": "world",
+      "name": "Evening road",
+      "type": "background"
+    }
+  ],
+  "at": 1798009726588,
+  "note": "Review fixes"
+}

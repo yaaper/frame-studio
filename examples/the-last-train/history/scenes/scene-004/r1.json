@@ -1,0 +1,37 @@
+{
+  "duration": 5,
+  "elements": [
+    {
+      "id": "sky",
+      "name": "Night sky",
+      "type": "background"
+    },
+    {
+      "id": "station",
+      "name": "Station house",
+      "type": "group"
+    },
+    {
+      "id": "window",
+      "name": "Window glass, unlit",
+      "type": "shape"
+    },
+    {
+      "id": "clock",
+      "name": "Platform clock",
+      "type": "group"
+    },
+    {
+      "id": "bench",
+      "name": "Empty bench",
+      "type": "group"
+    },
+    {
+      "id": "traveller",
+      "name": "The traveller",
+      "type": "figure"
+    }
+  ],
+  "at": 1798004141349,
+  "note": "First drawing"
+}

@@ -1,0 +1,26 @@
+@font-face { font-family: 'Studio Display'; src: url('../../../resources/fonts/app-display.woff2'); font-weight: 200 800; font-display: block }
+@font-face { font-family: 'Studio Text'; src: url('../../../resources/fonts/app-text.woff2'); font-weight: 100 900; font-display: block }
+@font-face { font-family: 'Studio Mono'; src: url('../../../resources/fonts/app-mono.woff2'); font-weight: 100 800; font-display: block }
+
+/* Graphite & Sage. Palette, then roles. Components use roles only, and nothing in a film can change them. */
+:root {
+  color-scheme: dark;
+  --cinema: #17191b; --graphite: #242628; --slate: #393d40; --sage: #d7e1c2; --ivory: #f2f0e8;
+  --visual-blue: #7391b2; --audio-teal: #6e9988; --caption-gold: #c4a46b; --error-red: #d97872;
+
+  --ground: var(--cinema); --panel: var(--graphite); --well: #1c1e20; --raise: #2e3134; --raise-hover: var(--slate); --menu: #2a2d2f;
+  --line: #303336; --line-strong: var(--slate); --scrim: rgb(15 17 18 / 0.72);
+  --text: var(--ivory); --text-2: #bdbdb6; --text-3: #979994; --text-off: #6d7072;
+  --accent: var(--sage); --accent-hover: #e4ecd3; --on-accent: var(--cinema); --accent-wash: rgb(215 225 194 / 0.1); --accent-line: rgb(215 225 194 / 0.45);
+  --ok: var(--sage); --bad: var(--error-red); --bad-wash: rgb(217 120 114 / 0.12); --warn: var(--caption-gold);
+
+  /* Each kind of clip keeps one colour everywhere it appears. */
+  --t-scene: #4b6078; --t-visual: #56718e; --t-text: #8d7547; --t-voice: #4f7566; --t-music: #4d6455; --t-sfx: #6f6242;
+  --t-scene-ink: var(--visual-blue); --t-visual-ink: #9ab4cf; --t-text-ink: var(--caption-gold); --t-voice-ink: var(--audio-teal); --t-music-ink: #93ad8f; --t-sfx-ink: #b19a63;
+
+  --display: 'Studio Display', system-ui, sans-serif; --body: 'Studio Text', system-ui, sans-serif; --mono: 'Studio Mono', ui-monospace, monospace;
+  --s-11: 11px; --s-12: 12px; --s-13: 13px; --s-14: 14px; --s-16: 16px; --s-19: 19px; --s-24: 24px; --s-32: 32px;
+  --r-1: 4px; --r-2: 6px; --r-3: 8px;
+  --glide: cubic-bezier(0.32, 0.72, 0.24, 1); --out: cubic-bezier(0.22, 1, 0.36, 1); --quick: 120ms; --calm: 200ms; --move: 300ms; --shift: 330ms;
+  --lift: 0 8px 24px rgb(0 0 0 / 0.36);
+}

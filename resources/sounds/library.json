@@ -1,0 +1,184 @@
+[
+  {
+    "id": "quiet-rooms",
+    "kind": "music",
+    "name": "Quiet rooms",
+    "note": "Tender, hopeful. Felt piano over a low pad.",
+    "bpm": 72,
+    "file": "quiet-rooms.mp3",
+    "duration": 84,
+    "source": "Made for Frame Studio. Free to use in anything you make with it."
+  },
+  {
+    "id": "night-platform",
+    "kind": "music",
+    "name": "Night platform",
+    "note": "Uneasy, watchful. Low drone, distant tones, slow heartbeat.",
+    "bpm": 60,
+    "file": "night-platform.mp3",
+    "duration": 80,
+    "source": "Made for Frame Studio. Free to use in anything you make with it."
+  },
+  {
+    "id": "on-the-clock",
+    "kind": "music",
+    "name": "On the clock",
+    "note": "Driving, direct. Drums and a stepping bass at 112 BPM.",
+    "bpm": 112,
+    "file": "on-the-clock.mp3",
+    "duration": 66.29,
+    "source": "Made for Frame Studio. Free to use in anything you make with it."
+  },
+  {
+    "id": "whoosh",
+    "kind": "sfx",
+    "name": "Whoosh",
+    "file": "whoosh.mp3",
+    "duration": 0.7,
+    "source": "Made for Frame Studio. Free to use in anything you make with it."
+  },
+  {
+    "id": "whoosh-soft",
+    "kind": "sfx",
+    "name": "Soft whoosh",
+    "file": "whoosh-soft.mp3",
+    "duration": 1,
+    "source": "Made for Frame Studio. Free to use in anything you make with it."
+  },
+  {
+    "id": "thud",
+    "kind": "sfx",
+    "name": "Thud",
+    "file": "thud.mp3",
+    "duration": 0.6,
+    "source": "Made for Frame Studio. Free to use in anything you make with it."
+  },
+  {
+    "id": "impact",
+    "kind": "sfx",
+    "name": "Impact",
+    "file": "impact.mp3",
+    "duration": 1.8,
+    "source": "Made for Frame Studio. Free to use in anything you make with it."
+  },
+  {
+    "id": "tick",
+    "kind": "sfx",
+    "name": "Clock tick",
+    "file": "tick.mp3",
+    "duration": 0.12,
+    "source": "Made for Frame Studio. Free to use in anything you make with it."
+  },
+  {
+    "id": "tock",
+    "kind": "sfx",
+    "name": "Clock tock",
+    "file": "tock.mp3",
+    "duration": 0.14,
+    "source": "Made for Frame Studio. Free to use in anything you make with it."
+  },
+  {
+    "id": "pop",
+    "kind": "sfx",
+    "name": "Pop",
+    "file": "pop.mp3",
+    "duration": 0.14,
+    "source": "Made for Frame Studio. Free to use in anything you make with it."
+  },
+  {
+    "id": "pencil",
+    "kind": "sfx",
+    "name": "Pencil stroke",
+    "file": "pencil.mp3",
+    "duration": 0.6,
+    "source": "Made for Frame Studio. Free to use in anything you make with it."
+  },
+  {
+    "id": "paper",
+    "kind": "sfx",
+    "name": "Paper turn",
+    "file": "paper.mp3",
+    "duration": 0.55,
+    "source": "Made for Frame Studio. Free to use in anything you make with it."
+  },
+  {
+    "id": "step",
+    "kind": "sfx",
+    "name": "Footstep",
+    "file": "step.mp3",
+    "duration": 0.22,
+    "source": "Made for Frame Studio. Free to use in anything you make with it."
+  },
+  {
+    "id": "step-stone",
+    "kind": "sfx",
+    "name": "Footstep on stone",
+    "file": "step-stone.mp3",
+    "duration": 0.24,
+    "source": "Made for Frame Studio. Free to use in anything you make with it."
+  },
+  {
+    "id": "door",
+    "kind": "sfx",
+    "name": "Door closes",
+    "file": "door.mp3",
+    "duration": 0.9,
+    "source": "Made for Frame Studio. Free to use in anything you make with it."
+  },
+  {
+    "id": "rain",
+    "kind": "sfx",
+    "name": "Rain",
+    "file": "rain.mp3",
+    "duration": 20,
+    "source": "Made for Frame Studio. Free to use in anything you make with it."
+  },
+  {
+    "id": "wind",
+    "kind": "sfx",
+    "name": "Wind",
+    "file": "wind.mp3",
+    "duration": 20,
+    "source": "Made for Frame Studio. Free to use in anything you make with it."
+  },
+  {
+    "id": "train-pass",
+    "kind": "sfx",
+    "name": "Train arrives",
+    "file": "train-pass.mp3",
+    "duration": 7,
+    "source": "Made for Frame Studio. Free to use in anything you make with it."
+  },
+  {
+    "id": "train-horn",
+    "kind": "sfx",
+    "name": "Distant horn",
+    "file": "train-horn.mp3",
+    "duration": 3,
+    "source": "Made for Frame Studio. Free to use in anything you make with it."
+  },
+  {
+    "id": "riser",
+    "kind": "sfx",
+    "name": "Riser",
+    "file": "riser.mp3",
+    "duration": 2.2,
+    "source": "Made for Frame Studio. Free to use in anything you make with it."
+  },
+  {
+    "id": "lamp",
+    "kind": "sfx",
+    "name": "Lamp switch",
+    "file": "lamp.mp3",
+    "duration": 0.2,
+    "source": "Made for Frame Studio. Free to use in anything you make with it."
+  },
+  {
+    "id": "heartbeat",
+    "kind": "sfx",
+    "name": "Heartbeat",
+    "file": "heartbeat.mp3",
+    "duration": 1,
+    "source": "Made for Frame Studio. Free to use in anything you make with it."
+  }
+]

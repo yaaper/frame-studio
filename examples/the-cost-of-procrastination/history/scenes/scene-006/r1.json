@@ -1,0 +1,12 @@
+{
+  "duration": 2.1333333333333333,
+  "elements": [
+    {
+      "id": "stop",
+      "name": "STOP",
+      "type": "text"
+    }
+  ],
+  "at": 1798003889362,
+  "note": "First drawing"
+}

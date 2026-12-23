@@ -1,0 +1,579 @@
+{
+  "schema": 1,
+  "id": "the-cost-of-procrastination-491ae1",
+  "name": "The cost of procrastination",
+  "brief": {
+    "story": "Procrastination does not cost you today. Today always feels free. It costs you the person you would have been in a year. Show the price adding up day by day, then stop the clock and end on one small thing the viewer can do right now.",
+    "title": "The cost of procrastination",
+    "message": "Start badly, but start now.",
+    "seconds": 30,
+    "style": "kinetic-type",
+    "format": "motivational",
+    "aspect": "9:16",
+    "narration": false,
+    "captions": "auto",
+    "language": "English",
+    "music": "auto",
+    "sfx": true,
+    "pacing": "quick",
+    "colors": ""
+  },
+  "direction": {
+    "title": "The cost of procrastination",
+    "logline": "Today feels free, so you say later; a day counter quietly runs up a year's bill and crushes the person you would have been, until the clock is stopped and the count restarts at Day 1, on your side.",
+    "format": "30 seconds, 1080x1920 vertical, 30 fps. ",
+    "tone": "Blunt, second person, a little cold while the bill runs, then calm and practical. A friend who tells you the truth and then hands you something small to do. Never preachy, never shouting after the stop.",
+    "palette": {
+      "paper": "#ece7db",
+      "ink": "#141311",
+      "hot": "#ff4a1c"
+    },
+    "environment": "No place, only flat full-frame colour that carries the structure. Paper ground for the comfortable lie (today is free, later). Hot ground for the cost, while the days count up. Ink ground from the stop onward, for the instruction. Hot means one thing: the count of days. It is the ground while the bill runs, and it returns exactly once at the end, as the small 'DAY 1' tag, now working for the viewer. No gradients, shadows, outlines or glows. One graphic idea per scene, built from the same three colours: a wall of repeats, a running number, a bar that presses down, a clock hand.",
+    "motion": "Every event lands on a beat; cuts land on whole bars. Words act their meaning: LATER stretches wide and multiplies, the day number runs and accelerates, YOU is squashed from above, GONE falls out of the frame, STOP drops and blocks the clock hand. No two neighbouring scenes share an entrance, and nothing simply fades up. Type is Reel Wide: loud words 900 weight, uppercase, 220 to 620 px, tracking -.035em, fitted to 940 px wide, nearly touching the edges; quiet lines 500 weight, sentence case, 54 to 72 px. Two sizes per scene, left aligned or full width. All lettering sits between 9% and 69% of the height and 7% in from the sides. Frame 0 is already full: TODAY is on screen before anything moves. After STOP the motion calms: fewer moves, harder holds, and the last frame holds still for about two seconds.",
+    "sound": "Music: on-the-clock at 0.5, driving drums and stepping bass that the cuts lock to. Effects are sparse and always caused by something visible: clock ticks on the first counted days, a riser under the accelerating count, an impact when the bar lands on 365, the film's single whoosh when GONE drops away, a thud when STOP hits the clock hand, then near silence from the effects so the instruction lands clean. One last tick when DAY 1 appears.",
+    "cast": {}
+  },
+  "width": 1080,
+  "height": 1920,
+  "fps": 30,
+  "scenes": [
+    {
+      "id": "scene-001",
+      "name": "Today feels free",
+      "description": "On a paper-coloured frame the word TODAY already fills the width in black. A small line says 'always feels' and then FREE slams in underneath, just as big.",
+      "purpose": "The hook: one blunt, comfortable claim the viewer agrees with before we turn it on them.",
+      "camera": "Still, full-width type. A 4 px settle shake when FREE lands.",
+      "duration": 3.2,
+      "authored": 3.2,
+      "fit": "stretch",
+      "transition": {
+        "type": "cut",
+        "duration": 0.4
+      },
+      "state": "ready",
+      "problems": [],
+      "rev": 1,
+      "elements": [
+        {
+          "id": "today",
+          "name": "TODAY",
+          "type": "text"
+        },
+        {
+          "id": "feels",
+          "name": "Quiet line",
+          "type": "text"
+        },
+        {
+          "id": "free",
+          "name": "FREE",
+          "type": "text"
+        }
+      ],
+      "overrides": {}
+    },
+    {
+      "id": "scene-002",
+      "name": "Later, later, later",
+      "description": "The small line 'So you say' sits above the word LATER, which stretches lazily wider and wider. Then it copies itself down the frame until the whole screen is a wall of LATER.",
+      "purpose": "The situation: the habit itself, shown as something easy, stretchy and endlessly repeatable.",
+      "camera": "Tighter than scene 1: the type crowds the frame and bleeds off the right edge. Slow drift right.",
+      "duration": 3.2,
+      "authored": 3.2,
+      "fit": "stretch",
+      "transition": {
+        "type": "cut",
+        "duration": 0.1
+      },
+      "state": "ready",
+      "problems": [],
+      "rev": 1,
+      "elements": [
+        {
+          "id": "lead",
+          "name": "Quiet line",
+          "type": "text"
+        },
+        {
+          "id": "later",
+          "name": "LATER",
+          "type": "text"
+        }
+      ],
+      "overrides": {}
+    },
+    {
+      "id": "scene-003",
+      "name": "The bill starts",
+      "description": "The frame snaps to hot orange-red. 'It isn't free.' sits small at the top and a huge DAY 1 appears below, ticking over to DAY 2, DAY 3, DAY 4 like a meter.",
+      "purpose": "The complication: the turn from 'free' to 'cost', and the plant of the day counter that returns at the end.",
+      "camera": "Still, medium: the counter sits in the middle third with clear hot space above it.",
+      "duration": 4.3,
+      "authored": 4.3,
+      "fit": "stretch",
+      "transition": {
+        "type": "cut",
+        "duration": 0.1
+      },
+      "state": "ready",
+      "problems": [],
+      "rev": 2,
+      "elements": [
+        {
+          "id": "claim",
+          "name": "Quiet line",
+          "type": "text"
+        },
+        {
+          "id": "claim-2",
+          "name": "Second quiet line",
+          "type": "text"
+        },
+        {
+          "id": "day",
+          "name": "DAY",
+          "type": "text"
+        },
+        {
+          "id": "count",
+          "name": "Day number",
+          "type": "text"
+        }
+      ],
+      "overrides": {}
+    },
+    {
+      "id": "scene-004",
+      "name": "The price adds up",
+      "description": "The day number takes off, running faster and faster towards 365. As it climbs, a black bar grows down from the top of the frame and presses onto the word YOU, squashing it flatter with every hundred days.",
+      "purpose": "The cost, shown adding up day by day: the counter is the price and YOU is what pays it.",
+      "camera": "Still, wide: the whole height is used so the bar has distance to travel. Shake 8 at 4.29, settled by 4.6.",
+      "duration": 5.366666666666666,
+      "authored": 5.366666666666666,
+      "fit": "stretch",
+      "transition": {
+        "type": "cut",
+        "duration": 0.1
+      },
+      "state": "ready",
+      "problems": [],
+      "rev": 1,
+      "elements": [
+        {
+          "id": "you",
+          "name": "YOU",
+          "type": "text"
+        },
+        {
+          "id": "bar",
+          "name": "The bar",
+          "type": "shape"
+        },
+        {
+          "id": "label",
+          "name": "Counter label",
+          "type": "text"
+        },
+        {
+          "id": "count",
+          "name": "Day number",
+          "type": "text"
+        }
+      ],
+      "overrides": {}
+    },
+    {
+      "id": "scene-005",
+      "name": "Who you'd be",
+      "description": "Still on hot, a quiet line reads 'The person you'd be in a year?' above the huge word GONE. Its letters lose their footing one at a time and fall out of the bottom of the frame, leaving the colour empty.",
+      "purpose": "The consequence: names what the bill actually bought, the lowest point of the film.",
+      "camera": "Close: GONE fills the middle of the frame edge to edge. Still.",
+      "duration": 4.3,
+      "authored": 4.3,
+      "fit": "stretch",
+      "transition": {
+        "type": "cut",
+        "duration": 0.1
+      },
+      "state": "ready",
+      "problems": [],
+      "rev": 2,
+      "elements": [
+        {
+          "id": "question",
+          "name": "Quiet question",
+          "type": "text"
+        },
+        {
+          "id": "answer",
+          "name": "Quiet answer",
+          "type": "text"
+        }
+      ],
+      "overrides": {}
+    },
+    {
+      "id": "scene-006",
+      "name": "Stop the clock",
+      "description": "Hard cut to black. A single pale clock hand sweeps around a bare dial, and the word STOP drops straight onto it and pins it in place. Nothing moves.",
+      "purpose": "The decision: the clock is stopped, the frame goes still, and the film changes sides.",
+      "camera": "Medium, centred on the dial. Shake 6 at 1.07, then dead still.",
+      "duration": 2.1333333333333333,
+      "authored": 2.133,
+      "fit": "stretch",
+      "transition": {
+        "type": "cut",
+        "duration": 0.1
+      },
+      "state": "ready",
+      "problems": [],
+      "rev": 2,
+      "elements": [
+        {
+          "id": "stop",
+          "name": "STOP",
+          "type": "text"
+        }
+      ],
+      "overrides": {}
+    },
+    {
+      "id": "scene-007",
+      "name": "Two ugly minutes",
+      "description": "On black, the small line 'Open the thing you've been avoiding.' appears, then a huge 2 MIN fills the width. A thin pale bar under it fills from left to right, and the small line changes to 'Do it badly for two minutes.'",
+      "purpose": "The one small thing the viewer can do right now, concrete enough to act on before the film ends.",
+      "camera": "Still, medium wide, left aligned with a large quiet black area in the lower part of the safe zone.",
+      "duration": 4.3,
+      "authored": 4.3,
+      "fit": "stretch",
+      "transition": {
+        "type": "cut",
+        "duration": 0.1
+      },
+      "state": "ready",
+      "problems": [],
+      "rev": 1,
+      "elements": [
+        {
+          "id": "open",
+          "name": "First quiet line",
+          "type": "text"
+        },
+        {
+          "id": "open-2",
+          "name": "First quiet line, part two",
+          "type": "text"
+        },
+        {
+          "id": "do",
+          "name": "Second quiet line",
+          "type": "text"
+        },
+        {
+          "id": "two",
+          "name": "2 MIN",
+          "type": "text"
+        },
+        {
+          "id": "fill",
+          "name": "Progress bar",
+          "type": "shape"
+        }
+      ],
+      "overrides": {}
+    },
+    {
+      "id": "scene-008",
+      "name": "Start badly, now",
+      "description": "On black, START lands huge, then BADLY lands under it slightly crooked and stays crooked. A small line adds 'but start now.' and a small orange-red tag reading DAY 1 ticks on beside it. The frame holds.",
+      "purpose": "The echo and the core message: the counter that ran up the bill returns as Day 1, this time counting for the viewer.",
+      "camera": "Still, full-width type stacked in the middle of the safe area. Shake 4 when BADLY lands, then nothing.",
+      "duration": 3.2,
+      "authored": 3.2,
+      "fit": "stretch",
+      "transition": {
+        "type": "cut",
+        "duration": 0.1
+      },
+      "state": "ready",
+      "problems": [],
+      "rev": 2,
+      "elements": [
+        {
+          "id": "start",
+          "name": "START",
+          "type": "text"
+        },
+        {
+          "id": "badly",
+          "name": "BADLY",
+          "type": "text"
+        },
+        {
+          "id": "now",
+          "name": "Quiet line",
+          "type": "text"
+        },
+        {
+          "id": "day-one",
+          "name": "DAY 1 tag",
+          "type": "text"
+        },
+        {
+          "id": "progress",
+          "name": "Day one bar",
+          "type": "shape"
+        }
+      ],
+      "overrides": {}
+    }
+  ],
+  "audio": [
+    {
+      "id": "sb-b21e4b84",
+      "sceneId": null,
+      "start": 0,
+      "offset": 0,
+      "duration": 30,
+      "volume": 0.5,
+      "fadeIn": 0,
+      "fadeOut": 2,
+      "muted": false,
+      "kind": "music",
+      "name": "On the clock",
+      "file": "audio/library/on-the-clock.mp3",
+      "source": 66.29
+    },
+    {
+      "id": "sb-3bf698c1",
+      "sceneId": "scene-001",
+      "start": 1.0653391412570008,
+      "offset": 0,
+      "duration": 0.6,
+      "volume": 0.5,
+      "fadeIn": 0,
+      "fadeOut": 0,
+      "muted": false,
+      "kind": "sfx",
+      "name": "Thud",
+      "file": "audio/library/thud.mp3",
+      "source": 0.6
+    },
+    {
+      "id": "sb-63d3421d",
+      "sceneId": "scene-002",
+      "start": 0.09956440572495334,
+      "offset": 0,
+      "duration": 1,
+      "volume": 0.35,
+      "fadeIn": 0,
+      "fadeOut": 0,
+      "muted": false,
+      "kind": "sfx",
+      "name": "Soft whoosh",
+      "file": "audio/library/whoosh-soft.mp3",
+      "source": 1
+    },
+    {
+      "id": "sb-6b855fae",
+      "sceneId": "scene-003",
+      "start": 1.0734951003266449,
+      "offset": 0,
+      "duration": 0.12,
+      "volume": 0.6,
+      "fadeIn": 0,
+      "fadeOut": 0,
+      "muted": false,
+      "kind": "sfx",
+      "name": "Clock tick",
+      "file": "audio/library/tick.mp3",
+      "source": 0.12
+    },
+    {
+      "id": "sb-61b4fc70",
+      "sceneId": "scene-003",
+      "start": 2.1469902006532897,
+      "offset": 0,
+      "duration": 0.14,
+      "volume": 0.6,
+      "fadeIn": 0,
+      "fadeOut": 0,
+      "muted": false,
+      "kind": "sfx",
+      "name": "Clock tock",
+      "file": "audio/library/tock.mp3",
+      "source": 0.14
+    },
+    {
+      "id": "sb-506563c2",
+      "sceneId": "scene-003",
+      "start": 3.220485300979935,
+      "offset": 0,
+      "duration": 0.12,
+      "volume": 0.6,
+      "fadeIn": 0,
+      "fadeOut": 0,
+      "muted": false,
+      "kind": "sfx",
+      "name": "Clock tick",
+      "file": "audio/library/tick.mp3",
+      "source": 0.12
+    },
+    {
+      "id": "sb-0c471eae",
+      "sceneId": "scene-004",
+      "start": 2.093771389459274,
+      "offset": 0,
+      "duration": 2.2,
+      "volume": 0.45,
+      "fadeIn": 0,
+      "fadeOut": 0,
+      "muted": false,
+      "kind": "sfx",
+      "name": "Riser",
+      "file": "audio/library/riser.mp3",
+      "source": 2.2
+    },
+    {
+      "id": "sb-0926a302",
+      "sceneId": "scene-004",
+      "start": 4.297741273100615,
+      "offset": 0,
+      "duration": 1.8,
+      "volume": 0.65,
+      "fadeIn": 0,
+      "fadeOut": 0,
+      "muted": false,
+      "kind": "sfx",
+      "name": "Impact",
+      "file": "audio/library/impact.mp3",
+      "source": 1.8
+    },
+    {
+      "id": "sb-ea6cad66",
+      "sceneId": "scene-005",
+      "start": 2.1469902006532897,
+      "offset": 0,
+      "duration": 0.7,
+      "volume": 0.45,
+      "fadeIn": 0,
+      "fadeOut": 0,
+      "muted": false,
+      "kind": "sfx",
+      "name": "Whoosh",
+      "file": "audio/library/whoosh.mp3",
+      "source": 0.7
+    },
+    {
+      "id": "sb-47db2227",
+      "sceneId": "scene-006",
+      "start": 0.5375641623891741,
+      "offset": 0,
+      "duration": 0.12,
+      "volume": 0.5,
+      "fadeIn": 0,
+      "fadeOut": 0,
+      "muted": false,
+      "kind": "sfx",
+      "name": "Clock tick",
+      "file": "audio/library/tick.mp3",
+      "source": 0.12
+    },
+    {
+      "id": "sb-7a99cb5b",
+      "sceneId": "scene-006",
+      "start": 1.0651734328822524,
+      "offset": 0,
+      "duration": 0.6,
+      "volume": 0.7,
+      "fadeIn": 0,
+      "fadeOut": 0,
+      "muted": false,
+      "kind": "sfx",
+      "name": "Thud",
+      "file": "audio/library/thud.mp3",
+      "source": 0.6
+    },
+    {
+      "id": "sb-093d6233",
+      "sceneId": "scene-007",
+      "start": 3.762249183387774,
+      "offset": 0,
+      "duration": 0.14,
+      "volume": 0.45,
+      "fadeIn": 0,
+      "fadeOut": 0,
+      "muted": false,
+      "kind": "sfx",
+      "name": "Pop",
+      "file": "audio/library/pop.mp3",
+      "source": 0.14
+    },
+    {
+      "id": "sb-49b15cb0",
+      "sceneId": "scene-008",
+      "start": 0.537647790914748,
+      "offset": 0,
+      "duration": 0.6,
+      "volume": 0.6,
+      "fadeIn": 0,
+      "fadeOut": 0,
+      "muted": false,
+      "kind": "sfx",
+      "name": "Thud",
+      "file": "audio/library/thud.mp3",
+      "source": 0.6
+    },
+    {
+      "id": "sb-1c4e8a5a",
+      "sceneId": "scene-008",
+      "start": 1.3341630367143746,
+      "offset": 0,
+      "duration": 0.12,
+      "volume": 0.6,
+      "fadeIn": 0,
+      "fadeOut": 0,
+      "muted": false,
+      "kind": "sfx",
+      "name": "Clock tick",
+      "file": "audio/library/tick.mp3",
+      "source": 0.12
+    }
+  ],
+  "captions": [],
+  "captionStyle": {
+    "look": "plain",
+    "size": 58,
+    "y": 0.84,
+    "color": "#ffffff"
+  },
+  "layers": [],
+  "mutedTracks": [],
+  "normalize": true,
+  "notes": [
+    {
+      "from": "studio",
+      "sceneId": null,
+      "status": "done",
+      "text": "The story and storyboard are written: the film opens on \"TODAY always feels FREE\", lets \"LATER\" multiply into a wall, then flips to hot orange-red as a day counter runs to 365 and crushes the word YOU. It then cuts to black as STOP pins the clock hand, and ends on \"Do it badly for two minutes\" and \"START BADLY, but start now\", with the counter back as a small Day 1. It runs as eight quick scenes cut to the driving \"On the clock\" track, with a handful of ticks and impacts.",
+      "id": "879ae431",
+      "at": 1798003639138
+    },
+    {
+      "from": "studio",
+      "sceneId": null,
+      "status": "done",
+      "text": "The film held up well on review, and I made two small fixes that I haven't yet seen re-rendered. STOP now sits clear of the clock marks it used to collide with, and the final \"Start badly\" frame no longer opens with a stray line under it. The other six scenes I left alone.",
+      "id": "626fdb46",
+      "at": 1798003975370
+    }
+  ],
+  "gen": {
+    "stage": "done",
+    "session": null,
+    "error": null
+  },
+  "createdAt": 1798003551628,
+  "updatedAt": 1798003975372,
+  "version": 36
+}

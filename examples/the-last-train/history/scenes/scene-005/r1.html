@@ -1,0 +1,119 @@
+<style>
+.frame{background:#0d1a21}
+.art,.wx{position:absolute;inset:0;width:100%;height:100%}
+.vig{position:absolute;inset:0;background:radial-gradient(120% 75% at 58% 60%,transparent 45%,rgba(3,8,11,.8) 100%)}
+</style>
+<div class="frame" data-scene="scene-005">
+  <svg class="art" viewBox="0 0 1080 1920">
+    <defs>
+      <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#081015"/><stop offset=".3" stop-color="#0d1a21"/><stop offset=".6" stop-color="#1f4450"/><stop offset=".8" stop-color="#5d7f79"/></linearGradient>
+      <radialGradient id="cg"><stop offset="0" stop-color="#ffd79a" stop-opacity=".5"/><stop offset="1" stop-color="#ffd79a" stop-opacity="0"/></radialGradient>
+      <linearGradient id="wg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff0cf"/><stop offset=".55" stop-color="#ffd79a"/><stop offset="1" stop-color="#d79a62"/></linearGradient>
+      <radialGradient id="halo"><stop offset="0" stop-color="#ffd79a" stop-opacity=".34"/><stop offset="1" stop-color="#d79a62" stop-opacity="0"/></radialGradient>
+      <linearGradient id="cone" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd79a" stop-opacity=".42"/><stop offset="1" stop-color="#d79a62" stop-opacity=".08"/></linearGradient>
+      <radialGradient id="bloom"><stop offset="0" stop-color="#ffd79a" stop-opacity=".7"/><stop offset="1" stop-color="#ffd79a" stop-opacity="0"/></radialGradient>
+    </defs>
+    <rect x="-200" y="-200" width="1480" height="2320" fill="url(#sky)" data-el="sky"/>
+    <g class="stars"></g>
+    <g data-depth=".12"><path fill="#1a3a45" d="M-200 1440l200-120 180 80 200-100 160 120v400h-740Z"/></g>
+    <g data-depth=".3" data-el="station">
+      <path fill="#10252d" d="M500 -200h800v1900H500Z"/>
+      <circle cx="800" cy="900" r="640" fill="url(#halo)"/>
+      <path fill="#0b1a20" d="M666 546h268v648H666ZM650 1188h300v20H650Z"/>
+      <rect x="680" y="560" width="240" height="620" fill="url(#wg)" data-el="window"/>
+      <path d="M800 560v620M680 760h240M680 970h240" stroke="#0b1a20" stroke-width="12"/>
+      <path fill="#0b1a20" d="M196 176h320v16H196ZM236 192h8v20h-8Z"/>
+      <path d="M500 300Q500 192 390 192" fill="none" stroke="#0b1a20" stroke-width="12"/>
+      <g class="clockhost" data-el="clock"></g>
+    </g>
+    <g data-depth="1">
+      <path fill="#060c10" d="M-300 1520h1700v600H-300Z"/>
+      <path fill="#5d7f79" opacity=".3" d="M-300 1520h1700v4H-300Z"/>
+      <path fill="url(#cone)" d="M680 1200H920L1130 1522H450Z"/>
+      <ellipse cx="800" cy="1572" rx="470" ry="74" fill="#ffd79a" opacity=".2"/>
+      <g class="mist"><ellipse cx="260" cy="1530" rx="480" ry="50" fill="#5d7f79" opacity=".2"/></g>
+      <g fill="#081015" data-el="bench"><path d="M690 1268h350v16H690ZM690 1310h350v16H690ZM680 1372h370v18H680ZM706 1268h14v254h-14ZM1010 1268h14v254h-14Z"/></g>
+      <path d="M690 1268h350M680 1372h370" stroke="#ffd79a" stroke-width="3" opacity=".7"/>
+      <ellipse class="bloom" cx="540" cy="1400" rx="300" ry="210" fill="url(#bloom)"/>
+      <g transform="translate(520 1522) scale(1.25)"><g class="dog" fill="#081015" data-el="dog">
+        <g class="tail"><rect x="20" y="-82" width="140" height="128" fill-opacity="0"/><path d="M88 -20Q150 -22 158 -82" fill="none" stroke="#081015" stroke-width="17" stroke-linecap="round"/></g>
+        <ellipse cx="46" cy="-46" rx="62" ry="48"/>
+        <path d="M90 -40C94 -112 52 -162 6 -182L-44 -166C-58 -120 -52 -60 -40 -18L60 -4Z"/>
+        <path d="M-50 -84h28V0h-46q-2-13 18-15Z"/><path d="M-28 -84h26V0h-40q-2-12 14-14Z"/>
+        <ellipse cx="22" cy="-9" rx="46" ry="11"/>
+        <path d="M-48 -142l-15 15 12-2-9 18 15-7Z"/>
+        <path d="M90 -40C94 -112 52 -162 8 -181" fill="none" stroke="#ffd79a" stroke-width="3" opacity=".8"/>
+        <g class="dhead"><rect x="-115" y="-285" width="200" height="230" fill-opacity="0"/>
+          <path d="M-52 -186L8 -192L20 -150L-46 -140Z"/>
+          <ellipse cx="-30" cy="-206" rx="38" ry="33"/>
+          <path d="M-52 -222L-100 -208Q-112 -197-101 -187L-50 -178Z"/>
+          <path d="M-24 -232L-12 -284L8 -224Z"/><path d="M-50 -232L-46 -278L-26 -236Z"/>
+          <path d="M-9 -276L7 -226Q12 -204 5 -186" fill="none" stroke="#ffd79a" stroke-width="3" opacity=".8"/>
+        </g>
+      </g></g>
+      <g class="people"></g>
+    </g>
+    <g data-depth="1.6"><path fill="#04080a" d="M930 2100v-470q0-46 46-46h30v-70h70v70h200v516Z"/></g>
+  </svg>
+  <canvas class="wx dust"></canvas>
+  <div class="vig"></div>
+</div>
+<script>
+RM.scene('scene-005', (s) => {
+  const { tl, D } = s
+  const stars = s.$('.stars')
+  for (let i = 0; i < 26; i++) s.svg('circle', { cx: s.rnd(0, 480), cy: s.rnd(460, 1250), r: s.rnd(0.8, 2.2), fill: '#c9d6cf', opacity: s.rnd(0.2, 0.6) }, stars)
+
+  const mkClock = (host, cx, cy, r) => {
+    const g = s.svg('g', {}, host)
+    s.svg('circle', { cx, cy, r: r * 3, fill: 'url(#cg)', class: 'cglow' }, g)
+    s.svg('circle', { cx, cy, r: r * 1.14, fill: '#081015' }, g)
+    s.svg('circle', { cx, cy, r, fill: '#ffd79a' }, g)
+    for (let i = 0; i < 12; i++) {
+      const a = i * Math.PI / 6, big = i % 3 === 0, r0 = r * (big ? 0.72 : 0.82)
+      s.svg('line', { x1: cx + Math.sin(a) * r0, y1: cy - Math.cos(a) * r0, x2: cx + Math.sin(a) * r * 0.92, y2: cy - Math.cos(a) * r * 0.92, stroke: '#081015', 'stroke-width': r * (big ? 0.075 : 0.04) }, g)
+    }
+    const hand = (len, w, tail) => {
+      const h = s.svg('g', {}, g)
+      s.svg('rect', { x: cx - len, y: cy - len, width: len * 2, height: len * 2, fill: '#000', 'fill-opacity': 0 }, h)
+      s.svg('rect', { x: cx - w / 2, y: cy - len, width: w, height: len + tail, rx: w / 2, fill: '#081015' }, h)
+      return h
+    }
+    const hr = hand(r * 0.5, r * 0.1, r * 0.1), mn = hand(r * 0.78, r * 0.07, r * 0.12), sc = hand(r * 0.84, Math.max(3, r * 0.03), r * 0.2)
+    s.svg('circle', { cx, cy, r: r * 0.08, fill: '#081015' }, g)
+    return { hr, mn, sc }
+  }
+  const c = mkClock(s.$('.clockhost'), 240, 330, 104)
+
+  // 11:58 becomes 11:57.
+  const T = 1.0
+  tl.set(c.hr, { rotation: -1 }, 0)
+  tl.fromTo(c.sc, { rotation: 24 * T }, { rotation: 24 * (T - D), duration: D, ease: 'none' }, 0)
+  tl.fromTo(c.mn, { rotation: -12 }, { rotation: -20, duration: 0.12, ease: 'power4.out' }, T)
+  tl.to(c.mn, { rotation: -18, duration: 0.3, ease: 'sine.inOut' }, T + 0.12)
+  tl.fromTo('.cglow', { opacity: 0.75 }, { opacity: 1, duration: 0.12, ease: 'power2.out' }, T)
+  tl.to('.cglow', { opacity: 0.8, duration: 0.8, ease: 'sine.inOut' }, T + 0.12)
+
+  // Light first, then the shape inside it: a dog, sitting where it always sat.
+  tl.fromTo('.bloom', { opacity: 0 }, { opacity: 1, duration: 0.5, ease: 'sine.out' }, 1.2)
+  tl.to('.bloom', { opacity: 0.22, duration: 0.9, ease: 'sine.inOut' }, 1.7)
+  tl.fromTo('.dog', { opacity: 0 }, { opacity: 1, duration: 0.6, ease: 'sine.out' }, 1.35)
+  tl.fromTo('.dhead', { rotation: 9 }, { rotation: -5, duration: 0.3, ease: 'back.out(1.6)' }, 2.2)
+  tl.fromTo('.tail', { rotation: -6 }, { rotation: 13, duration: 0.5, ease: 'sine.inOut', repeat: 5, yoyo: true }, 2.4)
+
+  // He looks down from the clock, startles, then goes down on one knee and offers a hand.
+  const man = s.figure('.people', 'traveller', { x: 176, y: 1524, pose: 'lookUp', facing: 1 })
+  man.pose({ head: 6, lean: -5 }, { at: 1.75, dur: 0.4, ease: 'power3.out' })
+  man.pose('stand', { at: 2.3, dur: 0.6 })
+  man.pose('kneel', { at: 3.0, dur: 0.9, ease: 'power2.inOut' })
+  man.pose({ armR: [62, 16], head: 8 }, { at: 3.6, dur: 0.8, ease: 'power2.out' })
+
+  // The dog does not come. It turns to the empty seat instead.
+  tl.to('.dhead', { scaleX: -1, duration: 0.5, ease: 'power2.inOut' }, 4.5)
+  tl.to('.dhead', { rotation: 4, duration: 0.5, ease: 'sine.inOut' }, 4.5)
+
+  tl.fromTo('.mist', { x: -30 }, { x: 40, duration: D, ease: 'none' }, 0)
+  s.dust('.dust', { count: 60, color: '255,215,154', alpha: 0.5 })
+  s.camera({ x: 40 }, { at: 0, dur: D, ease: 'sine.inOut' })
+})
+</script>

@@ -1,0 +1,64 @@
+<style>
+.frame{background:#ece7db;color:#141311;font-family:"Reel Wide"}
+.shot{position:absolute;inset:0}
+.w{position:absolute;margin:0;font-weight:900;line-height:.8;letter-spacing:-.035em;white-space:nowrap;text-transform:uppercase}
+.s{position:absolute;margin:0;font:500 62px/1.12 "Reel Wide";letter-spacing:-.015em}
+.flood{position:absolute;inset:0;background:#e2401b;clip-path:circle(0% at 50% 50%)}
+.dial{position:absolute;left:0;top:0;width:100%;height:100%}
+#k2,#k3{opacity:0}
+.stack .w{left:64px;transform-origin:0 100%}
+</style>
+<div class="frame" data-scene="scene-001">
+  <div class="shot" id="k1">
+    <p class="s say" data-el="lead" style="left:70px;top:520px">You said you’d do it</p>
+    <div class="later" style="position:absolute;left:0;top:640px;width:1080px;height:800px">
+      <h1 class="w l1" data-el="later" style="left:56px;top:0">later</h1>
+    </div>
+  </div>
+  <div class="flood"></div>
+  <div class="shot" id="k2">
+    <svg class="dial" viewBox="0 0 1080 1920"><g class="ticks" stroke="#141311" stroke-width="14"></g><path class="hand" d="M540 830V400" stroke="#ece7db" stroke-width="40"/><path class="hour" d="M540 830V560" stroke="#141311" stroke-width="64"/><circle cx="540" cy="830" r="46" fill="#141311"/></svg>
+    <h2 class="w" data-el="year" style="left:0;right:0;top:1470px;text-align:center;font-size:216px;word-spacing:.12em;color:#141311"><span class="n">1</span> <span class="y">year</span></h2>
+  </div>
+  <div class="shot" id="k3" style="background:#141311;color:#ece7db">
+    <div class="stack"><h2 class="w a" style="top:560px">Start</h2><h2 class="w b" style="top:860px">badly.</h2><h2 class="w c" data-el="now" style="top:1160px;color:#ff6a3d">Now.</h2></div>
+  </div>
+</div>
+<script>
+RM.scene('scene-001', (s) => {
+  const { tl, $, $$ } = s
+  const beat = 60 / 112
+  // 1. The word that keeps getting longer.
+  const later = $('.l1')
+  later.style.fontSize = '330px'
+  s.words('.say', { at: 0, from: 'rise', each: 0.07, dur: 0.45 })
+  const L = s.split(later, 'chars')
+  tl.fromTo(L, { fontStretch: '62%', yPercent: 40, opacity: 0 }, { fontStretch: '62%', yPercent: 0, opacity: 1, duration: 0.3, stagger: 0.04, ease: 'expo.out' }, beat)
+  tl.to(L, { fontStretch: '125%', duration: beat * 1.6, stagger: { each: 0.05, from: 'end' }, ease: 'power4.inOut' }, beat * 2)
+  tl.to('.l1', { scaleY: 2.5, transformOrigin: '0% 0%', duration: beat * 1.4, ease: 'power3.inOut' }, beat * 2.4)
+  tl.to('.l1', { x: -1500, duration: beat * 0.9, ease: 'power3.in' }, beat * 4.1)
+  tl.to('.say', { opacity: 0, duration: 0.15 }, beat * 4.3)
+
+  // 2. Colour floods from the centre of the clock that eats the year.
+  tl.fromTo('.flood', { clipPath: 'circle(0% at 50% 50%)' }, { clipPath: 'circle(78% at 50% 50%)', duration: beat, ease: 'power3.inOut' }, beat * 4.4)
+  tl.set('#k2', { opacity: 1 }, beat * 4.8)
+  const ticks = $('.ticks')
+  for (let i = 0; i < 60; i++) {
+    const a = (i / 60) * Math.PI * 2, r1 = i % 5 ? 448 : 404
+    s.svg('path', { d: `M${540 + Math.sin(a) * r1} ${830 - Math.cos(a) * r1}L${540 + Math.sin(a) * 480} ${830 - Math.cos(a) * 480}` }, ticks)
+  }
+  tl.fromTo('.hand', { rotation: -40, origin: '540 830' }, { rotation: 1440, origin: '540 830', duration: beat * 4, ease: 'power2.in' }, beat * 4.8)
+  tl.fromTo('.hour', { rotation: 20, origin: '540 830' }, { rotation: 140, origin: '540 830', duration: beat * 4, ease: 'power2.in' }, beat * 4.8)
+  tl.fromTo('[data-el=year]', { yPercent: 160 }, { yPercent: 0, duration: 0.4, ease: 'expo.out' }, beat * 5.2)
+  ;[2, 3, 5, 9].forEach((v, i) => tl.set('.n', { textContent: v }, beat * (6.4 + [0, 0.8, 1.4, 1.9][i])))
+  tl.set('.y', { textContent: 'years' }, beat * 6.4)
+
+  // 3. Hard cut on the bar. Three words, each heavier than the last.
+  tl.set('#k3', { opacity: 1 }, beat * 8.8)
+  ;[['.a', 940], ['.b', 940], ['.c', 940]].forEach(([q, w], i) => {
+    s.fit(q, w)
+    tl.fromTo(q, { scaleY: 0 }, { scaleY: 1, duration: 0.5, ease: 'back.out(2)' }, beat * (8.8 + i))
+  })
+  tl.fromTo('.stack', { y: 0 }, { y: -14, duration: 0.07, yoyo: true, repeat: 1, ease: 'power2.out' }, beat * 10.8)
+})
+</script>

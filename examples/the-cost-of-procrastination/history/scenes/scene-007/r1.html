@@ -1,0 +1,63 @@
+<style>
+.frame{background:#141311;color:#ece7db;font-family:"Reel Wide"}
+.shot{position:absolute;inset:0}
+.w{position:absolute;margin:0;font-weight:900;line-height:.8;letter-spacing:-.035em;white-space:nowrap;text-transform:uppercase}
+.s{position:absolute;margin:0;left:72px;font:500 66px/1.12 "Reel Wide";letter-spacing:-.015em;white-space:nowrap}
+.two{left:68px;top:460px;opacity:0}
+.track{position:absolute;left:70px;top:740px;width:940px;height:40px;background:rgba(236,231,219,.2)}
+.fill{position:absolute;left:70px;top:740px;width:940px;height:40px;background:#ece7db}
+.clock{left:auto;right:70px;top:810px;font-variant-numeric:tabular-nums}
+.qc{opacity:0}
+</style>
+<div class="frame" data-scene="scene-007">
+  <div class="shot">
+    <p class="s qa" data-el="open" style="top:226px">Open the thing</p>
+    <p class="s qb" data-el="open-2" style="top:300px">you’ve been avoiding.</p>
+    <p class="s qc" data-el="do" style="top:226px">Do it badly<br>for two minutes.</p>
+    <h1 class="w two" data-el="two">2 min</h1>
+    <div class="track"></div>
+    <div class="fill" data-el="fill" data-color="background-color"></div>
+    <p class="s clock">0:00</p>
+  </div>
+</div>
+<script>
+RM.scene('scene-007', (s) => {
+  const { tl, $ } = s
+  const beat = 60 / 112
+  const { clamp } = s.util
+  const two = $('.two'), clock = $('.clock')
+
+  s.fit('.two', 940)
+  const h = two.offsetHeight || 240
+  const barTop = 460 + h + 44
+  $('.track').style.top = barTop + 'px'
+  $('.fill').style.top = barTop + 'px'
+  clock.style.top = (barTop + 40 + 26) + 'px'
+
+  // The instruction arrives a word at a time, on the quarter beat.
+  s.words('.qb', { at: beat * 0.25, by: 'words', from: 'rise', each: beat * 0.25, dur: 0.22 })
+
+  // Beat 2: the size of the ask. It swings out from the left edge.
+  tl.set('.two', { opacity: 1 }, beat * 2)
+  tl.fromTo('.two', { scaleX: 0, transformOrigin: '0% 100%' }, { scaleX: 1, duration: 0.12, ease: 'power4.out', transformOrigin: '0% 100%' }, beat * 2)
+
+  // Beats 3 to 7: the two minutes pass at a steady walk, nothing like the counter before.
+  const t0 = beat * 3, t1 = beat * 7
+  tl.fromTo('.fill', { scaleX: 0, transformOrigin: '0% 50%' }, { scaleX: 1, duration: t1 - t0, ease: 'none', transformOrigin: '0% 50%' }, t0)
+  s.onFrame((t) => {
+    const secs = Math.round(clamp((t - t0) / (t1 - t0), 0, 1) * 120)
+    const r = secs % 60
+    clock.textContent = Math.floor(secs / 60) + ':' + (r < 10 ? '0' : '') + r
+  })
+
+  // Beat 4: say it plainly.
+  tl.set(['.qa', '.qb'], { opacity: 0 }, beat * 4)
+  tl.set('.qc', { opacity: 1 }, beat * 4)
+  tl.fromTo('.qc', { x: -46 }, { x: 0, duration: 0.16, ease: 'power4.out' }, beat * 4)
+
+  // Beat 7: done. The bar bumps and the big number nods.
+  tl.fromTo('.fill', { scaleY: 1 }, { scaleY: 1.9, duration: 0.07, yoyo: true, repeat: 1, ease: 'power2.out' }, t1)
+  tl.fromTo('.two', { y: 0 }, { y: -14, duration: 0.07, yoyo: true, repeat: 1, ease: 'power2.out' }, t1)
+  tl.fromTo('.clock', { scale: 1, transformOrigin: '100% 50%' }, { scale: 1.25, duration: 0.08, yoyo: true, repeat: 1, ease: 'power2.out', transformOrigin: '100% 50%' }, t1)
+})
+</script>

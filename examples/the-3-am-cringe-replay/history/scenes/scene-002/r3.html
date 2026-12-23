@@ -1,0 +1,87 @@
+<style>
+.art{position:absolute;inset:0;width:100%;height:100%}
+.k{stroke:#141414;stroke-width:15;stroke-linejoin:round;stroke-linecap:round}
+.r{stroke:#ff4a3d;stroke-width:15;stroke-linejoin:round;stroke-linecap:round}
+.word{font-family:"Reel Text";font-weight:800;font-size:100px;fill:#141414}
+</style>
+<div class="frame" data-scene="scene-002">
+  <svg class="art" viewBox="0 0 1080 1920" data-depth="1">
+    <!-- You, small, behind your own bodyguard. -->
+    <g class="people"></g>
+    <g class="brainy">
+      <path class="k" fill="none" d="M540 1040V1322H496M680 1040V1322H724"/>
+      <path class="k armL" fill="none" d="M340 800L170 690"/>
+      <path class="k" fill="none" d="M860 800L990 700"/>
+      <circle class="k handL" fill="#ffffff" cx="170" cy="690" r="24"/>
+      <circle class="k" fill="#ffffff" cx="990" cy="700" r="24"/>
+      <g class="brain"></g>
+      <!-- Face -->
+      <circle class="k" fill="#ffffff" style="stroke-width:11" cx="530" cy="810" r="32"/>
+      <circle class="k" fill="#ffffff" style="stroke-width:11" cx="670" cy="810" r="32"/>
+      <g class="pupils"><circle fill="#141414" cx="530" cy="810" r="13"/><circle fill="#141414" cx="670" cy="810" r="13"/></g>
+      <path class="k browL" fill="none" d="M486 752L572 752"/>
+      <path class="k browR" fill="none" d="M714 752L628 752"/>
+      <path class="k mouth" fill="none" d="M560 900Q600 884 640 900"/>
+      <!-- Guard cap with the alarm on top -->
+      <g class="flash">
+        <path class="r" fill="none" d="M520 362L482 330M600 332V280M680 362L718 330"/>
+      </g>
+      <circle class="k" fill="#ff4a3d" data-el="alarm" cx="600" cy="400" r="44"/>
+      <path class="k" fill="#141414" d="M440 584Q440 432 600 432Q760 432 760 584Z"/>
+      <path class="k" fill="none" d="M410 584H806"/>
+    </g>
+    <!-- The sign it plants. -->
+    <g class="sign">
+      <path class="k" fill="none" d="M325 1260V1400"/>
+      <rect class="r" fill="#ffffff" data-el="board" data-color="stroke" x="110" y="1100" width="430" height="160" rx="14"/>
+      <text class="word" data-el="word" x="325" y="1216" text-anchor="middle" textLength="366" lengthAdjust="spacingAndGlyphs">DANGER</text>
+    </g>
+  </svg>
+</div>
+<script>
+RM.scene('scene-002', (s) => {
+  const { tl } = s
+  s.sheet('white')
+  s.doodle('.brain', 'brain', { x: 600, y: 800, size: 600, width: 15, fill: '#ffffff', name: 'brain' })
+
+  const me = s.figure('.people', 'you', { x: 915, y: 1330, height: 420, pose: 'stand', facing: -1 })
+  me.pose({ lean: 6, mood: -0.3, brow: 0.6, lookX: 0.8, lookY: -0.4 }, { at: 0, dur: 0.01 })
+
+  // The alarm never stops: that is the joke.
+  tl.fromTo('.flash', { opacity: 1 }, { opacity: 0.1, duration: 0.18, repeat: 17, yoyo: true, ease: 'none' }, 0)
+
+  // Slam. The sign comes down like a verdict.
+  tl.fromTo('.brainy', { y: 0 }, { y: -26, duration: 0.18, ease: 'power2.out' }, 0.12)
+  tl.to('.brainy', { y: 0, duration: 0.2, ease: 'power3.in' }, 0.34)
+  tl.fromTo('.sign', { y: -1500 }, { y: 0, duration: 0.25, ease: 'power3.in' }, 0.3)
+  tl.fromTo('.sign', { scaleY: 0.86, origin: '325 1400' }, { scaleY: 1, duration: 0.3, ease: 'back.out(2.4)', immediateRender: false }, 0.55)
+  s.camera({ shake: 7 }, { at: 0.55, dur: 0.05 })
+  s.camera({ shake: 0 }, { at: 0.62, dur: 0.25 })
+  me.pose({ lift: 22, mood: -0.7, brow: 1, jaw: 0.5, lookY: 0.3 }, { at: 0.57, dur: 0.12, ease: 'power2.out' })
+  me.pose({ lift: 0 }, { at: 0.69, dur: 0.14, ease: 'power2.in' })
+
+  // A hand on the sign, eyes down at it: this is serious business.
+  tl.to('.armL', { attr: { d: 'M340 800L300 1086' }, duration: 0.2, ease: 'back.out(1.6)' }, 1.05)
+  tl.to('.handL', { attr: { cx: 300, cy: 1086 }, duration: 0.2, ease: 'back.out(1.6)' }, 1.05)
+  tl.to('.pupils', { x: -12, y: 10, duration: 0.12, ease: 'power3.out' }, 1.0)
+
+  // Push in: stern brow, chest out, proud of itself.
+  s.camera({ zoom: 1.07 }, { at: 1.6, dur: 0.15, ease: 'power4.out' })
+  tl.to('.pupils', { x: 0, y: 2, duration: 0.1, ease: 'power3.out' }, 1.58)
+  tl.to('.browL', { attr: { d: 'M486 728L572 766' }, duration: 0.14, ease: 'back.out(2)' }, 1.62)
+  tl.to('.browR', { attr: { d: 'M714 728L628 766' }, duration: 0.14, ease: 'back.out(2)' }, 1.62)
+  tl.to('.mouth', { attr: { d: 'M560 892Q600 912 640 892' }, duration: 0.14, ease: 'power3.out' }, 1.66)
+  tl.fromTo('.brainy', { scale: 1, origin: '600 1322' }, { scale: 1.09, duration: 0.22, ease: 'back.out(2.4)', immediateRender: false }, 1.68)
+
+  // The protected party is not convinced.
+  me.pose({ jaw: 0, mood: -0.2, brow: 0.8, lean: 14, lookX: 0.9, lookY: -0.5 }, { at: 2.2, dur: 0.16, ease: 'power3.out' })
+  tl.to('.people', { x: 8, duration: 0.18, ease: 'power3.out' }, 2.2)
+  me.emote('?', { at: 2.28, dur: 0.95, side: 1 })
+  me.pose('shrug', { at: 2.62, dur: 0.18, ease: 'back.out(1.6)' })
+
+  // The guard doubles down.
+  tl.to('.brainy', { y: -30, duration: 0.14, ease: 'power2.out', repeat: 1, yoyo: true }, 2.86)
+  tl.to('.pupils', { x: 10, y: 0, duration: 0.1 }, 2.84)
+  tl.to('.pupils', { x: 0, y: 2, duration: 0.1 }, 3.18)
+})
+</script>

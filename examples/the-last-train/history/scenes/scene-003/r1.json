@@ -1,0 +1,22 @@
+{
+  "duration": 4.5,
+  "elements": [
+    {
+      "id": "sky",
+      "name": "Night sky",
+      "type": "background"
+    },
+    {
+      "id": "clock",
+      "name": "Platform clock",
+      "type": "group"
+    },
+    {
+      "id": "hat",
+      "name": "The traveller's hat",
+      "type": "group"
+    }
+  ],
+  "at": 1798004109965,
+  "note": "First drawing"
+}

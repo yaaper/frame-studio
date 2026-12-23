@@ -1,0 +1,37 @@
+{
+  "duration": 7,
+  "elements": [
+    {
+      "id": "girl-grown",
+      "name": "The girl, grown",
+      "type": "figure"
+    },
+    {
+      "id": "stranger-old",
+      "name": "The stranger, older",
+      "type": "figure"
+    },
+    {
+      "id": "umbrella",
+      "name": "Red umbrella",
+      "type": "shape"
+    },
+    {
+      "id": "bus-stop",
+      "name": "Bus stop sign",
+      "type": "group"
+    },
+    {
+      "id": "tree",
+      "name": "Tree",
+      "type": "group"
+    },
+    {
+      "id": "ground",
+      "name": "Ground",
+      "type": "group"
+    }
+  ],
+  "at": 1798003387200,
+  "note": "Review fixes"
+}

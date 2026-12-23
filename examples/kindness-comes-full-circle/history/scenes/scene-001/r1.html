@@ -1,0 +1,90 @@
+<style>
+.frame{background:#f1ecdf}
+.art,.wx{position:absolute;inset:0;width:100%;height:100%}
+.line{fill:none;stroke:#1d1f1e;stroke-width:10;stroke-linecap:round;stroke-linejoin:round}
+.thin{stroke-width:6}
+.pap{fill:#f1ecdf}
+</style>
+<div class="frame" data-scene="scene-001">
+  <svg class="art" viewBox="0 0 1080 1920">
+    <g class="world" data-depth="1">
+      <g class="ground" data-el="ground" data-color="stroke">
+        <path class="line" d="M-220 1502C60 1494 380 1507 620 1499S1010 1506 1300 1498"/>
+        <path class="line thin" d="M96 1556c40-6 92-4 128 2M452 1590c60-7 130-4 190 3M810 1552c34-5 80-3 112 2"/>
+      </g>
+      <g class="bench" data-el="bench">
+        <path class="line bl" d="M-60 1375L234 1370"/>
+        <path class="line bl" d="M198 1372L201 1496"/>
+        <path class="line thin bl" d="M-60 1282L238 1276M204 1278L202 1368"/>
+      </g>
+      <g class="sapling" data-el="sapling">
+        <path class="line thin sl" d="M962 1498C958 1440 966 1392 961 1322"/>
+        <path class="line thin sl" d="M961 1380q-34-22-52-58M962 1352q30-26 44-66M961 1322q-8-34 6-62"/>
+      </g>
+      <g class="stop" data-el="bus-stop">
+        <path class="line" d="M560 1498C557 1210 564 930 561 688"/>
+        <path class="line pap" d="M498 624C496 584 528 556 564 558C602 560 628 590 626 626C624 664 594 688 560 686C524 684 500 660 498 624Z"/>
+        <path class="line thin" d="M530 604l60-2q9 2 9 13l1 24l-73 2l-2-25q0-9 5-12ZM546 642v8M584 641v8"/>
+      </g>
+      <g class="puddle">
+        <path class="line thin" d="M588 1548q70-20 150 0q-70 18-150 0Z"/>
+        <path class="line thin rip" d="M636 1548q26-8 54 0"/>
+      </g>
+      <g class="people"></g>
+    </g>
+  </svg>
+  <canvas class="wx rain"></canvas>
+</div>
+<script>
+RM.scene('scene-001', (s) => {
+  const { tl } = s
+  const INK = '#1d1f1e', RED = '#d8432f', PAPER = '#f1ecdf'
+  const star = (cx, cy, r) => {
+    let d = ''
+    for (let i = 0; i < 10; i++) {
+      const a = -Math.PI / 2 + i * Math.PI / 5 + 0.2, rr = i % 2 ? r * 0.45 : r
+      d += (i ? 'L' : 'M') + (cx + Math.cos(a) * rr).toFixed(1) + ' ' + (cy + Math.sin(a) * rr).toFixed(1)
+    }
+    return d + 'Z'
+  }
+  // The umbrella, grip at 0,0. The only colour in the film; the star patch is how we know it later.
+  const umbrella = () => {
+    const g = s.svg('g', {})
+    s.svg('path', { d: 'M0 34V-330', class: 'line' }, g)
+    s.svg('path', { d: 'M0 34q2 34 -26 30', class: 'line' }, g)
+    s.svg('path', { 'data-el': 'umbrella', d: 'M-218 -300C-206 -452 -96 -520 0 -524C96 -520 206 -452 218 -300Q182 -338 146 -300Q110 -338 73 -300Q36 -338 0 -300Q-36 -338 -73 -300Q-110 -338 -146 -300Q-182 -338 -218 -300Z', fill: RED, stroke: INK, 'stroke-width': 10, 'stroke-linejoin': 'round' }, g)
+    s.svg('path', { d: 'M0 -524C-44 -470 -72 -390 -73 -300M0 -524C44 -470 72 -390 73 -300', class: 'line thin' }, g)
+    s.svg('path', { d: star(-112, -398, 27), fill: PAPER, stroke: INK, 'stroke-width': 5, 'stroke-linejoin': 'round', 'stroke-linecap': 'round', 'stroke-dasharray': '9 6' }, g)
+    return g
+  }
+
+  // He is soaked and folded in on himself, back to her, watching for a bus.
+  const man = s.figure('.people', 'stranger', { x: 368, y: 1500, facing: -1, mood: -0.6, stroke: 11,
+    pose: { lean: 9, head: 14, armR: [38, 112], armL: [30, 118], legL: [0, 0], legR: [0, 0] } })
+  // She is dry.
+  const girl = s.figure('.people', 'girl', { x: 770, y: 1500, facing: -1, mood: 0.1, stroke: 11,
+    pose: { armL: [-8, 14], armR: [52, 92], legL: [0, 0], legR: [0, 0], head: 0 } })
+  girl.hold('R', umbrella(), { upright: true, angle: -4 })
+
+  s.rain('.rain', { count: 96, color: '29,31,30', alpha: 0.6, speed: 0.64, wind: -150, size: 1.5 })
+  s.draw('.bl', { at: 0, dur: 0.5, each: 0.06 })
+  s.draw('.sl', { at: 0.1, dur: 0.5, each: 0.08 })
+  tl.fromTo('.rip', { scaleX: 0.3, opacity: 1 }, { scaleX: 1.5, opacity: 0, duration: 1.3, ease: 'none', repeat: -1 }, 0)
+
+  // A shiver: two quick tightenings.
+  man.pose({ lean: 13, lift: -5, head: 18 }, { at: 0.8, dur: 0.12 })
+  man.pose({ lean: 9, lift: 0, head: 14 }, { at: 0.94, dur: 0.14 })
+  man.pose({ lean: 13, lift: -4 }, { at: 1.12, dur: 0.11 })
+  man.pose({ lean: 10, lift: 0, head: 16, mood: -0.7 }, { at: 1.25, dur: 0.3 })
+
+  // She notices him: eyes, then head.
+  girl.pose({ lookY: -0.5 }, { at: 1.7, dur: 0.2 })
+  girl.pose({ head: -13, mood: -0.1 }, { at: 1.85, dur: 0.4 })
+  // Up at her own umbrella, then back to him.
+  girl.pose({ head: -26, lookY: -0.9 }, { at: 2.6, dur: 0.35 })
+  girl.pose({ head: -13, lookY: -0.5 }, { at: 3.2, dur: 0.35 })
+  // A half lean toward him; she keeps looking. He never turns.
+  girl.pose({ lean: 6, legR: [8, 6], mood: 0.15 }, { at: 3.6, dur: 0.6, ease: 'sine.inOut' })
+  man.pose({ lean: 12, head: 20 }, { at: 3.7, dur: 0.6, ease: 'sine.inOut' })
+})
+</script>

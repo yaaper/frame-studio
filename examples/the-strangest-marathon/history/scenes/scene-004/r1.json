@@ -1,0 +1,32 @@
+{
+  "duration": 5,
+  "elements": [
+    {
+      "id": "carvajal",
+      "name": "Félix Carvajal",
+      "type": "figure"
+    },
+    {
+      "id": "hicks",
+      "name": "Runner on the road",
+      "type": "figure"
+    },
+    {
+      "id": "tree",
+      "name": "Apple tree",
+      "type": "group"
+    },
+    {
+      "id": "apple",
+      "name": "Apple in hand",
+      "type": "group"
+    },
+    {
+      "id": "world",
+      "name": "Orchard and road",
+      "type": "background"
+    }
+  ],
+  "at": 1798009556808,
+  "note": "First drawing"
+}

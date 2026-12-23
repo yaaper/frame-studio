@@ -1,0 +1,65 @@
+<style>
+.frame{background:#141311;color:#ece7db;font-family:"Reel Wide"}
+.shot{position:absolute;inset:0}
+.w{position:absolute;margin:0;left:68px;font-weight:900;line-height:.8;letter-spacing:-.035em;white-space:nowrap;text-transform:uppercase}
+.s{position:absolute;margin:0;left:72px;font:500 68px/1.12 "Reel Wide";letter-spacing:-.015em;white-space:nowrap}
+.start{top:400px}
+.badly{top:660px;opacity:0}
+.but{top:1010px;opacity:0}
+.tagwin{position:absolute;right:70px;top:1010px;width:340px;height:78px;overflow:hidden}
+.tag{position:absolute;margin:0;right:0;top:0;font:900 68px/1.12 "Reel Wide";letter-spacing:-.02em;white-space:nowrap;text-transform:uppercase;color:#ff4a1c}
+.track{position:absolute;left:70px;top:1130px;width:940px;height:16px;background:rgba(236,231,219,.2)}
+.go{position:absolute;left:70px;top:1130px;width:940px;height:16px;background:#ff4a1c}
+</style>
+<div class="frame" data-scene="scene-008">
+  <div class="shot">
+    <h1 class="w start" data-el="start">Start</h1>
+    <h1 class="w badly" data-el="badly">Badly</h1>
+    <p class="s but" data-el="now">but start now.</p>
+    <div class="tagwin"><p class="tag" data-el="day-one">Day 1</p></div>
+    <div class="track"></div>
+    <div class="go" data-el="progress" data-color="background-color"></div>
+  </div>
+</div>
+<script>
+RM.scene('scene-008', (s) => {
+  const { tl, $, D } = s
+  const beat = 60 / 112
+  const start = $('.start'), badly = $('.badly')
+
+  s.fit('.start', 940)
+  s.fit('.badly', 940)
+  const h1 = start.offsetHeight || 230, h2 = badly.offsetHeight || 230
+  const badlyTop = 400 + h1 + 26
+  badly.style.top = badlyTop + 'px'
+  const rowTop = badlyTop + h2 + 96
+  $('.but').style.top = rowTop + 'px'
+  $('.tagwin').style.top = rowTop + 'px'
+  $('.track').style.top = (rowTop + 78 + 44) + 'px'
+  $('.go').style.top = (rowTop + 78 + 44) + 'px'
+
+  tl.set('.go', { scaleX: 0, transformOrigin: '0% 50%' }, 0)
+  tl.set('.tag', { yPercent: 115 }, 0)
+
+  // Frame 0: START is already standing, square and sure.
+  tl.fromTo('.start', { scaleY: 1.1, transformOrigin: '0% 100%' }, { scaleY: 1, duration: 0.3, ease: 'expo.out', transformOrigin: '0% 100%' }, 0)
+
+  // Beat 1: BADLY falls in, lands crooked, wobbles once and stays crooked.
+  tl.set('.badly', { opacity: 1 }, beat - 0.16)
+  tl.fromTo('.badly', { y: -1300, rotation: -5, transformOrigin: '0% 100%' }, { y: 0, rotation: 3, duration: 0.16, ease: 'power3.in', transformOrigin: '0% 100%' }, beat - 0.16)
+  tl.to('.badly', { rotation: 5.5, duration: 0.07, ease: 'power2.out', transformOrigin: '0% 100%' }, beat)
+  tl.to('.badly', { rotation: 3, duration: 0.5, ease: 'elastic.out(1,0.4)', transformOrigin: '0% 100%' }, beat + 0.07)
+  tl.fromTo('.shot', { y: 0 }, { y: 10, duration: 0.05, yoyo: true, repeat: 1, ease: 'power2.out' }, beat)
+
+  // Beat 2: the quiet half of the sentence.
+  tl.set('.but', { opacity: 1 }, beat * 2)
+  tl.fromTo('.but', { x: -46 }, { x: 0, duration: 0.14, ease: 'power4.out' }, beat * 2)
+
+  // Beat 2.5: the counter comes back, with the same roll, on your side this time.
+  tl.to('.tag', { yPercent: 0, duration: 0.2, ease: 'back.out(1.8)' }, beat * 2.5)
+
+  // Last third: day one starts to fill, slowly, and keeps going past the end.
+  tl.to('.go', { scaleX: 0.07, duration: 0.25, ease: 'expo.out', transformOrigin: '0% 50%' }, beat * 4)
+  tl.to('.go', { scaleX: 0.12, duration: D - beat * 4 - 0.25, ease: 'none', transformOrigin: '0% 50%' }, beat * 4 + 0.25)
+})
+</script>

@@ -1,0 +1,105 @@
+<style>
+.frame{background:#0d1a21}
+.art,.wx{position:absolute;inset:0;width:100%;height:100%}
+.vig{position:absolute;inset:0;background:radial-gradient(120% 75% at 50% 52%,transparent 45%,rgba(3,8,11,.78) 100%)}
+</style>
+<div class="frame" data-scene="scene-001">
+  <svg class="art" viewBox="0 0 1080 1920">
+    <defs>
+      <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#081015"/><stop offset=".3" stop-color="#0d1a21"/><stop offset=".62" stop-color="#1f4450"/><stop offset=".82" stop-color="#5d7f79"/></linearGradient>
+      <radialGradient id="cg"><stop offset="0" stop-color="#ffd79a" stop-opacity=".5"/><stop offset="1" stop-color="#ffd79a" stop-opacity="0"/></radialGradient>
+      <radialGradient id="hl"><stop offset="0" stop-color="#fff4d8"/><stop offset=".16" stop-color="#ffd79a" stop-opacity=".8"/><stop offset="1" stop-color="#d79a62" stop-opacity="0"/></radialGradient>
+      <linearGradient id="bm" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ffd79a" stop-opacity=".62"/><stop offset="1" stop-color="#d79a62" stop-opacity="0"/></linearGradient>
+    </defs>
+    <rect x="-200" y="-200" width="1480" height="2320" fill="url(#sky)" data-el="sky"/>
+    <g class="stars"></g>
+    <g data-depth=".12">
+      <path fill="#1a3a45" d="M-200 1420l150-110 120 50 160-130 150 90 130-60 170 120 150-90 180 110 140-60 200 120v400H-200Z"/>
+      <path fill="#16323c" d="M196 1090h10v320h-10ZM206 1100h70v16h-70ZM262 1116h14v40h-14Z"/>
+    </g>
+    <g data-depth=".3" data-el="station">
+      <path fill="#0b1a20" d="M596 900L860 740h440v160Z"/>
+      <path fill="#10252d" d="M640 900h660v760H640Z"/>
+      <path fill="#0b1a20" d="M778 1108h154v324H778Z"/>
+      <rect x="790" y="1120" width="130" height="300" fill="#09141a" data-el="window"/>
+      <path d="M855 1120v300M790 1220h130M790 1320h130" stroke="#0b1a20" stroke-width="8"/>
+      <path fill="#0b1a20" d="M340 396h1000v22H340ZM372 418h16v1250h-16ZM556 418h8v44h-8Z"/>
+      <path d="M388 524Q388 418 496 418" fill="none" stroke="#0b1a20" stroke-width="10"/>
+      <g class="clockhost" data-el="clock"></g>
+    </g>
+    <g data-depth=".55">
+      <g class="mist"><ellipse cx="760" cy="1530" rx="620" ry="60" fill="#5d7f79" opacity=".22"/><ellipse cx="200" cy="1500" rx="520" ry="54" fill="#d79a62" opacity=".16"/></g>
+      <g class="train" data-el="train">
+        <circle class="glow" cx="4" cy="1420" r="360" fill="url(#hl)"/>
+        <path class="beam" d="M10 1396L1500 1250V1640L10 1446Z" fill="url(#bm)"/>
+        <path fill="#0a1216" d="M24 1570V1276q0-46-46-46H-1900V1570Z"/>
+        <circle class="lampdot" cx="4" cy="1420" r="18" fill="#ffd79a"/>
+        <g class="win" fill="#ffd79a"></g>
+        <rect class="door" x="-340" y="1300" width="100" height="250" fill="#ffd79a"/>
+      </g>
+    </g>
+    <g data-depth="1">
+      <path fill="#060c10" d="M-300 1560h1700v560H-300Z"/>
+      <path fill="#5d7f79" opacity=".35" d="M-300 1560h1700v4H-300Z"/>
+      <g class="patch" fill="#ffd79a" opacity=".11"></g>
+      <g class="patch"><path class="spill" fill="#ffd79a" d="M-340 1562h100l60 220h-260Z"/></g>
+      <g fill="#081015" data-el="bench"><path d="M756 1398h228v12H756ZM756 1426h228v12H756ZM750 1462h240v13H750ZM768 1398h10v164h-10ZM962 1398h10v164h-10Z"/></g>
+    </g>
+    <g data-depth="1.7"><path fill="#04080a" d="M960 -100h90v2200h-90ZM900 280h230v30H900Z"/></g>
+  </svg>
+  <canvas class="wx dust"></canvas>
+  <div class="vig"></div>
+</div>
+<script>
+RM.scene('scene-001', (s) => {
+  const { tl, D } = s
+  const stars = s.$('.stars')
+  for (let i = 0; i < 46; i++) s.svg('circle', { cx: s.rnd(0, 1080), cy: s.rnd(40, 1050), r: s.rnd(0.8, 2.2), fill: '#c9d6cf', opacity: s.rnd(0.2, 0.7) }, stars)
+
+  const mkClock = (host, cx, cy, r) => {
+    const g = s.svg('g', {}, host)
+    s.svg('circle', { cx, cy, r: r * 3.2, fill: 'url(#cg)', class: 'cglow' }, g)
+    s.svg('circle', { cx, cy, r: r * 1.14, fill: '#081015' }, g)
+    s.svg('circle', { cx, cy, r, fill: '#ffd79a' }, g)
+    for (let i = 0; i < 12; i++) {
+      const a = i * Math.PI / 6, big = i % 3 === 0, r0 = r * (big ? 0.72 : 0.82)
+      s.svg('line', { x1: cx + Math.sin(a) * r0, y1: cy - Math.cos(a) * r0, x2: cx + Math.sin(a) * r * 0.92, y2: cy - Math.cos(a) * r * 0.92, stroke: '#081015', 'stroke-width': r * (big ? 0.075 : 0.04) }, g)
+    }
+    // Each hand carries an unseen square centred on the pivot, so it turns about the clock's centre.
+    const hand = (len, w, tail) => {
+      const h = s.svg('g', {}, g)
+      s.svg('rect', { x: cx - len, y: cy - len, width: len * 2, height: len * 2, fill: '#000', 'fill-opacity': 0 }, h)
+      s.svg('rect', { x: cx - w / 2, y: cy - len, width: w, height: len + tail, rx: w / 2, fill: '#081015' }, h)
+      return h
+    }
+    const hr = hand(r * 0.5, r * 0.1, r * 0.1), mn = hand(r * 0.78, r * 0.07, r * 0.12), sc = hand(r * 0.84, Math.max(3, r * 0.03), r * 0.2)
+    s.svg('circle', { cx, cy, r: r * 0.08, fill: '#081015' }, g)
+    return { hr, mn, sc }
+  }
+  const c = mkClock(s.$('.clockhost'), 560, 528, 66)
+  // Midnight. Only the thin hand moves, and it moves the wrong way.
+  tl.fromTo(c.sc, { rotation: 96 }, { rotation: 96 - 24 * D, duration: D, ease: 'none' }, 0)
+
+  const wins = s.$('.win'), pat = s.$('.patch')
+  ;[-200, -520, -690, -860, -1030, -1200, -1370, -1540].forEach((x) => {
+    s.svg('rect', { x, y: 1296, width: 130, height: 96, rx: 8 }, wins)
+    s.svg('path', { d: `M${x} 1562h130l-46 130h-130Z` }, pat)
+  })
+
+  // The train is already arriving. It glides, settles, and its light lies across the empty platform.
+  tl.fromTo('.train', { x: 120 }, { x: 487, duration: 3.5, ease: 'power2.out' }, 0)
+  tl.fromTo('.patch', { x: 120 }, { x: 487, duration: 3.5, ease: 'power2.out' }, 0)
+  tl.to('.train', { x: 480, duration: 0.6, ease: 'sine.inOut' }, 3.5)
+  tl.to('.patch', { x: 480, duration: 0.6, ease: 'sine.inOut' }, 3.5)
+  tl.fromTo('.mist', { x: -40 }, { x: 70, duration: D, ease: 'none' }, 0)
+
+  // Stopped: the headlight eases down, and the door begins to open on nobody.
+  tl.fromTo('.beam', { opacity: 1 }, { opacity: 0.4, duration: 1.1, ease: 'sine.inOut' }, 3.9)
+  tl.fromTo('.glow', { opacity: 1 }, { opacity: 0.6, duration: 1.1, ease: 'sine.inOut' }, 3.9)
+  tl.fromTo('.door', { scaleX: 0.08 }, { scaleX: 1, duration: 0.9, ease: 'power2.inOut' }, 4.4)
+  tl.fromTo('.spill', { opacity: 0 }, { opacity: 0.3, duration: 0.9, ease: 'sine.out' }, 4.5)
+
+  s.dust('.dust', { count: 60, color: '255,215,154', alpha: 0.5 })
+  s.camera({ zoom: 1.06 }, { at: 0, dur: D, ease: 'sine.inOut' })
+})
+</script>

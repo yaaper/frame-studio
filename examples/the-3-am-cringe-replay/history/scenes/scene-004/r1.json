@@ -1,0 +1,47 @@
+{
+  "duration": 5,
+  "elements": [
+    {
+      "id": "you",
+      "name": "You, in bed",
+      "type": "figure"
+    },
+    {
+      "id": "say",
+      "name": "What you say",
+      "type": "text"
+    },
+    {
+      "id": "brain",
+      "name": "The guard brain",
+      "type": "group"
+    },
+    {
+      "id": "alarm",
+      "name": "Alarm light",
+      "type": "shape"
+    },
+    {
+      "id": "bubble",
+      "name": "Replay bubble",
+      "type": "shape"
+    },
+    {
+      "id": "check",
+      "name": "Green check",
+      "type": "group"
+    },
+    {
+      "id": "blanket",
+      "name": "Blanket",
+      "type": "shape"
+    },
+    {
+      "id": "moon",
+      "name": "Moon",
+      "type": "group"
+    }
+  ],
+  "at": 1798009210221,
+  "note": "First drawing"
+}

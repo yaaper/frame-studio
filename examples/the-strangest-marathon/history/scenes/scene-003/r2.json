@@ -1,0 +1,37 @@
+{
+  "duration": 4.5,
+  "elements": [
+    {
+      "id": "lorz",
+      "name": "Fred Lorz",
+      "type": "figure"
+    },
+    {
+      "id": "driver",
+      "name": "The driver",
+      "type": "figure"
+    },
+    {
+      "id": "carvajal",
+      "name": "Félix Carvajal",
+      "type": "figure"
+    },
+    {
+      "id": "car",
+      "name": "Motor car",
+      "type": "group"
+    },
+    {
+      "id": "dust",
+      "name": "Dust cloud",
+      "type": "group"
+    },
+    {
+      "id": "world",
+      "name": "Country road",
+      "type": "background"
+    }
+  ],
+  "at": 1798009722609,
+  "note": "Review fixes"
+}

@@ -1,0 +1,27 @@
+{
+  "duration": 4,
+  "elements": [
+    {
+      "id": "sky",
+      "name": "Night sky",
+      "type": "background"
+    },
+    {
+      "id": "clock",
+      "name": "Platform clock",
+      "type": "group"
+    },
+    {
+      "id": "window-glow",
+      "name": "Glow from the window",
+      "type": "shape"
+    },
+    {
+      "id": "traveller",
+      "name": "The traveller, from behind",
+      "type": "group"
+    }
+  ],
+  "at": 1798004211042,
+  "note": "First drawing"
+}

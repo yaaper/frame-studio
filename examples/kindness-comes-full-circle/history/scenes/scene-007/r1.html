@@ -1,0 +1,88 @@
+<style>
+.frame{background:#f1ecdf}
+.art,.wx{position:absolute;inset:0;width:100%;height:100%}
+.line{fill:none;stroke:#1d1f1e;stroke-width:10;stroke-linecap:round;stroke-linejoin:round}
+.thin{stroke-width:6}
+.pap{fill:#f1ecdf}
+.rain{clip-path:polygon(0% 0%,100% 0%,100% 100%,70% 100%,70% 30%,22% 30%,22% 100%,0% 100%)}
+</style>
+<div class="frame" data-scene="scene-007">
+  <canvas class="wx rain"></canvas>
+  <svg class="art" viewBox="0 0 1080 1920">
+    <g class="world" data-depth="1">
+      <g class="ground" data-el="ground" data-color="stroke">
+        <path class="line" d="M-220 1502C60 1495 360 1506 620 1500S1010 1507 1300 1497"/>
+        <path class="line thin" d="M60 1560c40-6 92-4 128 2M780 1586c50-6 110-4 160 3"/>
+      </g>
+      <g class="tree" data-el="tree">
+        <path class="line" d="M52 1500C46 1380 60 1250 54 1090"/>
+        <path class="line thin" d="M55 1240q44-30 62-90"/>
+        <path class="line" d="M-70 1010C-110 930 -58 848 14 848C44 776 144 786 164 858C234 878 244 978 184 1020C154 1088 54 1100 22 1058C-18 1078 -58 1050 -70 1010Z"/>
+      </g>
+      <g class="stop" data-el="bus-stop" transform="rotate(5 920 1498)">
+        <path class="line" d="M920 1498C917 1210 924 930 921 700"/>
+        <path class="line pap" d="M858 636C856 596 888 568 924 570C962 572 988 602 986 638C984 676 954 700 920 698C884 696 860 672 858 636Z"/>
+        <path class="line thin" d="M890 616l60-2q9 2 9 13l1 24l-73 2l-2-25q0-9 5-12ZM906 654v8M944 653v8"/>
+      </g>
+      <g class="puddle">
+        <path class="line thin" d="M452 1556q80-20 170 0q-80 18-170 0Z"/>
+        <path class="line thin rip" d="M506 1556q30-8 62 0"/>
+      </g>
+      <g class="people"></g>
+    </g>
+  </svg>
+</div>
+<script>
+RM.scene('scene-007', (s) => {
+  const { tl } = s
+  const INK = '#1d1f1e', RED = '#d8432f', PAPER = '#f1ecdf'
+  const star = (cx, cy, r) => {
+    let d = ''
+    for (let i = 0; i < 10; i++) {
+      const a = -Math.PI / 2 + i * Math.PI / 5 + 0.2, rr = i % 2 ? r * 0.45 : r
+      d += (i ? 'L' : 'M') + (cx + Math.cos(a) * rr).toFixed(1) + ' ' + (cy + Math.sin(a) * rr).toFixed(1)
+    }
+    return d + 'Z'
+  }
+  const umbrella = () => {
+    const g = s.svg('g', {})
+    s.svg('path', { d: 'M0 34V-330', class: 'line' }, g)
+    s.svg('path', { d: 'M0 34q2 34 -26 30', class: 'line' }, g)
+    s.svg('path', { 'data-el': 'umbrella', d: 'M-218 -300C-206 -452 -96 -520 0 -524C96 -520 206 -452 218 -300Q182 -338 146 -300Q110 -338 73 -300Q36 -338 0 -300Q-36 -338 -73 -300Q-110 -338 -146 -300Q-182 -338 -218 -300Z', fill: RED, stroke: INK, 'stroke-width': 10, 'stroke-linejoin': 'round' }, g)
+    s.svg('path', { d: 'M0 -524C-44 -470 -72 -390 -73 -300M0 -524C44 -470 72 -390 73 -300', class: 'line thin' }, g)
+    s.svg('path', { d: star(-112, -398, 27), fill: PAPER, stroke: INK, 'stroke-width': 5, 'stroke-linejoin': 'round', 'stroke-linecap': 'round', 'stroke-dasharray': '9 6' }, g)
+    return g
+  }
+
+  // She still has her back to him, looking up at the patch.
+  const woman = s.figure('.people', 'girl-grown', { x: 392, y: 1500, facing: -1, mood: 0.3, stroke: 11,
+    pose: { head: -18, lookY: -0.8, armR: [10, 30], armL: [6, 26], legL: [0, 0], legR: [0, 0] } })
+  // He stands where she once stood, the same hat and scarf, arm up, holding it over her.
+  const man = s.figure('.people', 'stranger-old', { x: 684, y: 1500, facing: -1, mood: 0.4, stroke: 11,
+    pose: { lean: 5, head: 2, armR: [106, 30], armL: [-4, 12], legL: [0, 0], legR: [0, 0] } })
+  man.hold('R', umbrella(), { upright: true, angle: -7 })
+
+  s.rain('.rain', { count: 100, color: '29,31,30', alpha: 0.6, speed: 0.64, wind: -150, size: 1.5 })
+  tl.fromTo('.rip', { scaleX: 0.3, opacity: 1 }, { scaleX: 1.5, opacity: 0, duration: 1.4, ease: 'none', repeat: -1 }, 0)
+  s.camera({ zoom: 1.08 }, { at: 0, dur: 0.01 })
+
+  // She turns to see who.
+  woman.pose({ head: -4, lookY: -0.2 }, { at: 0.7, dur: 0.3 })
+  woman.face(1, { at: 0.85, dur: 0.6 })
+  woman.pose({ head: -3, lookY: -0.1, mood: 0.1 }, { at: 1.3, dur: 0.3 })
+  // Stillness. Only her eyes: the hat, the scarf, the umbrella, him.
+  woman.pose({ lookY: -0.6 }, { at: 1.75, dur: 0.16 })
+  woman.pose({ lookY: -1, head: -8 }, { at: 2.1, dur: 0.2 })
+  woman.pose({ lookY: -0.15, head: -3 }, { at: 2.45, dur: 0.2 })
+  // He nods, and tips it a little further over her.
+  man.pose({ head: 12 }, { at: 2.8, dur: 0.2, ease: 'power2.out' })
+  man.pose({ head: 2 }, { at: 3.04, dur: 0.3, ease: 'sine.inOut' })
+  man.pose({ armR: [114, 22], lean: 8 }, { at: 3.0, dur: 0.55, ease: 'power2.inOut' })
+  // She knows. The smile is whole; his answers it.
+  woman.pose({ mood: 0.95, head: -6 }, { at: 3.6, dur: 0.6, ease: 'sine.out' })
+  man.pose({ mood: 0.9 }, { at: 3.95, dur: 0.5 })
+  // Ease back and leave them there, the rain falling everywhere else.
+  s.camera({ zoom: 1.0 }, { at: 3.6, dur: 2.4, ease: 'sine.inOut' })
+  woman.pose({ lean: 4 }, { at: 4.9, dur: 0.7, ease: 'sine.inOut' })
+})
+</script>

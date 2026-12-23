@@ -1,0 +1,42 @@
+{
+  "duration": 3,
+  "elements": [
+    {
+      "id": "stranger",
+      "name": "The stranger",
+      "type": "figure"
+    },
+    {
+      "id": "friend",
+      "name": "The friend",
+      "type": "figure"
+    },
+    {
+      "id": "day",
+      "name": "Day label",
+      "type": "text"
+    },
+    {
+      "id": "clock",
+      "name": "Clock",
+      "type": "group"
+    },
+    {
+      "id": "wave",
+      "name": "Forgotten wave",
+      "type": "shape"
+    },
+    {
+      "id": "cup",
+      "name": "Coffee thought",
+      "type": "group"
+    },
+    {
+      "id": "question",
+      "name": "Question thought",
+      "type": "group"
+    }
+  ],
+  "at": 1798009175053,
+  "note": "First drawing"
+}

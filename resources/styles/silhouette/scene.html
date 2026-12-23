@@ -1,0 +1,61 @@
+<style>
+.frame{background:#0d1a21}
+.art,.wx{position:absolute;inset:0;width:100%;height:100%}
+.vig{position:absolute;inset:0;background:radial-gradient(120% 75% at 50% 52%,transparent 45%,rgba(3,8,11,.78) 100%)}
+.title{position:absolute;left:0;right:0;top:360px;margin:0;text-align:center;font:400 104px/1 "Reel Serif";color:#f6ead2}
+</style>
+<div class="frame" data-scene="scene-001">
+  <svg class="art" viewBox="0 0 1080 1920">
+    <defs>
+      <linearGradient id="nsky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0e2029"/><stop offset=".46" stop-color="#1f4450"/><stop offset=".68" stop-color="#5d7f79"/><stop offset=".78" stop-color="#d79a62"/></linearGradient>
+      <radialGradient id="nhead"><stop offset="0" stop-color="#fff4d8"/><stop offset=".16" stop-color="#ffd79a" stop-opacity=".85"/><stop offset="1" stop-color="#ff9d4d" stop-opacity="0"/></radialGradient>
+      <linearGradient id="nbeam" x1="1" y1="0" x2="0" y2="0"><stop offset="0" stop-color="#ffdca6" stop-opacity=".75"/><stop offset="1" stop-color="#ffb768" stop-opacity="0"/></linearGradient>
+      <radialGradient id="nlamp" cx=".5" cy="0" r="1"><stop offset="0" stop-color="#ffe3b0" stop-opacity=".62"/><stop offset="1" stop-color="#ffb768" stop-opacity="0"/></radialGradient>
+    </defs>
+    <rect width="1080" height="1920" fill="url(#nsky)" data-el="sky"/>
+    <g data-depth=".12"><path fill="#1c3a43" d="M-200 1300l120-90 90 40 150-150 130 90 110-60 160 130 140-100 170 120 130-70 200 140v300H-200Z"/></g>
+    <g data-depth=".3" fill="#122a32"><path d="M-160 1420V1210h120v-60h70v60h140v210ZM700 1420v-300h40v-90h26v90h150v-60h90v360Z"/><path d="M320 1420v-130h210v130Z"/></g>
+    <g data-depth=".55">
+      <g class="mist"><ellipse cx="300" cy="1420" rx="620" ry="70" fill="#d79a62" opacity=".28"/><ellipse cx="900" cy="1390" rx="560" ry="56" fill="#f0c08a" opacity=".22"/></g>
+      <g fill="#0f2129"><rect x="-200" y="1448" width="1500" height="14"/><path d="M-200 1476h1500v10h-1500Z"/></g>
+      <g class="train"><circle class="glow" cx="0" cy="1290" r="430" fill="url(#nhead)"/><path class="beam" d="M0 1262L-1300 1130V1560L0 1322Z" fill="url(#nbeam)"/>
+        <path fill="#0a1216" d="M-24 1470V1190q0-46 46-46h1900v326Z"/><g fill="#ffd79a"><circle cx="8" cy="1290" r="20"/><circle cx="44" cy="1204" r="10"/></g>
+        <g class="win" fill="#ffcf8f"><rect x="190" y="1200" width="130" height="96" rx="8"/><rect x="360" y="1200" width="130" height="96" rx="8"/><rect x="530" y="1200" width="130" height="96" rx="8"/><rect x="700" y="1200" width="130" height="96" rx="8"/><rect x="870" y="1200" width="130" height="96" rx="8"/><rect x="1040" y="1200" width="130" height="96" rx="8"/></g></g>
+    </g>
+    <g data-depth="1">
+      <path fill="#070d10" d="M-300 1560h1700v460H-300Z"/><path fill="#d79a62" opacity=".5" d="M-300 1560h1700v5H-300Z"/>
+      <g class="lamp"><path d="M196 760L-90 1560H482Z" fill="url(#nlamp)"/><path fill="#070d10" d="M188 760h16v800h-16ZM150 742q46-52 92 0l14 24H136Z"/><path d="M160 768h72" stroke="#fff0cf" stroke-width="10" stroke-linecap="round"/></g>
+      <g class="people"></g>
+      <path class="fx" fill="#070d10" d="M-300 1560h1700v460H-300Z"/>
+    </g>
+    <g data-depth="1.7"><path fill="#04080a" d="M930 -100h96v2200h-96ZM850 300h260v34H850Z"/></g>
+  </svg>
+  <canvas class="wx dust"></canvas>
+  <div class="vig"></div>
+  <h1 class="title" data-el="title">The last train</h1>
+</div>
+<script>
+RM.scene('scene-001', (s) => {
+  const { tl } = s
+  // The train is a light before it is a shape. Nothing else moves until the light arrives.
+  tl.fromTo('.train', { x: 1900 }, { x: 610, duration: 5.2, ease: 'power3.out' }, 0.5)
+  tl.fromTo('.beam', { opacity: 0 }, { opacity: 1, duration: 1.6, ease: 'sine.in' }, 0.5)
+  tl.fromTo('.mist', { x: -60 }, { x: 120, duration: s.D, ease: 'none' }, 0)
+
+  const man = s.figure('.people', 'traveller', { x: 452, y: 1566, pose: 'relaxed', facing: -1 })
+  const bag = s.svg('g', {})
+  s.svg('path', { d: 'M-16 0q0-18 16-18t16 18', fill: 'none', stroke: '#0b1216', 'stroke-width': 9 }, bag)
+  s.svg('rect', { x: -66, y: 2, width: 132, height: 92, rx: 9, fill: '#0b1216' }, bag)
+  man.hold('L', bag)
+  // Light first, then the head, then the body. He hears it before he turns.
+  man.pose({ head: 12 }, { at: 1.5, dur: 0.5 })
+  man.face(1, { at: 2.3, dur: 0.5 })
+  man.pose({ head: -4, lean: -3 }, { at: 2.5, dur: 0.9 })
+  man.pose({ armR: [28, 104], head: 10 }, { at: 4.4, dur: 0.8 })
+
+  s.flicker('.lamp', { at: 0.2, dur: 0.7, low: 0.35 })
+  s.dust('.dust', { count: 70, color: '255,214,160', alpha: 0.55 })
+  s.camera({ zoom: 1.14, x: 24, y: 70 }, { at: 0, dur: s.D, ease: 'sine.inOut' })
+  s.words('.title', { at: 4.1, by: 'words', from: 'blur', each: 0.22, dur: 1.1 })
+})
+</script>

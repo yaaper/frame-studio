@@ -1,0 +1,37 @@
+{
+  "duration": 4,
+  "elements": [
+    {
+      "id": "hicks",
+      "name": "Thomas Hicks",
+      "type": "figure"
+    },
+    {
+      "id": "trainer",
+      "name": "Near trainer",
+      "type": "figure"
+    },
+    {
+      "id": "trainer-2",
+      "name": "Far trainer",
+      "type": "figure"
+    },
+    {
+      "id": "lorz",
+      "name": "Fred Lorz in the stand",
+      "type": "figure"
+    },
+    {
+      "id": "ribbon",
+      "name": "Finish tape",
+      "type": "group"
+    },
+    {
+      "id": "world",
+      "name": "Finish line and stand",
+      "type": "background"
+    }
+  ],
+  "at": 1798009739614,
+  "note": "Review fixes"
+}

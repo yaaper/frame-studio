@@ -1,0 +1,94 @@
+<style>
+.art{position:absolute;width:0;height:0}
+.ink{stroke:#1a0a1c;stroke-width:9;stroke-linejoin:round;stroke-linecap:round}
+.ap{stroke:#1a0a1c;stroke-width:6}
+</style>
+<div class="frame" data-scene="scene-004">
+  <svg class="art">
+    <defs>
+      <linearGradient id="leafg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7fa85a"/><stop offset="1" stop-color="#4f7a34"/></linearGradient>
+    </defs>
+    <!-- Apple tree, ground at y 0, about 100 units to the metre. -->
+    <g data-el="tree" class="tree">
+      <path class="ink" fill="#8a5a34" d="M-40 0Q-26 -90 -34 -190L-122 -232L-110 -260L-22 -226L-4 -300H36Q22 -120 46 0Z"/>
+      <path fill="none" stroke="#1a0a1c" stroke-width="6" stroke-linecap="round" d="M-8 -60Q-2 -110 -8 -160M14 -30Q20 -70 14 -110"/>
+      <path class="ink" fill="url(#leafg)" d="M-215 -290Q-252 -380 -160 -410Q-120 -472 -20 -452Q70 -482 140 -420Q242 -400 226 -310Q250 -240 150 -235Q60 -200 -40 -236Q-150 -215 -215 -290Z"/>
+      <path class="ink" fill="url(#leafg)" d="M-192 -226Q-202 -288 -140 -288Q-84 -292 -80 -236Q-84 -190 -140 -190Q-188 -188 -192 -226Z"/>
+      <path fill="none" stroke="#3f6a2a" stroke-width="7" stroke-linecap="round" d="M-150 -350Q-120 -378 -88 -356M-10 -400Q24 -424 56 -398M90 -320Q124 -342 152 -318M-60 -290Q-34 -308 -8 -290"/>
+      <g fill="#b5543a">
+        <circle class="ap" cx="-170" cy="-316" r="16"/><circle class="ap" cx="-96" cy="-404" r="16"/>
+        <circle class="ap" cx="-30" cy="-340" r="16"/><circle class="ap" cx="52" cy="-436" r="16"/>
+        <circle class="ap" cx="108" cy="-362" r="16"/><circle class="ap" cx="176" cy="-300" r="16"/>
+        <circle class="ap" cx="60" cy="-268" r="16"/><circle class="ap" cx="-160" cy="-248" r="15"/>
+        <circle class="ap" cx="-112" cy="-214" r="15"/>
+      </g>
+    </g>
+    <!-- A branch close to the lens, hanging from the top. Bottom at y 0. -->
+    <g class="branch">
+      <path fill="none" class="ink" stroke="#8a5a34" stroke-width="16" d="M150 -210Q60 -190 -40 -120"/>
+      <path class="ink" fill="#5d8a3c" d="M-70 -150Q-120 -120 -96 -60Q-40 -70 -30 -124ZM10 -170Q-10 -110 40 -70Q84 -110 60 -168ZM90 -200Q80 -140 130 -110Q170 -150 150 -204ZM-30 -110Q-40 -50 10 -20Q44 -60 24 -112Z"/>
+      <circle class="ap" fill="#b5543a" cx="-14" cy="-6" r="20"/>
+      <circle class="ap" fill="#b5543a" cx="96" cy="-84" r="20"/>
+    </g>
+    <!-- The apple in his hand, grip at 0,0. -->
+    <g data-el="apple" class="apple">
+      <circle class="ap" fill="#b5543a" cx="0" cy="-8" r="22"/>
+      <path fill="none" stroke="#1a0a1c" stroke-width="5" stroke-linecap="round" d="M0 -30Q2 -40 8 -44"/>
+      <path class="ap" stroke-width="4" fill="#5d8a3c" d="M8 -42Q22 -54 30 -42Q18 -34 8 -42Z"/>
+    </g>
+  </svg>
+</div>
+<script>
+RM.scene('scene-004', (s) => {
+  const { tl } = s
+  const w = s.world({ time: 'golden', ground: 'grass', hills: 'soft', clouds: 3, blur: 0.4,
+    camera: { from: [-0.5, 1.6, -5.0], look: [0.5, 1.9, 2.2], fov: 44 } })
+
+  // An orchard beside the course. The road runs on behind.
+  w.patch({ kind: 'dirt', x: 0, z: 6.2, w: 44, d: 2.4 })
+  w.fence({ from: [-16, 7.8], to: [16, 7.8], color: '#b98a52' })
+  w.stand('.tree', { x: 0.9, z: 2.2, height: 4.4 })
+  w.box({ x: 0.25, z: 1.78, w: 0.62, d: 0.46, h: 0.37, color: '#b98a52', texture: 'planks' })
+  w.tree({ x: -4.5, z: 10.5, size: 4, kind: 'round', color: '#5d8a3c' })
+  w.tree({ x: 5.5, z: 11.5, size: 4.4, kind: 'round', color: '#5d8a3c' })
+  w.bush({ x: 2.3, z: 3.4, size: 0.7, color: '#5d8a3c' })
+  w.ball({ x: -0.75, z: 1.25, r: 0.07, color: '#b5543a' })
+  w.ball({ x: -0.15, z: 1.1, r: 0.07, color: '#b5543a' })
+  w.ball({ x: 1.35, z: 1.5, r: 0.07, color: '#b5543a' })
+  w.stand('.branch', { x: 0.25, y: 2.0, z: -2.6, height: 0.9, shadow: false })
+
+  // He is already up in the branches.
+  const carv = w.figure('carvajal', { x: -0.35, z: 1.6, height: 1.6, pose: 'reach', facing: 1 })
+  carv.hold('R', s.$('.apple'), { upright: true })
+  carv.pose({ armR: [165, 0], head: -16, lookY: -1, mood: 0.6 }, { at: 0, dur: 0.01 })
+  // Pull it down, bite, chew.
+  carv.pose({ armR: [172, 0], lean: -3 }, { at: 0.3, dur: 0.14 })
+  carv.pose({ armR: [100, 125], head: 0, lookY: 0, lean: 0, jaw: 0.9 }, { at: 0.46, dur: 0.24, ease: 'power3.out' })
+  carv.pose({ jaw: 0 }, { at: 0.78, dur: 0.1 })
+  carv.pose({ jaw: 0.4 }, { at: 0.94, dur: 0.1 })
+  carv.pose({ jaw: 0 }, { at: 1.08, dur: 0.1 })
+  carv.pose({ jaw: 0.4 }, { at: 1.22, dur: 0.1 })
+  carv.pose({ jaw: 0.9, head: -4 }, { at: 1.38, dur: 0.12 })
+  carv.pose({ jaw: 0 }, { at: 1.56, dur: 0.1 })
+  // His stomach has an opinion.
+  carv.pose({ armR: [20, 10], armL: [35, 95], lean: 7, head: 8, brow: 0.9, mood: -0.5 }, { at: 1.7, dur: 0.3 })
+  carv.emote('sweat', { at: 1.8, dur: 0.7 })
+  // A yawn, a look at the shade.
+  carv.pose({ jaw: 1, head: -14, brow: 0.3, lean: -4, armL: [150, 120] }, { at: 2.2, dur: 0.3 })
+  carv.pose({ jaw: 0, head: 6, lookX: 1, armL: [10, 10], mood: 0.2 }, { at: 2.6, dur: 0.18 })
+  // Down he goes, back to the trunk.
+  carv.face(-1, { at: 2.72, dur: 0.12 })
+  carv.move({ x: 0.25 }, { at: 2.72, dur: 0.26, ease: 'power2.in' })
+  carv.pose('sit', { at: 2.78, dur: 0.2, ease: 'power2.in' })
+  carv.pose('sitSlump', { at: 3.05, dur: 0.45, ease: 'power2.out' })
+  carv.pose({ head: 20, mood: 0.5, brow: 0, lookY: 1 }, { at: 3.1, dur: 0.4 })
+  carv.emote('zzz', { at: 3.3, dur: 1.7 })
+
+  // The race goes by without him.
+  const hicks = w.figure('hicks', { x: -4.0, z: 6.0, height: 1.72, pose: 'relaxed', facing: 1 })
+  hicks.walk({ to: 4.5, at: 3.1, dur: 1.9, run: true, ease: 'none' })
+
+  // One move: from the whole tree down to the sleeper.
+  w.camera({ from: [0, 0.7, -1.2], look: [0.25, 0.9, 1.6] }, { at: 0, dur: 5, ease: 'sine.inOut' })
+})
+</script>

@@ -1,0 +1,64 @@
+import assert from 'node:assert/strict'
+import { execFileSync } from 'node:child_process'
+import path from 'node:path'
+import { after, before, test } from 'node:test'
+import { styleById } from '../../src/shared/styles.ts'
+import { call, film, openFilm, plant, studio } from './helpers.ts'
+
+let s: Awaited<ReturnType<typeof studio>>
+const NEW = ['cartoon-world', 'stickman', 'pencil-sketch', 'chalkboard']
+const line = 'Sailors loved almost any cargo. But never, ever bananas.'
+before(async () => { s = await studio((h) => { for (const k of NEW) plant(h, k, [6, 3], { captions: [{ id: 'c1', text: line, sceneId: null, start: 0.5, duration: 4 }] }) }) })
+after(() => s.close())
+const at = (t: number) => film(s.page).evaluate(async (t) => { await (window as any).RM.film.ready; (window as any).RM.film.seek(t); await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))) }, t)
+const pixels = async () => { const f = path.join(s.home, 'x.png'); await s.shoot(f, '.screen'); return execFileSync('ffmpeg', ['-v', 'error', '-i', f, '-vf', 'scale=108:192:flags=area', '-frames:v', '1', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-']) }
+const gap = (a: Buffer, b: Buffer) => a.reduce((n, v, i) => n + Math.abs(v - b[i]), 0) / a.length
+const caption = () => film(s.page).evaluate(() => {
+  const p = [...document.querySelectorAll<HTMLElement>('.caption')].find((e) => getComputedStyle(e).visibility !== 'hidden' && getComputedStyle(e).display !== 'none' && Number(getComputedStyle(e).opacity) > 0)?.querySelector('p')
+  if (!p) return null
+  const r = p.getBoundingClientRect()
+  return { text: p.textContent, words: [...p.querySelectorAll('span')].map((e) => [e.textContent, getComputedStyle(e).color]), left: r.left, right: r.right, wide: innerWidth, rest: getComputedStyle(p).color }
+})
+const hex = (c: string) => `rgb(${[1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16)).join(', ')})`
+
+for (const k of NEW) test(`${styleById(k).name} opens, moves, and draws any moment the same way twice`, async () => {
+  await openFilm(s.page, k)
+  await at(3); const a = await pixels()
+  await at(0.4); const b = await pixels()
+  await at(5.2); await at(3); const again = await pixels()
+  assert.ok(gap(a, b) > 0.4, `barely moves (${gap(a, b).toFixed(2)})`)
+  assert.ok(gap(a, again) < 0.35, `differs after seeking (${gap(a, again).toFixed(2)})`)
+  const els = await film(s.page).evaluate(() => (window as any).RM.elements('scene-001').map((e: any) => e.id))
+  assert.ok(els.length >= 2, `only ${els} can be picked`)
+  assert.deepEqual(s.errors.filter((e) => !/404/.test(e)), [])
+  await s.page.getByRole('button', { name: 'Back to projects' }).click()
+})
+test('spoken captions show a few words, light the one being said, and say all of them in order', async () => {
+  await openFilm(s.page, 'cartoon-world')
+  const lit: string[] = []
+  for (let t = 0.52; t < 4.48; t += 0.06) {
+    await film(s.page).evaluate((t) => (window as any).RM.film.seek(t), t)
+    const c = (await caption())!
+    assert.ok(c.words.length <= 4 && c.left >= 0 && c.right <= c.wide, JSON.stringify(c))
+    const on = c.words.filter((w) => w[1] === hex(styleById('cartoon-world').captionAccent))
+    assert.equal(on.length, 1, `one word at ${t.toFixed(2)}: ${JSON.stringify(c)}`)
+    if (lit.at(-1) !== on[0][0]) lit.push(on[0][0]!)
+  }
+  assert.equal(lit.join(' '), line)
+  await film(s.page).evaluate(() => (window as any).RM.film.seek(5))
+  assert.equal(await caption(), null)
+  await call(s.page, 'project.op', { id: 'demo-cartoon-world', op: { type: 'caption.style', patch: { accent: '#00ff88' } } })
+  await s.page.waitForFunction(() => document.querySelector('.screen iframe[data-on]')?.getAttribute('src')?.endsWith(`v=${(window as any).live?.film}`))
+  await at(1); assert.ok((await caption())!.words.some((w) => w[1] === 'rgb(0, 255, 136)'))
+  await s.page.getByRole('button', { name: 'Back to projects' }).click()
+})
+test('picking a look told by a voice turns narration on, and never overrules the person', async () => {
+  await s.page.getByRole('button', { name: 'New film' }).click()
+  const voice = s.page.getByRole('switch', { name: /Narration/ })
+  const look = (n: string) => s.page.getByRole('radio', { name: n, exact: true }).click({ force: true })
+  const on = () => voice.isChecked()
+  await look('Ink line'); assert.equal(await on(), false)
+  await look('Stickman'); assert.equal(await on(), true)
+  await voice.click({ force: true }); assert.equal(await on(), false)
+  await look('Cartoon world'); assert.equal(await on(), false)
+})

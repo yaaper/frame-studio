@@ -1,0 +1,47 @@
+{
+  "duration": 3.5,
+  "elements": [
+    {
+      "id": "you",
+      "name": "You, in bed",
+      "type": "figure"
+    },
+    {
+      "id": "you-small",
+      "name": "You in the memory",
+      "type": "figure"
+    },
+    {
+      "id": "stranger",
+      "name": "The stranger",
+      "type": "figure"
+    },
+    {
+      "id": "friend",
+      "name": "Who the wave was for",
+      "type": "figure"
+    },
+    {
+      "id": "bubble",
+      "name": "Replay bubble",
+      "type": "shape"
+    },
+    {
+      "id": "blanket",
+      "name": "Blanket",
+      "type": "shape"
+    },
+    {
+      "id": "moon",
+      "name": "Moon",
+      "type": "group"
+    },
+    {
+      "id": "time",
+      "name": "Time label",
+      "type": "text"
+    }
+  ],
+  "at": 1798009246647,
+  "note": "Review fixes"
+}

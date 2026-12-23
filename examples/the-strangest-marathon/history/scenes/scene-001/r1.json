@@ -1,0 +1,42 @@
+{
+  "duration": 4,
+  "elements": [
+    {
+      "id": "hicks",
+      "name": "Thomas Hicks",
+      "type": "figure"
+    },
+    {
+      "id": "lorz",
+      "name": "Fred Lorz",
+      "type": "figure"
+    },
+    {
+      "id": "carvajal",
+      "name": "Félix Carvajal",
+      "type": "figure"
+    },
+    {
+      "id": "trainer",
+      "name": "The starter",
+      "type": "figure"
+    },
+    {
+      "id": "dust",
+      "name": "Dust cloud",
+      "type": "group"
+    },
+    {
+      "id": "stamp",
+      "name": "Place and year",
+      "type": "text"
+    },
+    {
+      "id": "world",
+      "name": "The start line",
+      "type": "background"
+    }
+  ],
+  "at": 1798009461035,
+  "note": "First drawing"
+}

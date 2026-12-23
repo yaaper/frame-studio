@@ -1,0 +1,53 @@
+<style>
+.frame{background:#141311;color:#ece7db;font-family:"Reel Wide"}
+.shot{position:absolute;inset:0}
+.dial{position:absolute;left:0;top:0;width:100%;height:100%}
+.w{position:absolute;margin:0;font-weight:900;line-height:.8;letter-spacing:-.035em;white-space:nowrap;text-transform:uppercase}
+.stop{left:68px;top:828px}
+</style>
+<div class="frame" data-scene="scene-006">
+  <div class="shot">
+    <svg class="dial" viewBox="0 0 1080 1920">
+      <g class="ticks" stroke="#ece7db" stroke-width="16"></g>
+      <path class="hand" d="M540 560V258" stroke="#ece7db" stroke-width="30"/>
+      <circle cx="540" cy="560" r="34" fill="#ece7db"/>
+    </svg>
+    <h1 class="w stop" data-el="stop">Stop</h1>
+  </div>
+</div>
+<script>
+RM.scene('scene-006', (s) => {
+  const { tl, $ } = s
+  const beat = 60 / 112
+  const C = '540 560'
+
+  // A bare dial: twelve marks, one hand.
+  const ticks = $('.ticks')
+  for (let i = 0; i < 12; i++) {
+    const a = (i / 12) * Math.PI * 2, r1 = i % 3 ? 322 : 296
+    s.svg('path', { d: `M${540 + Math.sin(a) * r1} ${560 - Math.cos(a) * r1}L${540 + Math.sin(a) * 362} ${560 - Math.cos(a) * 362}` }, ticks)
+  }
+  s.fit('.stop', 944)
+
+  // The hand is already going: one mark every half beat, two o'clock to five.
+  tl.set('.hand', { rotation: 60, origin: C }, 0)
+  ;[90, 120, 150].forEach((deg, i) => {
+    tl.to('.hand', { rotation: deg, origin: C, duration: 0.07, ease: 'power3.out' }, beat * 0.5 * (i + 1))
+  })
+
+  // Beat 2: STOP comes up hard under the hand and takes the next mark away from it.
+  tl.set('.stop', { y: 1300 }, 0)
+  tl.fromTo('.stop', { y: 1300 }, { y: -18, duration: 0.16, ease: 'power3.in' }, beat * 2 - 0.16)
+  tl.to('.stop', { y: 0, duration: 0.35, ease: 'elastic.out(1,0.5)' }, beat * 2)
+  tl.fromTo('.dial', { y: 0 }, { y: -16, duration: 0.05, yoyo: true, repeat: 1, ease: 'power2.out' }, beat * 2)
+  tl.to('.hand', { rotation: 141, origin: C, duration: 0.05, ease: 'power2.out' }, beat * 2)
+  tl.to('.hand', { rotation: 150, origin: C, duration: 0.22, ease: 'back.out(2)' }, beat * 2 + 0.05)
+
+  // Last third: the hand tries for the next mark, twice, and cannot. Then nothing moves.
+  tl.to('.hand', { rotation: 157, origin: C, duration: 0.07, ease: 'power2.out' }, beat * 2.5)
+  tl.to('.hand', { rotation: 150, origin: C, duration: 0.2, ease: 'back.out(3)' }, beat * 2.5 + 0.07)
+  tl.fromTo('.stop', { scaleY: 1, transformOrigin: '50% 100%' }, { scaleY: 0.985, duration: 0.05, yoyo: true, repeat: 1, ease: 'power2.out', transformOrigin: '50% 100%' }, beat * 2.5 + 0.05)
+  tl.to('.hand', { rotation: 153, origin: C, duration: 0.06, ease: 'power2.out' }, beat * 3.2)
+  tl.to('.hand', { rotation: 150, origin: C, duration: 0.16, ease: 'power2.out' }, beat * 3.2 + 0.06)
+})
+</script>

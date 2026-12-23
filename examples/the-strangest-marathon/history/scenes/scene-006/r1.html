@@ -1,0 +1,87 @@
+<style>
+.art{position:absolute;width:0;height:0}
+.ink{stroke:#1a0a1c;stroke-width:7;stroke-linejoin:round;stroke-linecap:round}
+</style>
+<div class="frame" data-scene="scene-006">
+  <svg class="art">
+    <!-- The broken tape fluttering away, anchored at 0,0. -->
+    <g data-el="ribbon" class="ribbon"><g class="rb">
+      <path class="ink" fill="#f6ead0" d="M-150 -10Q-100 -40 -50 -12Q0 16 50 -12Q100 -40 150 -10L150 12Q100 -18 50 10Q0 38 -50 10Q-100 -18 -150 12Z"/>
+    </g></g>
+  </svg>
+</div>
+<script>
+RM.scene('scene-006', (s) => {
+  const { tl } = s
+  const w = s.world({ time: 'sunset', ground: 'dirt', hills: 'soft', clouds: 3, blur: 0.35,
+    camera: { from: [4.2, 3.0, -4.4], look: [0.6, 1.1, 0.7], fov: 44 } })
+
+  // The finish: two posts and a tape across the track, a small stand behind.
+  w.box({ x: 1.0, z: -0.3, w: 0.14, d: 0.14, h: 1.25, color: '#8a5a34' })
+  w.box({ x: 1.0, z: 1.9, w: 0.14, d: 0.14, h: 1.25, color: '#8a5a34' })
+  const tape = w.box({ x: 1.0, y: 1.0, z: 0.8, w: 0.05, d: 2.2, h: 0.09, color: '#f6ead0' })
+  w.box({ x: -1.2, z: 5.6, w: 4.6, d: 0.7, h: 0.5, color: '#b98a52', texture: 'planks' })
+  w.box({ x: -1.2, z: 6.3, w: 4.6, d: 0.7, h: 1.0, color: '#a87a44', texture: 'planks' })
+  w.box({ x: -3.5, z: 7.0, w: 0.16, d: 0.16, h: 3.5, color: '#8a5a34' })
+  w.box({ x: 1.1, z: 7.0, w: 0.16, d: 0.16, h: 3.5, color: '#8a5a34' })
+  w.box({ x: -1.2, y: 2.6, z: 6.95, w: 4.6, d: 0.08, h: 0.74, color: '#f6ead0',
+    marks: [{ on: 'front', x: 0, y: 0.13, w: 3.4, h: 0.48, color: '#b5543a', text: 'FINISH' }] })
+  w.flag({ x: -4.4, z: 7.4, h: 4.4, color: '#b5543a' })
+  w.flag({ x: 2.0, z: 7.4, h: 4.4, color: '#b5543a' })
+  w.box({ x: 2.8, z: -1.7, w: 0.16, d: 0.16, h: 1.3, color: '#8a5a34' })
+  w.tree({ x: 5.5, z: 11, size: 4.5, kind: 'round', color: '#5d8a3c' })
+
+  // The crowd. Lorz is somehow already here.
+  const fanA = w.figure('driver', { x: -2.6, y: 0.5, z: 5.6, height: 1.72, pose: 'stand', facing: 1 })
+  const fanB = w.figure('lorz', { x: -1.5, y: 1.0, z: 6.3, height: 1.72, pose: 'hips', facing: 1 })
+  const fanC = w.figure('driver', { name: 'driver-2', x: -0.2, y: 0.5, z: 5.6, height: 1.72, pose: 'think', facing: 1 })
+  const fanD = w.figure('carvajal', { x: 0.6, y: 1.0, z: 6.3, height: 1.56, pose: 'stand', facing: 1 })
+
+  // Hicks hangs between his trainers, legs still going in the air.
+  const hicks = w.figure('hicks', { x: -0.4, y: 0.16, z: 0.7, height: 1.72, pose: 'slump', facing: 1 })
+  const near = w.figure('trainer', { x: -0.75, z: 0.25, height: 1.72, pose: 'relaxed', facing: 1 })
+  const far = w.figure('trainer', { name: 'trainer-2', x: -0.05, z: 1.15, height: 1.72, pose: 'relaxed', facing: 1 })
+  hicks.pose({ armR: [112, 16], armL: [112, 16], head: 22, brow: 0.8, mood: -0.6, lean: 6 }, { at: 0, dur: 0.01 })
+  near.pose({ brow: 0.5 }, { at: 0, dur: 0.01 })
+  for (let i = 0; i < 8; i++) {
+    const a = i % 2 === 0
+    hicks.pose({ legR: a ? [42, 18] : [-28, 18], legL: a ? [-28, 18] : [42, 18] }, { at: 0.02 + i * 0.16, dur: 0.15, ease: 'sine.inOut' })
+  }
+  hicks.move({ x: 1.7 }, { at: 0, dur: 1.5, ease: 'power1.out' })
+  near.walk({ to: 1.35, at: 0, dur: 1.5, ease: 'power1.out' })
+  far.walk({ to: 2.05, at: 0, dur: 1.5, ease: 'power1.out' })
+
+  // Through the tape.
+  tl.to(tape, { h: 0.001, y: 1.04, duration: 0.06, ease: 'none' }, 0.63)
+  const rib = w.stand('.ribbon', { x: 1.1, y: 1.0, z: 0.8, height: 0.3, shadow: false })
+  tl.fromTo('.rb', { opacity: 0, rotation: 0 }, { opacity: 1, rotation: 14, duration: 0.08, ease: 'none', origin: '0 0' }, 0.63)
+  tl.to(rib.pos, { x: 3.1, y: 0.06, z: 0.2, duration: 1.3, ease: 'power2.out' }, 0.66)
+  tl.to('.rb', { rotation: -24, duration: 1.3, ease: 'sine.inOut', origin: '0 0' }, 0.7)
+
+  // His feet finally meet the ground.
+  hicks.move({ y: 0 }, { at: 1.2, dur: 0.12, ease: 'power2.in' })
+  hicks.pose({ legR: [0, 0], legL: [0, 0], lean: 10, head: 28 }, { at: 1.3, dur: 0.14 })
+  w.camera({ shake: 5 }, { at: 1.3, dur: 0.08 })
+  w.camera({ shake: 0 }, { at: 1.4, dur: 0.2 })
+
+  // They lift his arm for him. The head follows a moment later.
+  near.pose({ armR: [150, 12], mood: 0.8, brow: 0 }, { at: 1.8, dur: 0.3, ease: 'back.out(1.6)' })
+  far.pose({ armR: [70, 20], mood: 0.8 }, { at: 1.85, dur: 0.3 })
+  hicks.pose({ armR: [172, 0], armL: [18, 10], lean: 2 }, { at: 1.82, dur: 0.3, ease: 'back.out(1.6)' })
+  hicks.pose({ head: -6, brow: 0.2, mood: 0.6, jaw: 0.3 }, { at: 2.35, dur: 0.4, ease: 'power2.out' })
+  hicks.emote('spark', { at: 2.6, dur: 1.2 })
+
+  // The stand erupts. Lorz does not.
+  fanA.pose('cheer', { at: 2.55, dur: 0.2, ease: 'back.out(1.6)' })
+  fanA.hop({ at: 2.6, h: 0.18, dur: 0.3, times: 3 })
+  fanC.pose('cheer', { at: 2.7, dur: 0.2, ease: 'back.out(1.6)' })
+  fanC.hop({ at: 2.78, h: 0.14, dur: 0.3, times: 3 })
+  fanD.pose('wave', { at: 2.85, dur: 0.25, ease: 'back.out(1.6)' })
+  fanD.hop({ at: 2.95, h: 0.14, dur: 0.3, times: 2 })
+  fanB.pose({ brow: -0.6, mood: -0.5, lookX: 1 }, { at: 2.6, dur: 0.3 })
+  far.pose('cheer', { at: 3.0, dur: 0.25, ease: 'back.out(1.6)' })
+
+  // One move: down from above the line to the three of them.
+  w.camera({ from: [3.9, 1.9, -2.9], look: [1.6, 1.25, 0.7] }, { at: 0, dur: 4, ease: 'sine.inOut' })
+})
+</script>

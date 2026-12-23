@@ -1,0 +1,17 @@
+{
+  "duration": 4.3,
+  "elements": [
+    {
+      "id": "question",
+      "name": "Quiet question",
+      "type": "text"
+    },
+    {
+      "id": "answer",
+      "name": "Quiet answer",
+      "type": "text"
+    }
+  ],
+  "at": 1798003936653,
+  "note": "First drawing"
+}

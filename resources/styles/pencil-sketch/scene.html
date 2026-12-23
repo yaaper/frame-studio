@@ -1,0 +1,68 @@
+<style>
+.art{position:absolute;inset:0;width:100%;height:100%}
+.title{position:absolute;left:96px;top:250px;margin:0;font:700 92px/1 "Reel Hand";white-space:nowrap;color:#37332f}
+</style>
+<div class="frame" data-scene="scene-001">
+  <svg class="art" viewBox="0 0 1080 1920">
+    <!-- Plain shapes. The pencil redraws them: fill "paper" hides what is behind, data-hatch shades. -->
+    <g data-depth=".25" class="far" opacity=".55">
+      <path fill="none" stroke-width="3.4" d="M-200 1010C-60 930 60 960 180 900C330 830 440 930 600 890C760 850 880 930 1300 860"/>
+      <path fill="none" stroke-width="3" d="M640 884V824M660 880V806M686 878V836M712 880V796M738 884V830"/>
+    </g>
+    <g data-depth=".7">
+      <g class="tree">
+        <path fill="paper" stroke-width="6" data-hatch="82 12" d="M800 1290C820 1120 806 960 846 800L900 806C892 960 916 1120 960 1290Z"/>
+        <path fill="none" stroke-width="5" d="M850 830C800 740 740 700 660 690M880 820C900 720 960 660 1040 640M868 810C860 700 850 640 820 560"/>
+        <path fill="none" stroke-width="3.6" d="M664 690C640 800 650 900 640 1010M700 694C690 820 700 900 690 1000M742 712C736 820 744 900 738 980M790 640C776 760 784 820 780 900M824 566C800 640 790 700 770 760M900 700C930 800 920 900 934 1000M960 668C990 780 984 900 996 1030M1030 644C1050 760 1046 880 1060 1000M850 600C880 700 880 740 890 800"/>
+      </g>
+    </g>
+    <g data-depth="1">
+      <g class="bank">
+        <path fill="paper" stroke-width="5" d="M-220 1330C-40 1290 120 1300 300 1306C430 1310 520 1330 600 1352C560 1400 420 1420 300 1440C120 1466 -60 1470 -220 1480Z" data-hatch="8 24"/>
+        <path fill="none" stroke-width="4" d="M96 1300C90 1260 80 1236 60 1212M104 1300C106 1250 112 1230 128 1200M116 1302C126 1270 140 1256 160 1246"/>
+      </g>
+      <g class="water"><path fill="none" stroke-width="3.2" d="M640 1420H880M560 1486H760M860 1500H1100M420 1560H640M720 1590H1000M240 1640H460M560 1680H820"/></g>
+      <g class="people"></g>
+      <g class="rings" fill="none"><path stroke-width="3.6" d="M610 1448C610 1428 830 1428 830 1448C830 1470 610 1470 610 1448Z"/><path stroke-width="3" d="M560 1450C560 1412 880 1412 880 1450C880 1492 560 1492 560 1450Z"/></g>
+      <g class="boat"><g data-el="boat">
+        <path fill="paper" stroke-width="6" d="M-86 -34L-58 10H58L86 -34L0 -26Z" data-hatch="20 13" data-hatch-color="#c8402f"/>
+        <path fill="paper" stroke-width="6" d="M-40 -30L0 -104L40 -30L0 -26Z"/>
+        <path fill="none" stroke-width="4" d="M0 -104V-26"/>
+      </g></g>
+    </g>
+  </svg>
+  <h1 class="title" data-el="title">She kept the boat.</h1>
+</div>
+<script>
+RM.scene('scene-001', (s) => {
+  const { tl } = s
+  // Twelve drawings a second, on paper with a tooth.
+  s.sheet('paper').step(12)
+  s.sketch('.far', { tool: 'pencil' })
+  s.sketch('.bank', { tool: 'pencil' })
+  s.sketch('.water', { tool: 'pencil', width: 3.2, opacity: 0.5 })
+  s.sketch('.boat', { tool: 'pencil' })
+  s.sketch('.rings', { tool: 'pencil', at: 3.3, dur: 0.9, each: 0.4, opacity: 0.6 })
+  // The willow is still being drawn when the scene opens.
+  s.sketch('.tree', { tool: 'pencil', at: -0.5, dur: 1.5, each: 0.32, tip: true })
+
+  const old = s.figure('.people', 'grandad', { x: 196, y: 1360, pose: 'relaxed' })
+  const kid = s.figure('.people', 'child', { x: 452, y: 1386, pose: 'offer' })
+  old.pose({ head: 14, mood: 0.5, armR: [26, 30] }, { at: 0, dur: 0.01 })
+
+  // The boat goes from her hands to the water, and the water takes it.
+  tl.fromTo('.boat', { x: 566, y: 1236, rotation: -6 }, { x: 566, y: 1230, duration: 0.8, ease: 'sine.inOut' }, 0)
+  kid.pose({ head: 6, mood: 0.6 }, { at: 0, dur: 0.01 })
+  kid.pose('crouch', { at: 1.5, dur: 0.8 })
+  kid.pose({ armR: [58, 8], armL: [50, 14], head: 4, mood: 0.7 }, { at: 1.6, dur: 0.8 })
+  tl.to('.boat', { x: 646, y: 1444, rotation: 2, duration: 1.1, ease: 'power2.inOut' }, 1.7)
+  tl.to('.boat', { x: 742, duration: 3.6, ease: 'sine.out' }, 2.9)
+  tl.to('.boat', { rotation: -4, duration: 0.8, ease: 'sine.inOut', repeat: 3, yoyo: true }, 2.9)
+  tl.fromTo('.rings', { x: 0 }, { x: 40, duration: 3, ease: 'sine.out' }, 3.3)
+  kid.pose({ lean: -4, head: -6, armR: [142, 6], armL: [-12, 14], legL: [-6, 2], legR: [6, 2], mood: 1 }, { at: 3.7, dur: 0.6 })
+  old.pose({ armR: [44, 14], lean: 8, head: 6, mood: 0.8 }, { at: 4.3, dur: 0.8 })
+
+  s.camera({ zoom: 1.2, x: -30, y: 190 }, { at: 0.2, dur: 6, ease: 'sine.inOut' })
+  s.words('.title', { at: 4.4, by: 'words', from: 'pop', each: 0.16 })
+})
+</script>

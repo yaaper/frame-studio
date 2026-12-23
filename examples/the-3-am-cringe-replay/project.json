@@ -1,0 +1,527 @@
+{
+  "schema": 1,
+  "id": "the-3-am-cringe-replay",
+  "name": "The 3 AM Cringe Replay",
+  "brief": {
+    "story": "Why do you replay embarrassing moments at night? Your brain thinks it is protecting you. Everyone else forgot within a day. End on one trick that stops the replay.",
+    "title": "",
+    "message": "",
+    "seconds": 15,
+    "style": "stickman",
+    "format": null,
+    "aspect": "9:16",
+    "narration": true,
+    "captions": "auto",
+    "language": "English",
+    "music": "auto",
+    "sfx": true,
+    "pacing": "balanced",
+    "colors": ""
+  },
+  "direction": {
+    "title": "The 3 AM Cringe Replay",
+    "logline": "A stick person lies awake while their overprotective brain loops one awkward wave, learns nobody else remembers it, and shuts the replay off with two words said out loud.",
+    "format": "15 second vertical explainer, 1080x1920 ",
+    "tone": "Wry, warm and quick. We laugh with the person in bed, not at them. The brain is a well-meaning, overzealous security guard, never a villain.",
+    "palette": {
+      "ground": "#ffffff",
+      "ink": "#141414",
+      "alarm": "#ff4a3d",
+      "night": "#2f6fe0",
+      "calm": "#2fae62"
+    },
+    "environment": "Plain white page, no room, no floor line beyond the bed. The bed is a simple marker drawing with a night-blue blanket, the only furniture in the film. The brain is a large marker doodle wearing a small guard cap with a round alarm light on top: the light is the film's red, and red belongs only to the replay (the alarm light, the outline of the replay bubble, the waving hand inside it). Night blue marks the night (blanket, moon, the 3:00 label underline). Green appears once, on the final check mark. Everything sits between 9% and 69% of the frame height, 7% in from the sides, with one large quiet white area in every shot. Lettering is Reel Text 800, black, 90 to 170 px, one to three words, used as labels only.",
+    "motion": "Straight cuts. Poses snap in 0.12 to 0.25 s and hold. Props pop in with back.out(2) in 0.2 s, something new lands about every second. Faces do the acting: wide eyes, worried brow, open jaw, sweat. One sudden push-in in the whole film (scene 2, on the guard brain). The last shot settles and holds still for its final 1.8 seconds. No slow floating, no shading, no gradients.",
+    "sound": "Narration leads, so music sits low at 0.15: 'on-the-clock', a stepping bass that keeps the explainer brisk and light. Effects are sparse and each has a visible cause: a clock tick and tock at 3 AM, a thud when the brain slams down its DANGER sign, pops when thought bubbles appear and empty, a lamp-switch click when the alarm light goes off.",
+    "cast": {
+      "you": {
+        "build": "adult",
+        "height": 640,
+        "look": "stick",
+        "color": "#141414",
+        "skin": "#ffffff",
+        "hair": "tuft",
+        "hairColor": "#141414",
+        "outfit": "none",
+        "stroke": 15
+      },
+      "stranger": {
+        "build": "adult",
+        "height": 480,
+        "look": "stick",
+        "color": "#141414",
+        "skin": "#ffffff",
+        "hair": "none",
+        "hat": "cap",
+        "hatColor": "#141414",
+        "outfit": "none",
+        "stroke": 15
+      },
+      "friend": {
+        "build": "adult",
+        "height": 450,
+        "look": "stick",
+        "color": "#141414",
+        "skin": "#ffffff",
+        "hair": "bun",
+        "hairColor": "#141414",
+        "outfit": "shirt",
+        "shirt": "#2f6fe0",
+        "extras": [
+          "glasses"
+        ],
+        "stroke": 15
+      }
+    }
+  },
+  "width": 1080,
+  "height": 1920,
+  "fps": 30,
+  "scenes": [
+    {
+      "id": "scene-001",
+      "name": "Awake at three",
+      "description": "A stick person sits bolt upright in bed, eyes wide, under a huge red-outlined thought bubble. Inside it, a tiny version of them waves happily at a stranger who was waving at somebody else, over and over.",
+      "purpose": "Opens inside the problem: the replay is already running, and it is bigger than the person having it.",
+      "camera": "Still. Medium-wide: bed at the bottom of the safe area, bubble towering above.",
+      "duration": 3.5,
+      "authored": 3.5,
+      "fit": "stretch",
+      "transition": {
+        "type": "cut",
+        "duration": 0.4
+      },
+      "state": "ready",
+      "problems": [],
+      "rev": 2,
+      "elements": [
+        {
+          "id": "you",
+          "name": "You, in bed",
+          "type": "figure"
+        },
+        {
+          "id": "you-small",
+          "name": "You in the memory",
+          "type": "figure"
+        },
+        {
+          "id": "stranger",
+          "name": "The stranger",
+          "type": "figure"
+        },
+        {
+          "id": "friend",
+          "name": "Who the wave was for",
+          "type": "figure"
+        },
+        {
+          "id": "bubble",
+          "name": "Replay bubble",
+          "type": "shape"
+        },
+        {
+          "id": "blanket",
+          "name": "Blanket",
+          "type": "shape"
+        },
+        {
+          "id": "moon",
+          "name": "Moon",
+          "type": "group"
+        },
+        {
+          "id": "time",
+          "name": "Time label",
+          "type": "text"
+        }
+      ],
+      "overrides": {}
+    },
+    {
+      "id": "scene-002",
+      "name": "The guard brain",
+      "description": "A huge brain in a tiny security cap, red alarm light flashing on top, stands in front of the small stick person with its arms spread like a bodyguard and slams down a sign that says DANGER.",
+      "purpose": "The why: the brain treats one awkward moment as a threat and thinks it is doing its job.",
+      "camera": "Medium on the brain, then one sudden push-in at 1.6 (0.15 s, zoom 1.3) toward the brain's face and alarm light.",
+      "duration": 3.5,
+      "authored": 3.5,
+      "fit": "stretch",
+      "transition": {
+        "type": "cut",
+        "duration": 0.4
+      },
+      "state": "ready",
+      "problems": [],
+      "rev": 3,
+      "elements": [
+        {
+          "id": "you",
+          "name": "You, peeking out",
+          "type": "figure"
+        },
+        {
+          "id": "brain",
+          "name": "The guard brain",
+          "type": "group"
+        },
+        {
+          "id": "alarm",
+          "name": "Alarm light",
+          "type": "shape"
+        },
+        {
+          "id": "board",
+          "name": "Sign border",
+          "type": "shape"
+        },
+        {
+          "id": "word",
+          "name": "Sign word",
+          "type": "text"
+        }
+      ],
+      "overrides": {}
+    },
+    {
+      "id": "scene-003",
+      "name": "They already forgot",
+      "description": "The stranger in the cap and a friend with a blue shirt stand side by side in daylight. The red wave sits in their thought bubbles for a blink, then pops and is replaced by a coffee cup and a question mark.",
+      "purpose": "The turn: the comparison that deflates the alarm. Their heads are empty of it while yours is full.",
+      "camera": "Still. Two-shot at chest-to-head scale so the bubbles are the largest things in frame.",
+      "duration": 3,
+      "authored": 3,
+      "fit": "stretch",
+      "transition": {
+        "type": "cut",
+        "duration": 0.4
+      },
+      "state": "ready",
+      "problems": [],
+      "rev": 1,
+      "elements": [
+        {
+          "id": "stranger",
+          "name": "The stranger",
+          "type": "figure"
+        },
+        {
+          "id": "friend",
+          "name": "The friend",
+          "type": "figure"
+        },
+        {
+          "id": "day",
+          "name": "Day label",
+          "type": "text"
+        },
+        {
+          "id": "clock",
+          "name": "Clock",
+          "type": "group"
+        },
+        {
+          "id": "wave",
+          "name": "Forgotten wave",
+          "type": "shape"
+        },
+        {
+          "id": "cup",
+          "name": "Coffee thought",
+          "type": "group"
+        },
+        {
+          "id": "question",
+          "name": "Question thought",
+          "type": "group"
+        }
+      ],
+      "overrides": {}
+    },
+    {
+      "id": "scene-004",
+      "name": "Noted, thanks",
+      "description": "Back in bed, the stick person points up at the guard brain and says 'NOTED, THANKS.' The alarm light clicks off, the red replay bubble shrinks to nothing, a green check lands, and the person drops onto the pillow asleep.",
+      "purpose": "The trick and the result: saying it out loud closes the case. Red is gone, green arrives once, and the film holds on sleep.",
+      "camera": "Still. Same framing as scene one but closer on the bed, so the emptied space above reads as relief.",
+      "duration": 5,
+      "authored": 5,
+      "fit": "stretch",
+      "transition": {
+        "type": "cut",
+        "duration": 0.4
+      },
+      "state": "ready",
+      "problems": [],
+      "rev": 2,
+      "elements": [
+        {
+          "id": "you",
+          "name": "You, in bed",
+          "type": "figure"
+        },
+        {
+          "id": "say",
+          "name": "What you say",
+          "type": "text"
+        },
+        {
+          "id": "brain",
+          "name": "The guard brain",
+          "type": "group"
+        },
+        {
+          "id": "alarm",
+          "name": "Alarm light",
+          "type": "shape"
+        },
+        {
+          "id": "bubble",
+          "name": "Replay bubble",
+          "type": "shape"
+        },
+        {
+          "id": "check",
+          "name": "Green check",
+          "type": "group"
+        },
+        {
+          "id": "blanket",
+          "name": "Blanket",
+          "type": "shape"
+        },
+        {
+          "id": "moon",
+          "name": "Moon",
+          "type": "group"
+        }
+      ],
+      "overrides": {}
+    }
+  ],
+  "audio": [
+    {
+      "id": "sb-4e04376c",
+      "sceneId": null,
+      "start": 0,
+      "offset": 0,
+      "duration": 15,
+      "volume": 0.15,
+      "fadeIn": 0,
+      "fadeOut": 2,
+      "muted": false,
+      "kind": "music",
+      "name": "On the clock",
+      "file": "audio/library/on-the-clock.mp3",
+      "source": 66.29
+    },
+    {
+      "id": "sb-ee73553e",
+      "sceneId": "scene-001",
+      "start": 0.3,
+      "offset": 0,
+      "duration": 0.12,
+      "volume": 0.5,
+      "fadeIn": 0,
+      "fadeOut": 0,
+      "muted": false,
+      "kind": "sfx",
+      "name": "Clock tick",
+      "file": "audio/library/tick.mp3",
+      "source": 0.12
+    },
+    {
+      "id": "sb-0cdcac0d",
+      "sceneId": "scene-001",
+      "start": 1,
+      "offset": 0,
+      "duration": 0.14,
+      "volume": 0.5,
+      "fadeIn": 0,
+      "fadeOut": 0,
+      "muted": false,
+      "kind": "sfx",
+      "name": "Clock tock",
+      "file": "audio/library/tock.mp3",
+      "source": 0.14
+    },
+    {
+      "id": "sb-4cdbcfd0",
+      "sceneId": "scene-001",
+      "start": 2,
+      "offset": 0,
+      "duration": 0.14,
+      "volume": 0.45,
+      "fadeIn": 0,
+      "fadeOut": 0,
+      "muted": false,
+      "kind": "sfx",
+      "name": "Pop",
+      "file": "audio/library/pop.mp3",
+      "source": 0.14
+    },
+    {
+      "id": "sb-9357b636",
+      "sceneId": "scene-002",
+      "start": 0.55,
+      "offset": 0,
+      "duration": 0.6,
+      "volume": 0.6,
+      "fadeIn": 0,
+      "fadeOut": 0,
+      "muted": false,
+      "kind": "sfx",
+      "name": "Thud",
+      "file": "audio/library/thud.mp3",
+      "source": 0.6
+    },
+    {
+      "id": "sb-86c7c508",
+      "sceneId": "scene-003",
+      "start": 1,
+      "offset": 0,
+      "duration": 0.14,
+      "volume": 0.55,
+      "fadeIn": 0,
+      "fadeOut": 0,
+      "muted": false,
+      "kind": "sfx",
+      "name": "Pop",
+      "file": "audio/library/pop.mp3",
+      "source": 0.14
+    },
+    {
+      "id": "sb-338618b3",
+      "sceneId": "scene-003",
+      "start": 1.4,
+      "offset": 0,
+      "duration": 0.14,
+      "volume": 0.5,
+      "fadeIn": 0,
+      "fadeOut": 0,
+      "muted": false,
+      "kind": "sfx",
+      "name": "Pop",
+      "file": "audio/library/pop.mp3",
+      "source": 0.14
+    },
+    {
+      "id": "sb-90d9df20",
+      "sceneId": "scene-004",
+      "start": 1.7,
+      "offset": 0,
+      "duration": 0.2,
+      "volume": 0.6,
+      "fadeIn": 0,
+      "fadeOut": 0,
+      "muted": false,
+      "kind": "sfx",
+      "name": "Lamp switch",
+      "file": "audio/library/lamp.mp3",
+      "source": 0.2
+    },
+    {
+      "id": "sb-4f70c7d6",
+      "sceneId": "scene-004",
+      "start": 2.6,
+      "offset": 0,
+      "duration": 0.14,
+      "volume": 0.5,
+      "fadeIn": 0,
+      "fadeOut": 0,
+      "muted": false,
+      "kind": "sfx",
+      "name": "Pop",
+      "file": "audio/library/pop.mp3",
+      "source": 0.14
+    }
+  ],
+  "captions": [
+    {
+      "id": "vo-35d41d58",
+      "text": "It's 3 AM.",
+      "sceneId": "scene-001",
+      "start": 0.15,
+      "duration": 0.8461538461538461
+    },
+    {
+      "id": "vo-e25f7da9",
+      "text": "Your brain replays that wave.",
+      "sceneId": "scene-001",
+      "start": 0.9961538461538462,
+      "duration": 2.4538461538461536
+    },
+    {
+      "id": "vo-b5669920",
+      "text": "It thinks it's protecting you from next time.",
+      "sceneId": "scene-002",
+      "start": 0.15,
+      "duration": 3.3
+    },
+    {
+      "id": "vo-17988fac",
+      "text": "But everyone else forgot within a day.",
+      "sceneId": "scene-003",
+      "start": 0.15,
+      "duration": 2.8
+    },
+    {
+      "id": "vo-e916f089",
+      "text": "The trick: tell your brain out loud,",
+      "sceneId": "scene-004",
+      "start": 0.15,
+      "duration": 2.4685714285714284
+    },
+    {
+      "id": "vo-6c303d6c",
+      "text": "\"Noted, thanks.\" The replay stops.",
+      "sceneId": "scene-004",
+      "start": 2.6185714285714283,
+      "duration": 2.3314285714285714
+    }
+  ],
+  "captionStyle": {
+    "look": "spoken",
+    "color": "#ffffff",
+    "accent": "#ffd23f",
+    "size": 76,
+    "y": 0.75
+  },
+  "layers": [],
+  "mutedTracks": [],
+  "normalize": true,
+  "notes": [
+    {
+      "from": "studio",
+      "sceneId": null,
+      "status": "done",
+      "text": "No voice is set up, so the narration is shown as captions. Add a voice in Settings, or import a recording in Editor View.",
+      "id": "6041d2b1",
+      "at": 1798008879699
+    },
+    {
+      "from": "studio",
+      "sceneId": null,
+      "status": "done",
+      "text": "\"The 3 AM Cringe Replay\" is planned as four quick shots: you awake in bed under a giant looping memory of an awkward wave, your brain as an overeager security guard slamming down a DANGER sign, the other two people whose thought bubbles have already moved on to coffee, and the trick of saying \"Noted, thanks\" out loud so the alarm clicks off and you fall asleep. The voice runs the whole way over a light, brisk track, with red only ever on the replay and a single green check at the end.",
+      "id": "91257eff",
+      "at": 1798008879700
+    },
+    {
+      "from": "studio",
+      "sceneId": null,
+      "status": "done",
+      "text": "In the guard brain shot the push-in was shoving you off the right edge, so I eased it back to keep your shrug in frame, and I trimmed the sweat drop, question mark and sleepy zzz so they should finish inside their shots instead of being cut off. I haven't seen the new render yet; the forgotten-wave shot looked good and is unchanged.",
+      "id": "126c84c8",
+      "at": 1798009259401
+    }
+  ],
+  "gen": {
+    "stage": "done",
+    "session": null,
+    "error": null
+  },
+  "createdAt": 1798008812231,
+  "updatedAt": 1798009259403,
+  "version": 32
+}

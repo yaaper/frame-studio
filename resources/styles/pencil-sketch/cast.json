@@ -1,0 +1,4 @@
+{
+  "grandad": { "look": "pencil", "build": "elder", "height": 640, "hat": "flatcap", "outfit": "coat", "extras": ["moustache"] },
+  "child": { "look": "pencil", "build": "child", "height": 430, "hair": "bob", "outfit": "dress", "shirt": "#c8402f", "extras": ["scarf"], "accent": "#c8402f" }
+}

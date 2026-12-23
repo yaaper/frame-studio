@@ -1,0 +1,17 @@
+{
+  "duration": 3.5,
+  "elements": [
+    {
+      "id": "girl",
+      "name": "The girl",
+      "type": "figure"
+    },
+    {
+      "id": "umbrella",
+      "name": "Red umbrella",
+      "type": "shape"
+    }
+  ],
+  "at": 1798004038579,
+  "note": "The umbrella handle runs straight across her face. Hold it out beside her head so we can see her whole face while she decides."
+}

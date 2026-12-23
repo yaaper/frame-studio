@@ -1,0 +1,123 @@
+<style>
+.art{position:absolute;width:0;height:0}
+.ink{stroke:#1a0a1c;stroke-width:9;stroke-linejoin:round;stroke-linecap:round}
+</style>
+<div class="frame" data-scene="scene-003">
+  <svg class="art">
+    <defs>
+      <linearGradient id="carg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c96a4c"/><stop offset="1" stop-color="#9a4230"/></linearGradient>
+      <linearGradient id="dust3" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f6ead0"/><stop offset="1" stop-color="#e2c383"/></linearGradient>
+    </defs>
+    <!-- 1904 motor car, side on, facing right, ground at y 0. 200 units to the metre. -->
+    <g data-el="car" class="car">
+      <!-- far-side wheels, a touch darker -->
+      <circle class="ink" fill="#2a1a22" cx="-150" cy="-76" r="66"/>
+      <circle class="ink" fill="#2a1a22" cx="190" cy="-76" r="66"/>
+      <!-- chassis rail and springs -->
+      <path class="ink" fill="#3a2a2e" d="M-250 -122H262V-100H-250Z"/>
+      <!-- body: rear seat, front seat, low bonnet -->
+      <path class="ink" fill="url(#carg)" d="M-248 -112V-238Q-248 -266 -222 -266H-204V-208H-44V-252Q-44 -274 -24 -274H-6V-208H74Q98 -208 112 -188H236Q258 -188 258 -166V-112Z"/>
+      <!-- seat cushions -->
+      <path class="ink" stroke-width="7" fill="#3a2a2e" d="M-204 -208H-60V-190H-204ZM-6 -208H70V-190H-6Z"/>
+      <!-- trim line and door -->
+      <path fill="none" stroke="#f6ead0" stroke-width="7" stroke-linecap="round" d="M-226 -150H232"/>
+      <path fill="none" stroke="#1a0a1c" stroke-width="6" stroke-linecap="round" d="M-36 -186V-126M60 -186V-126"/>
+      <!-- bonnet louvres -->
+      <path fill="none" stroke="#1a0a1c" stroke-width="6" stroke-linecap="round" d="M140 -176V-160M162 -176V-160M184 -176V-160M206 -176V-160"/>
+      <!-- tiller -->
+      <path fill="none" class="ink" stroke-width="8" d="M96 -204L66 -296"/>
+      <circle class="ink" stroke-width="6" fill="#e8c46a" cx="64" cy="-300" r="13"/>
+      <!-- brass lamp and horn -->
+      <path class="ink" stroke-width="7" fill="#e8c46a" d="M250 -214H282V-176H250Z"/>
+      <path class="ink" stroke-width="7" fill="#f6ead0" d="M282 -210L296 -216V-174L282 -180Z"/>
+      <path class="ink" stroke-width="7" fill="#e8c46a" d="M108 -238L150 -256V-216L108 -230Z"/>
+      <circle class="ink" stroke-width="6" fill="#3a2a2e" cx="100" cy="-234" r="13"/>
+      <!-- mudguards -->
+      <path fill="none" class="ink" stroke-width="12" d="M-262 -112Q-250 -176 -170 -176Q-96 -176 -84 -120"/>
+      <path fill="none" class="ink" stroke-width="12" d="M92 -120Q100 -176 170 -176Q250 -176 262 -112"/>
+      <!-- near wheels, spoked, each turning about its hub -->
+      <g transform="translate(-170 -72)"><g class="wh">
+        <circle class="ink" fill="#3a2a2e" cx="0" cy="0" r="72"/>
+        <circle class="ink" stroke-width="6" fill="#f0dcae" cx="0" cy="0" r="52"/>
+        <path fill="none" stroke="#1a0a1c" stroke-width="7" stroke-linecap="round" d="M0 -52V52M-52 0H52M-37 -37L37 37M-37 37L37 -37"/>
+        <circle class="ink" stroke-width="6" fill="#e8c46a" cx="0" cy="0" r="14"/>
+      </g></g>
+      <g transform="translate(170 -72)"><g class="wh">
+        <circle class="ink" fill="#3a2a2e" cx="0" cy="0" r="72"/>
+        <circle class="ink" stroke-width="6" fill="#f0dcae" cx="0" cy="0" r="52"/>
+        <path fill="none" stroke="#1a0a1c" stroke-width="7" stroke-linecap="round" d="M0 -52V52M-52 0H52M-37 -37L37 37M-37 37L37 -37"/>
+        <circle class="ink" stroke-width="6" fill="#e8c46a" cx="0" cy="0" r="14"/>
+      </g></g>
+    </g>
+    <!-- Dust kicked up as it pulls away, ground at y 0. -->
+    <g data-el="dust" class="dustA"><g class="pf"><path class="ink" stroke-width="8" fill="url(#dust3)" d="M-150 0Q-176 -70 -104 -92Q-92 -172 0 -166Q82 -192 112 -110Q178 -100 160 0Z"/><path fill="none" stroke="#1a0a1c" stroke-width="6" stroke-linecap="round" d="M-70 -60Q-40 -84 -14 -62M30 -96Q58 -112 78 -88"/></g></g>
+    <g class="dustB"><g class="pf"><path class="ink" stroke-width="8" fill="url(#dust3)" d="M-140 0Q-170 -60 -110 -84Q-100 -150 -10 -146Q70 -176 104 -100Q168 -92 150 0Z"/><path fill="none" stroke="#1a0a1c" stroke-width="6" stroke-linecap="round" d="M-60 -52Q-34 -74 -8 -54"/></g></g>
+  </svg>
+</div>
+<script>
+RM.scene('scene-003', (s) => {
+  const { tl } = s
+  const w = s.world({ time: 'golden', ground: 'dirt', hills: 'soft', clouds: 3, blur: 0.35,
+    camera: { from: [-0.5, 1.45, -5.2], look: [0, 1.2, 1.0], fov: 44 } })
+
+  w.fence({ from: [-14, 4.6], to: [18, 4.6], color: '#b98a52' })
+  w.tree({ x: -2.4, z: 7.5, size: 4.4, kind: 'round', color: '#5d8a3c' })
+  w.tree({ x: 3.4, z: 9, size: 5, kind: 'round', color: '#5d8a3c' })
+  w.tree({ x: 8, z: 7.5, size: 4, kind: 'round', color: '#5d8a3c' })
+  w.bush({ x: 1.6, z: 5.2, size: 0.8, color: '#5d8a3c' })
+  w.rock({ x: 6.2, z: 3.8, size: 0.35 })
+
+  // The car rolls up behind him and stops just ahead.
+  const car = w.stand('.car', { x: -1.0, z: 1.0, height: 1.5 })
+  const driver = w.figure('driver', { x: -0.8, y: 0.6, z: 1.15, height: 1.72, pose: 'sit', facing: 1 })
+  driver.pose({ armR: [62, 40], armL: [62, 40] }, { at: 0, dur: 0.01 })
+  tl.to(car.pos, { x: 0.6, duration: 0.8, ease: 'power2.out' }, 0)
+  driver.move({ x: 0.8 }, { at: 0, dur: 0.8, ease: 'power2.out' })
+  tl.to('.car .wh', { rotation: 255, duration: 0.8, ease: 'power2.out', origin: '0 0' }, 0)
+  driver.pose({ head: 6, lookX: -1 }, { at: 0.85, dur: 0.2 })
+  driver.pose({ head: 0, lookX: 0 }, { at: 1.7, dur: 0.15 })
+
+  // Lorz: cramp, a look at the car, a look over his shoulder, and in he gets.
+  const lorz = w.figure('lorz', { x: -0.9, z: 0.3, height: 1.72, pose: 'slump', facing: 1 })
+  lorz.pose({ lean: 22, armR: [24, 16], head: 14, brow: 0.8, mood: -0.6 }, { at: 0, dur: 0.01 })
+  lorz.pose({ lean: 8, head: -4, lookX: 1, brow: 0.2, mood: 0 }, { at: 0.6, dur: 0.2 })
+  lorz.emote('idea', { at: 0.7, dur: 0.6 })
+  lorz.pose('lookBack', { at: 0.88, dur: 0.14 })
+  lorz.pose('stand', { at: 1.12, dur: 0.1 })
+  lorz.move({ x: -0.45, y: 1.15 }, { at: 1.2, dur: 0.18, ease: 'power2.out' })
+  lorz.pose('sit', { at: 1.28, dur: 0.24 })
+  lorz.move({ x: 0.05, y: 0.6, z: 1.15 }, { at: 1.38, dur: 0.2, ease: 'power2.in' })
+  lorz.mood(0.8, { at: 1.5 })
+  lorz.pose({ armR: [40, 30], armL: [40, 30], head: -4 }, { at: 1.58, dur: 0.2 })
+
+  // Off they go.
+  tl.to(car.pos, { x: 4.3, duration: 2.7, ease: 'power2.in' }, 1.8)
+  driver.move({ x: 4.5 }, { at: 1.8, dur: 2.7, ease: 'power2.in' })
+  lorz.move({ x: 3.75 }, { at: 1.8, dur: 2.7, ease: 'power2.in' })
+  tl.to('.car .wh', { rotation: 255 + 590, duration: 2.7, ease: 'power2.in', origin: '0 0' }, 1.8)
+  w.stand('.dustA', { x: -0.5, z: 1.3, height: 1.2, shadow: false })
+  w.stand('.dustB', { x: 1.5, z: 1.3, height: 1.1, shadow: false })
+  tl.fromTo('.dustA .pf', { scale: 0.2, opacity: 0 }, { scale: 1, opacity: 0.95, duration: 0.35, ease: 'power3.out', origin: '50% 100%' }, 1.8)
+  tl.to('.dustA .pf', { scale: 1.7, opacity: 0, duration: 1.6, ease: 'power1.out', origin: '50% 100%' }, 2.2)
+  tl.fromTo('.dustB .pf', { scale: 0.2, opacity: 0 }, { scale: 1, opacity: 0.9, duration: 0.4, ease: 'power3.out', origin: '50% 100%' }, 3.1)
+  tl.to('.dustB .pf', { scale: 1.5, opacity: 0.2, duration: 1.0, ease: 'power1.out', origin: '50% 100%' }, 3.5)
+
+  // He leans back and waves at the man still doing it on foot.
+  lorz.pose({ armR: [160, -20], head: -8, mood: 1 }, { at: 2.7, dur: 0.25 })
+  lorz.pose({ armR: [148, -52] }, { at: 3.05, dur: 0.2 })
+  lorz.pose({ armR: [160, -12] }, { at: 3.3, dur: 0.2 })
+  lorz.pose({ armR: [148, -52] }, { at: 3.55, dur: 0.2 })
+  lorz.pose({ armR: [160, -12] }, { at: 3.8, dur: 0.2 })
+  lorz.pose({ armR: [148, -52] }, { at: 4.05, dur: 0.2 })
+  lorz.talk({ at: 2.9, dur: 0.9 })
+
+  const carv = w.figure('carvajal', { x: 4.5, z: 2.8, height: 1.56, pose: 'relaxed', facing: 1 })
+  carv.walk({ to: 5.3, at: 0, dur: 3.5, ease: 'none' })
+  carv.pose('lookBack', { at: 3.55, dur: 0.2 })
+  carv.emote('?', { at: 3.7, dur: 0.8 })
+  carv.pose('shrug', { at: 4.05, dur: 0.25 })
+
+  // One move: sliding along the road as the car pulls away.
+  w.camera({ from: [3.6, 1.45, -4.6], look: [4.4, 1.35, 1.0] }, { at: 0, dur: 4.5, ease: 'power3.in' })
+})
+</script>

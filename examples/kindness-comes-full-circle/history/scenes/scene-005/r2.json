@@ -1,0 +1,32 @@
+{
+  "duration": 5.5,
+  "elements": [
+    {
+      "id": "girl-grown",
+      "name": "The girl, grown",
+      "type": "figure"
+    },
+    {
+      "id": "bus-stop",
+      "name": "Bus stop sign",
+      "type": "group"
+    },
+    {
+      "id": "tree",
+      "name": "Tree",
+      "type": "group"
+    },
+    {
+      "id": "bench",
+      "name": "Bench",
+      "type": "group"
+    },
+    {
+      "id": "ground",
+      "name": "Ground",
+      "type": "group"
+    }
+  ],
+  "at": 1798003375597,
+  "note": "Review fixes"
+}

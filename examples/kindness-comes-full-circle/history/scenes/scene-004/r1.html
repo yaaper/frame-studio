@@ -1,0 +1,54 @@
+<style>
+.frame{background:#f1ecdf}
+.art,.wx{position:absolute;inset:0;width:100%;height:100%}
+.line{fill:none;stroke:#1d1f1e;stroke-width:10;stroke-linecap:round;stroke-linejoin:round}
+.thin{stroke-width:6}
+.pap{fill:#f1ecdf}
+.spl{opacity:0}
+</style>
+<div class="frame" data-scene="scene-004">
+  <svg class="art" viewBox="0 0 1080 1920">
+    <g class="world" data-depth="1">
+      <g class="ground" data-el="ground" data-color="stroke">
+        <path class="line" d="M-220 1182C80 1175 360 1187 600 1180S1000 1186 1300 1178"/>
+        <path class="line thin" d="M70 1236c50-6 110-4 150 2M560 1262c60-6 120-4 176 3M880 1228c40-5 84-3 120 2"/>
+      </g>
+      <g class="lamp" data-el="lamp-post">
+        <path class="line ll" d="M902 1180C906 1010 922 820 934 640"/>
+        <path class="line ll" d="M934 640q-8-56-74-52"/>
+        <path class="line thin pap ll" d="M822 590l76-6l-10 34l-54 4Z"/>
+      </g>
+      <g class="people"></g>
+      <g class="splashes">
+        <path class="line thin spl s1" d="M300 1172l-16-20M322 1170l4-24M344 1172l18-18"/>
+        <path class="line thin spl s2" d="M612 1172l-16-20M634 1170l4-24M656 1172l18-18"/>
+      </g>
+    </g>
+  </svg>
+  <canvas class="wx rain"></canvas>
+</div>
+<script>
+RM.scene('scene-004', (s) => {
+  const { tl } = s
+  // One small figure under a big wet sky. No umbrella.
+  const girl = s.figure('.people', 'girl', { x: 236, y: 1182, height: 320, facing: 1, mood: -0.1, stroke: 8,
+    pose: { head: 12, lean: 6 } })
+
+  s.rain('.rain', { count: 110, color: '29,31,30', alpha: 0.62, speed: 0.7, wind: -170, size: 1.5 })
+  s.draw('.ll', { at: 0, dur: 0.6, each: 0.1 })
+
+  const splash = (sel, at) => tl.fromTo(sel, { y: 6, opacity: 1 }, { y: -12, opacity: 0, duration: 0.35, ease: 'power2.out' }, at)
+
+  // Head down against it, walking.
+  girl.walk({ to: 520, at: 0, dur: 2.0, ease: 'sine.out' })
+  splash('.s1', 0.5)
+  // She stops and looks back. The smile says she would do it again.
+  girl.pose('lookBack', { at: 2.0, dur: 0.4, ease: 'power2.out' })
+  girl.pose({ mood: 0.75 }, { at: 2.25, dur: 0.35 })
+  // Then on, toward the lamp post, head a little higher than before.
+  girl.pose('relaxed', { at: 2.75, dur: 0.2 })
+  girl.pose({ mood: 0.6, head: 4 }, { at: 2.8, dur: 0.2 })
+  girl.walk({ to: 690, at: 2.95, dur: 1.05, ease: 'sine.in' })
+  splash('.s2', 3.2)
+})
+</script>

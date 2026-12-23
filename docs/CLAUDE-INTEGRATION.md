@@ -1,0 +1,51 @@
+# Claude Code
+
+The app has one provider: the official, unmodified `claude` program on your computer, with your own sign-in and your own plan. It is behind a small interface (`src/main/agent.ts`), so another could be added.
+
+## How it is started
+
+```
+claude -p --output-format stream-json --verbose --include-partial-messages
+       --restricted --strict-mcp-config
+       --tools Read,Write,Edit,Glob,Grep,Skill
+       --permission-mode acceptEdits --permission-prompts none
+       --plugin-dir <app>/plugin
+       [--model …] [--resume <session>]
+```
+
+The instruction goes in on standard input. The working folder is `stage/` inside the project.
+
+| Choice | Why |
+|---|---|
+| `--restricted` | File tools reach only the working folder. Personal settings, hooks and other plugins are not loaded |
+| Tool list | It can read and write files. There is no shell and no web |
+| `--strict-mcp-config` | None of your connected services take part |
+| `acceptEdits` | Lets it write inside `stage/` without asking for each file |
+| `--permission-prompts none` | Anything else is refused, not approved. The app never uses a bypass mode |
+
+`stage/` is a working copy. Finished files are checked and copied into the film's history. Claude never writes to the film itself.
+
+## What the app never does
+
+It does not read, copy or store tokens or credential files. Signing in is Claude Code's own `auth login`. The app only asks for `auth status`, to show whether you are signed in and on which plan. There is no proxy, no shared account and no way around limits. When the plan's limit is reached, the app says so and keeps what is finished.
+
+## What leaves the computer
+
+What Claude Code sends when it works: the story, the directions, the files in `stage/`, and small sheets of rendered frames during review. The app itself contacts nothing.
+
+## Following the work
+
+`streamParser` turns the program's output into plain events: which file is being written, when it is done, what was refused. The activity line comes only from these. There are no made-up percentages.
+
+- **Stop** ends the whole process group. Finished scenes stay
+- **Continue** draws only what is missing, in the same session if it still exists
+- **Silence** of five minutes ends the run with a message. During normal work something arrives every few seconds
+- **Raw output** is kept in the project's `logs/` folder and shown under Diagnostics
+
+## Skills
+
+`resources/plugin/` holds ten short guides that Claude reads as it needs them: storytelling, short-form pacing, creative direction, the rules for scene files, motion, sound, review, and one for each look.
+
+## Cost
+
+A film is one storyboard, one drawing run and one review. The examples took 7 to 14 minutes each. Turn off **Review every film** in Settings for a cheaper, rougher result. A direction for one scene is one short run.

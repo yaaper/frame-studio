@@ -1,0 +1,138 @@
+<style>
+.frame{background:#0d1a21}
+.art,.wx{position:absolute;inset:0;width:100%;height:100%}
+.vig{position:absolute;inset:0;background:radial-gradient(125% 78% at 54% 50%,transparent 46%,rgba(3,8,11,.8) 100%)}
+</style>
+<div class="frame" data-scene="scene-008">
+  <svg class="art" viewBox="0 0 1080 1920">
+    <defs>
+      <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#081015"/><stop offset=".3" stop-color="#0d1a21"/><stop offset=".58" stop-color="#1f4450"/><stop offset=".76" stop-color="#5d7f79"/></linearGradient>
+      <radialGradient id="cg"><stop offset="0" stop-color="#ffd79a" stop-opacity=".5"/><stop offset="1" stop-color="#ffd79a" stop-opacity="0"/></radialGradient>
+      <linearGradient id="wg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff0cf"/><stop offset=".55" stop-color="#ffd79a"/><stop offset="1" stop-color="#d79a62"/></linearGradient>
+      <radialGradient id="halo"><stop offset="0" stop-color="#ffd79a" stop-opacity=".4"/><stop offset="1" stop-color="#d79a62" stop-opacity="0"/></radialGradient>
+      <radialGradient id="dglow"><stop offset="0" stop-color="#ffd79a" stop-opacity=".45"/><stop offset="1" stop-color="#d79a62" stop-opacity="0"/></radialGradient>
+    </defs>
+    <rect x="-200" y="-200" width="1480" height="2320" fill="url(#sky)" data-el="sky"/>
+    <g class="stars"></g>
+    <g data-depth=".12">
+      <path fill="#1a3a45" d="M-200 1380l160-70 140 40 170-90 150 60 180-40 200 80 180-60 300 90v400H-200Z"/>
+      <path fill="#16323c" d="M196 1150h8v280h-8ZM204 1158h56v13h-56ZM248 1171h12v32h-12Z"/>
+    </g>
+    <g data-depth=".3" data-el="station">
+      <path fill="#0b1a20" d="M612 1022L800 902h520v120Z"/>
+      <path fill="#10252d" d="M650 1022h680v520H650Z"/>
+      <path fill="#0c1d24" d="M960 1222h74v230h-74Z"/>
+      <circle cx="810" cy="1250" r="330" fill="url(#halo)"/>
+      <path fill="#0b1a20" d="M752 1132h116v216H752ZM744 1344h132v10H744Z"/>
+      <rect x="760" y="1140" width="100" height="200" fill="url(#wg)" data-el="window"/>
+      <path d="M810 1140v200M760 1240h100" stroke="#0b1a20" stroke-width="6"/>
+      <path fill="#0b1a20" d="M380 430h960v18H380ZM396 448h14v1060h-14ZM536 448h8v44h-8Z"/>
+      <path d="M410 540Q410 448 500 448" fill="none" stroke="#0b1a20" stroke-width="9"/>
+      <g class="clockhost" data-el="clock"></g>
+    </g>
+    <g data-depth=".55">
+      <path fill="#0b1a20" d="M-300 1428h1000v5H-300Z"/>
+      <g class="fog"><ellipse cx="120" cy="1408" rx="520" ry="30" fill="#5d7f79" opacity=".34"/><ellipse cx="420" cy="1380" rx="380" ry="22" fill="#5d7f79" opacity=".22"/></g>
+      <g class="train" data-el="train">
+        <circle class="dgl" cx="286" cy="1360" r="230" fill="url(#dglow)"/>
+        <path fill="#0a1216" d="M420 1446V1268q0-32-32-32H-1200V1446Z"/>
+        <circle cx="412" cy="1404" r="6" fill="#d79a62"/>
+        <g class="win" fill="#ffd79a"><rect x="340" y="1272" width="50" height="60" rx="5"/></g>
+        <rect class="door" x="256" y="1272" width="60" height="164" fill="#ffd79a"/>
+      </g>
+    </g>
+    <g data-depth="1">
+      <path fill="#060c10" d="M-300 1442h1700v700H-300Z"/>
+      <path fill="#5d7f79" opacity=".3" d="M-300 1442h1700v3H-300Z"/>
+      <g class="patch" fill="#ffd79a" opacity=".12"></g>
+      <path class="spill" fill="#ffd79a" d="M256 1444h60l22 22H236Z"/>
+      <path fill="#ffd79a" opacity=".2" d="M700 1444H930L960 1462H660Z"/>
+      <g fill="#081015" data-el="bench"><path d="M900 1296h170v9H900ZM900 1320h170v9H900ZM894 1364h182v10H894ZM908 1296h8v148h-8ZM1054 1296h8v148h-8Z"/></g>
+      <path d="M900 1296h170M894 1364h182" stroke="#ffd79a" stroke-width="2" opacity=".6"/>
+      <g transform="translate(640 1444) scale(.58)"><g class="ep"></g><g class="tp"></g></g>
+      <g transform="translate(818 1444) scale(.62)"><g class="dog" fill="#081015" data-el="dog">
+        <g class="tail"><rect x="20" y="-82" width="140" height="128" fill-opacity="0"/><path d="M88 -20Q150 -22 158 -82" fill="none" stroke="#081015" stroke-width="17" stroke-linecap="round"/></g>
+        <ellipse cx="46" cy="-46" rx="62" ry="48"/>
+        <path d="M90 -40C94 -112 52 -162 6 -182L-44 -166C-58 -120 -52 -60 -40 -18L60 -4Z"/>
+        <path d="M-50 -84h28V0h-46q-2-13 18-15Z"/><path d="M-28 -84h26V0h-40q-2-12 14-14Z"/>
+        <ellipse cx="22" cy="-9" rx="46" ry="11"/>
+        <path d="M-48 -142l-15 15 12-2-9 18 15-7Z"/>
+        <path d="M90 -40C94 -112 52 -162 8 -181" fill="none" stroke="#ffd79a" stroke-width="4" opacity=".8"/>
+        <g class="dhead"><rect x="-115" y="-285" width="200" height="230" fill-opacity="0"/>
+          <path d="M-52 -186L8 -192L20 -150L-46 -140Z"/>
+          <ellipse cx="-30" cy="-206" rx="38" ry="33"/>
+          <path d="M-52 -222L-100 -208Q-112 -197-101 -187L-50 -178Z"/>
+          <path d="M-24 -232L-12 -284L8 -224Z"/><path d="M-50 -232L-46 -278L-26 -236Z"/>
+        </g>
+      </g></g>
+    </g>
+    <g class="fg" data-depth="1.7"></g>
+  </svg>
+  <canvas class="wx dust"></canvas>
+  <div class="vig"></div>
+</div>
+<script>
+RM.scene('scene-008', (s) => {
+  const { tl, D } = s
+  const stars = s.$('.stars')
+  for (let i = 0; i < 60; i++) s.svg('circle', { cx: s.rnd(0, 1080), cy: s.rnd(200, 1080), r: s.rnd(0.8, 2.2), fill: '#c9d6cf', opacity: s.rnd(0.2, 0.7) }, stars)
+  // The canopy's edge hangs across the top of the frame, nearly black.
+  s.svg('path', { d: 'M-200 -200H1280V130' + 'l-37 34l-37-34'.repeat(20) + 'Z', fill: '#04080a' }, s.$('.fg'))
+
+  const mkClock = (host, cx, cy, r) => {
+    const g = s.svg('g', {}, host)
+    s.svg('circle', { cx, cy, r: r * 3.4, fill: 'url(#cg)', class: 'cglow' }, g)
+    s.svg('circle', { cx, cy, r: r * 1.14, fill: '#081015' }, g)
+    s.svg('circle', { cx, cy, r, fill: '#ffd79a' }, g)
+    for (let i = 0; i < 12; i++) {
+      const a = i * Math.PI / 6, big = i % 3 === 0, r0 = r * (big ? 0.72 : 0.82)
+      s.svg('line', { x1: cx + Math.sin(a) * r0, y1: cy - Math.cos(a) * r0, x2: cx + Math.sin(a) * r * 0.92, y2: cy - Math.cos(a) * r * 0.92, stroke: '#081015', 'stroke-width': r * (big ? 0.075 : 0.04) }, g)
+    }
+    const hand = (len, w, tail) => {
+      const h = s.svg('g', {}, g)
+      s.svg('rect', { x: cx - len, y: cy - len, width: len * 2, height: len * 2, fill: '#000', 'fill-opacity': 0 }, h)
+      s.svg('rect', { x: cx - w / 2, y: cy - len, width: w, height: len + tail, rx: w / 2, fill: '#081015' }, h)
+      return h
+    }
+    const hr = hand(r * 0.5, r * 0.1, r * 0.1), mn = hand(r * 0.78, r * 0.07, r * 0.12), sc = hand(r * 0.84, Math.max(3, r * 0.03), r * 0.2)
+    s.svg('circle', { cx, cy, r: r * 0.08, fill: '#081015' }, g)
+    return { hr, mn, sc }
+  }
+  const c = mkClock(s.$('.clockhost'), 540, 584, 82)
+  tl.set(c.hr, { rotation: -2 }, 0)
+  tl.set(c.mn, { rotation: -24 }, 0)
+
+  const wins = s.$('.win'), pat = s.$('.patch')
+  ;[150, 40, -70, -180, -290, -400, -510, -620, -730, -840, -950, -1060].forEach((x) => {
+    s.svg('rect', { x, y: 1272, width: 84, height: 60, rx: 5 }, wins)
+    s.svg('path', { d: `M${x} 1444h84l-18 20h-84Z` }, pat)
+  })
+
+  // The doors close on an empty carriage.
+  tl.fromTo('.door', { scaleX: 1 }, { scaleX: 0, duration: 0.8, ease: 'power2.in' }, 0.1)
+  tl.fromTo('.spill', { opacity: 0.3 }, { opacity: 0, duration: 0.8, ease: 'power2.in' }, 0.1)
+  tl.fromTo('.dgl', { opacity: 1 }, { opacity: 0.25, duration: 0.8, ease: 'power2.in' }, 0.1)
+  // Then it goes back the way it came, and takes its light with it.
+  tl.fromTo('.train', { x: 0 }, { x: -1300, duration: 2.6, ease: 'power2.in' }, 1.4)
+  tl.fromTo('.patch', { x: 0 }, { x: -1300, duration: 2.6, ease: 'power2.in' }, 1.4)
+  tl.fromTo('.fog', { opacity: 0, x: -60 }, { opacity: 1, x: 40, duration: 3.2, ease: 'sine.inOut' }, 3.2)
+
+  const her = s.figure('.ep', 'elder', { x: 112, y: 0, pose: 'stand', facing: -1 })
+  const man = s.figure('.tp', 'traveller', { x: -14, y: 0, pose: 'stand', facing: 1, hair: 'tuft', name: 'traveller-bare' })
+  // The door thuds. He looks back once, lets it go, and turns to her.
+  man.pose('lookBack', { at: 1.0, dur: 0.5, ease: 'power3.out' })
+  her.pose({ head: -10 }, { at: 1.6, dur: 0.8, ease: 'sine.inOut' })
+  man.pose('stand', { at: 2.8, dur: 0.6, ease: 'sine.inOut' })
+  man.pose({ armR: [40, 22], head: 10, lean: 4 }, { at: 3.3, dur: 0.9, ease: 'power2.out' })
+  her.pose({ head: 6, lean: 4 }, { at: 3.7, dur: 0.8, ease: 'sine.inOut' })
+  tl.fromTo('.tail', { rotation: -6 }, { rotation: 13, duration: 0.6, ease: 'sine.inOut', repeat: 6, yoyo: true }, 0.2)
+
+  // The thin hand is still going back. It slows. It stops. They keep the minute.
+  tl.fromTo(c.sc, { rotation: 130 }, { rotation: 130 - 24 * 3.6, duration: 3.6, ease: 'none' }, 0)
+  tl.to(c.sc, { rotation: 130 - 24 * 3.6 - 9.6, duration: 0.8, ease: 'power2.out' }, 3.6)
+  tl.fromTo('.cglow', { opacity: 0.7 }, { opacity: 1, duration: 1.8, ease: 'sine.inOut' }, 4.4)
+
+  s.dust('.dust', { count: 50, color: '255,215,154', alpha: 0.4 })
+  s.camera({ zoom: 1.05 }, { at: 0, dur: 5, ease: 'sine.inOut' })
+})
+</script>

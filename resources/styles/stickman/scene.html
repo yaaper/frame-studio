@@ -1,0 +1,67 @@
+<style>
+.art{position:absolute;inset:0;width:100%;height:100%}
+.k{stroke:#141414;stroke-width:15;stroke-linejoin:round;stroke-linecap:round}
+.years{position:absolute;left:0;right:0;top:206px;margin:0;text-align:center;font:800 104px/1 "Reel Text";letter-spacing:-.02em;color:#141414}
+.years b{color:#ff4a3d;font-weight:800}
+</style>
+<div class="frame" data-scene="scene-001">
+  <svg class="art" viewBox="0 0 1080 1920">
+    <!-- What he cannot stop thinking about. It grows until it fills the wall. -->
+    <g transform="translate(0 -44)"><g class="bubble">
+      <path class="k" fill="#fff4c7" data-el="bubble" d="M250 940C120 930 90 760 210 700C170 540 330 440 460 510C540 400 760 400 820 520C960 490 1040 640 950 730C1040 820 960 960 820 930C740 1010 590 1000 530 940C450 1000 320 1000 250 940Z"/>
+      <circle class="k dot1" fill="#fff4c7" cx="560" cy="1060" r="32"/><circle class="k dot2" fill="#fff4c7" cx="506" cy="1130" r="19"/>
+      <path class="k" fill="none" d="M300 880H860"/>
+      <g class="crowd"><g class="laugh"></g></g>
+      <g class="memory"></g>
+      <g class="cake"><path class="k" fill="#ff9db0" d="M-54 0V-44H54V0ZM-36 -44V-80H36V-44Z"/><path class="k" fill="none" d="M0 -80V-104"/></g>
+    </g></g>
+    <!-- The bed, with him in it. -->
+    <g transform="translate(0 -54)">
+    <path class="k" fill="none" d="M-40 1660H1120"/>
+    <path class="k" fill="#ffffff" d="M96 1650V1230H130V1650Z"/>
+    <path class="k" fill="#ffffff" d="M130 1440Q150 1350 270 1370Q330 1384 324 1460H130Z"/>
+    <g class="people"></g>
+    <path class="k" fill="#2f6fe0" data-el="blanket" d="M330 1452Q420 1392 520 1424Q700 1470 960 1452V1606H130V1476Q240 1500 330 1452Z"/>
+    <path class="k" fill="#ffffff" d="M960 1650V1380H994V1650Z"/>
+    <g class="moon"></g>
+    </g>
+  </svg>
+  <p class="years" data-el="line">12 years ago</p>
+</div>
+<script>
+RM.scene('scene-001', (s) => {
+  const { tl } = s
+  s.sheet('white')
+  s.doodle('.moon', 'moon', { x: 880, y: 1180, size: 150, name: 'moon' })
+
+  // Awake. Eyes up, body still: the thought is what moves.
+  const me = s.figure('.people', 'me', { x: 330, y: 1560, height: 700, pose: 'sit', facing: 1 })
+  me.pose({ lean: -4, head: -8, armL: [34, 40], armR: [40, 50], lookY: -0.7, lookX: 0.6, mood: -0.5 }, { at: 0, dur: 0.01 })
+
+  // The memory: a proud walk, a trip, a cake in the air, everyone looking.
+  const past = s.figure('.memory', 'past-me', { x: 300, y: 876, height: 320, stroke: 11, pose: 'offer' })
+  past.mood(0.9, { at: 0, dur: 0.01 })
+  past.walk({ to: 560, at: 0.1, dur: 1.25, ease: 'none' })
+  past.pose('fall', { at: 1.4, dur: 0.2, ease: 'power3.in' })
+  past.pose({ lean: 78, lift: -8, mood: -1, brow: 1, jaw: 0.8 }, { at: 1.6, dur: 0.16, ease: 'power3.in' })
+  tl.fromTo('.cake', { x: 400, y: 740 }, { x: 640, y: 740, duration: 1.3, ease: 'none' }, 0.1)
+  tl.to('.cake', { x: 770, y: 640, rotation: 130, duration: 0.3, ease: 'power2.out' }, 1.4)
+  tl.to('.cake', { y: 874, x: 826, rotation: 180, duration: 0.24, ease: 'power2.in' }, 1.7)
+  for (let i = 0; i < 3; i++) s.doodle('.laugh', 'crowd', { x: 380 + i * 160, y: 622, size: 128, at: 1.95 + i * 0.09, dur: 0.18, each: 0.02, width: 8 })
+
+  // Snap in on his face, then the punchline.
+  tl.fromTo('.bubble', { scale: 0.94, origin: '360px 1120px' }, { scale: 1, duration: 0.5, ease: 'back.out(2)' }, 0)
+  me.pose({ head: 12, lookY: 0.2, mood: -1, brow: 0.6 }, { at: 2.1, dur: 0.16, ease: 'power3.out' })
+  me.pose({ armR: [70, 118], armL: [64, 122], head: 20, lean: 12 }, { at: 2.9, dur: 0.22, ease: 'back.out(1.6)' })
+  me.emote('sweat', { at: 2.2, dur: 3.4 })
+  tl.set('.years', { textContent: '3:14 am, tonight' }, 3.1)
+  tl.fromTo('.years', { scale: 1.16 }, { scale: 1, duration: 0.24, ease: 'back.out(2.2)' }, 3.1)
+  me.pose({ armR: [30, 30], armL: [26, 36], head: -10, lean: -6, lookY: -0.8, mood: -0.7, brow: -0.7 }, { at: 4.3, dur: 0.24, ease: 'power3.out' })
+  me.talk({ at: 4.4, dur: 1.2 })
+  // It plays again. Of course it does.
+  past.pose({ lean: 0, lift: 0, mood: 0.9, brow: 0, jaw: 0, head: 0, armL: [38, 40], armR: [58, 22], legL: [-9, 3], legR: [10, 8] }, { at: 4.2, dur: 0.2 })
+  tl.fromTo('.bubble', { scale: 1 }, { scale: 1.07, duration: 0.2, ease: 'back.out(2)', immediateRender: false }, 4.2)
+  past.walk({ to: 640, at: 4.45, dur: 0.9, ease: 'none' })
+  past.pose({ lean: 78, lift: -8, mood: -1, brow: 1, jaw: 0.8 }, { at: 5.4, dur: 0.2, ease: 'power3.in' })
+})
+</script>

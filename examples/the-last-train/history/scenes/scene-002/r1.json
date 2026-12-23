@@ -1,0 +1,32 @@
+{
+  "duration": 5,
+  "elements": [
+    {
+      "id": "sky",
+      "name": "Night sky",
+      "type": "background"
+    },
+    {
+      "id": "train",
+      "name": "Carriage",
+      "type": "group"
+    },
+    {
+      "id": "doorway",
+      "name": "Lit doorway",
+      "type": "shape"
+    },
+    {
+      "id": "clock",
+      "name": "Platform clock",
+      "type": "group"
+    },
+    {
+      "id": "traveller",
+      "name": "The traveller",
+      "type": "figure"
+    }
+  ],
+  "at": 1798004085432,
+  "note": "First drawing"
+}

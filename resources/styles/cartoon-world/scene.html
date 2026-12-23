@@ -1,0 +1,71 @@
+<style>
+.art{position:absolute;width:0;height:0}
+.ink{stroke:#1a0a1c;stroke-width:9;stroke-linejoin:round;stroke-linecap:round}
+</style>
+<div class="frame" data-scene="scene-001">
+  <svg class="art">
+    <defs>
+      <linearGradient id="hull" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9a5a2c"/><stop offset="1" stop-color="#5f3320"/></linearGradient>
+      <linearGradient id="sail" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#d9cdb8"/><stop offset=".45" stop-color="#f7efdd"/><stop offset="1" stop-color="#fffaf0"/></linearGradient>
+      <linearGradient id="peel" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe765"/><stop offset="1" stop-color="#e9a81c"/></linearGradient>
+    </defs>
+    <!-- Drawn side on, with the waterline at y 0. -->
+    <g data-el="ship" class="ship">
+      <path class="ink" fill="#6b4024" d="M-20 -120V-640H-4V-120ZM250 -130V-560H264V-130Z"/>
+      <path class="ink" fill="url(#sail)" d="M-150 -600Q-12 -640 130 -600Q160 -500 134 -400Q-10 -360 -156 -400Q-124 -500 -150 -600Z"/>
+      <path class="ink" fill="url(#sail)" d="M-176 -370Q-12 -410 156 -370Q190 -270 160 -180Q-10 -146 -182 -180Q-146 -270 -176 -370Z"/>
+      <path class="ink" fill="url(#sail)" d="M178 -520Q256 -546 340 -520Q360 -400 344 -240Q256 -214 174 -240Q196 -390 178 -520Z"/>
+      <path class="ink flag" fill="#c8423a" d="M-6 -640L-96 -612L-6 -584Z"/>
+      <path class="ink" fill="url(#hull)" d="M-340 -150L-250 -120H300L420 -190Q404 -30 316 16H-250Q-322 -40 -340 -150Z"/>
+      <path fill="none" stroke="#e9b53a" stroke-width="14" d="M-300 -82Q0 -52 384 -112"/>
+      <g fill="#1a0a1c"><circle cx="-180" cy="-36" r="16"/><circle cx="-80" cy="-30" r="16"/><circle cx="20" cy="-28" r="16"/><circle cx="120" cy="-32" r="16"/><circle cx="220" cy="-40" r="16"/></g>
+    </g>
+    <!-- Drawn with the crate top at y 0. -->
+    <g data-el="bananas" class="bananas">
+      <path class="ink" fill="url(#peel)" d="M-96 -6C-60 40 40 26 84 -54L68 -84C40 -40 -20 -20 -88 -36Z" transform="translate(0 -20)"/>
+      <path class="ink" fill="url(#peel)" d="M-70 -46C-30 -10 44 -30 76 -92L62 -118C36 -76 -10 -58 -66 -74Z" transform="translate(4 -20)"/>
+      <path class="ink" fill="#6b4a1e" d="M66 -134L92 -148L98 -116L74 -98Z"/>
+    </g>
+  </svg>
+  <p class="stamp" data-el="stamp">1700s</p>
+</div>
+<script>
+RM.scene('scene-001', (s) => {
+  const { tl } = s
+  const w = s.world({ time: 'day', ground: 'stone', hills: 'none', clouds: 3, blur: 0.4,
+    camera: { from: [-1.9, 2.7, -9.6], look: [0.4, 2.0, 6], fov: 44 } })
+
+  // The place: a stone quay, open sea, one headland.
+  w.sea({ z: 4 })
+  w.box({ x: 0, z: 3.86, w: 30, d: 0.36, h: 0.16, color: '#b9b2a6' })
+  w.cutout({ x: -15, z: 60, points: [[-14, 0], [-14, 13], [-4, 12], [5, 8], [8, 4.4], [9, 0]], color: '#7db04a' })
+  const ship = w.stand('.ship', { x: 5.4, z: 19, height: 8.4, shadow: false })
+  w.box({ x: 1.75, z: 0.9, w: 0.9, d: 0.8, h: 0.74, color: '#c08a4e', texture: 'planks', turn: -8 })
+  w.box({ x: 2.7, z: 1.5, w: 1, d: 0.9, h: 1.05, color: '#a8743c', texture: 'planks', turn: 10 })
+  w.drum({ x: -2, z: 2.4, r: 0.4, h: 1, color: '#a86b38', bands: [{ y: 0.16, h: 0.08, color: '#3f4350' }, { y: 0.76, h: 0.08, color: '#3f4350' }] })
+  w.drum({ x: -1.0, z: 3.4, r: 0.17, h: 0.62, color: '#4a4d5c' })
+  w.stand('.bananas', { x: 1.72, y: 0.74, z: 0.72, height: 0.44 })
+  const gull = w.animal('bird', { name: 'gull', x: -1.0, y: 0.62, z: 3.4, height: 0.42, color: '#ffffff', wing: '#8f9bb0', facing: 1 })
+
+  // He strolls in, sees what is on the crate, and wants nothing to do with it.
+  const him = w.figure('sailor', { x: -1.9, z: 0.4, pose: 'relaxed' })
+  him.mood(0.6)
+  him.walk({ to: 0.55, at: 0.1, dur: 2.5, ease: 'power1.out' })
+  him.pose({ head: 10, lookX: 1, mood: -0.1, brow: 0.7 }, { at: 2.75, dur: 0.3 })
+  him.pose('scared', { at: 3.6, dur: 0.18, ease: 'power3.out' })
+  him.emote('!', { at: 3.6, dur: 1.4 })
+  him.hop({ at: 3.6, h: 0.24, dur: 0.34 })
+  him.move({ x: -0.05 }, { at: 3.6, dur: 0.34, ease: 'power2.out' })
+  him.pose({ armR: [86, 4], armL: [30, 80], head: -6, brow: -0.6, mood: -0.7 }, { at: 5.0, dur: 0.35 })
+  him.talk({ at: 5.1, dur: 1.4 })
+  gull.face(1, { at: 0 })
+  gull.fly(true, { at: 3.7, dur: 0.1 })
+  tl.to(gull.pos, { x: 2.6, y: 4.6, z: 5, duration: 1.9, ease: 'power2.in' }, 3.72)
+
+  // One move: down off the harbour wall and in to his face.
+  w.camera({ from: [0.55, 1.42, -4.1], look: [0.62, 1.12, 0.7] }, { at: 0, dur: 3.5, ease: 'sine.inOut' })
+  w.camera({ from: [0.5, 1.4, -3.2], look: [0.36, 1.16, 0.6] }, { at: 3.6, dur: 3.2, ease: 'sine.out' })
+  tl.to(ship.pos, { tilt: 1.6, duration: 2.2, ease: 'sine.inOut', repeat: 2, yoyo: true }, 0)
+  tl.fromTo('.stamp', { scale: 1.18 }, { scale: 1, duration: 0.4, ease: 'back.out(2)' }, 0)
+})
+</script>

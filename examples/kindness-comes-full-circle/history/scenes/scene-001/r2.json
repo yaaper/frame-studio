@@ -1,0 +1,42 @@
+{
+  "duration": 4.5,
+  "elements": [
+    {
+      "id": "stranger",
+      "name": "The stranger",
+      "type": "figure"
+    },
+    {
+      "id": "girl",
+      "name": "The girl",
+      "type": "figure"
+    },
+    {
+      "id": "umbrella",
+      "name": "Red umbrella",
+      "type": "shape"
+    },
+    {
+      "id": "bus-stop",
+      "name": "Bus stop sign",
+      "type": "group"
+    },
+    {
+      "id": "bench",
+      "name": "Bench",
+      "type": "group"
+    },
+    {
+      "id": "sapling",
+      "name": "Sapling",
+      "type": "group"
+    },
+    {
+      "id": "ground",
+      "name": "Ground",
+      "type": "group"
+    }
+  ],
+  "at": 1798003373248,
+  "note": "Review fixes"
+}

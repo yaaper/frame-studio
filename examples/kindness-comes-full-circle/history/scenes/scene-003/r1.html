@@ -1,0 +1,88 @@
+<style>
+.frame{background:#f1ecdf}
+.art,.wx{position:absolute;inset:0;width:100%;height:100%}
+.line{fill:none;stroke:#1d1f1e;stroke-width:10;stroke-linecap:round;stroke-linejoin:round}
+.thin{stroke-width:6}
+.arm{stroke-width:26}
+.arm.big{stroke-width:34}
+.fing{stroke-width:18}
+.pap{fill:#f1ecdf}
+.closed,.drip{opacity:0}
+</style>
+<div class="frame" data-scene="scene-003">
+  <svg class="art" viewBox="0 0 1080 1920">
+    <g class="world" data-depth="1">
+      <g transform="translate(560 1010)"><g class="umb"></g></g>
+      <!-- his hand: large, wet, coat cuff -->
+      <g class="sh" data-el="stranger-hand">
+        <path class="line arm big" d="M528 818L-180 344"/>
+        <path class="line" d="M440 818L492 742M410 798L462 722"/>
+        <g class="open">
+          <path class="line fing" d="M606 850L688 868M600 874L676 912M586 894L644 944M566 904L604 958"/>
+          <path class="line fing" d="M546 792L592 750"/>
+        </g>
+        <path class="line pap" d="M498 842C494 804 524 776 562 778C598 780 624 808 622 844C620 880 592 904 558 902C524 900 500 876 498 842Z"/>
+        <g class="closed">
+          <path class="line thin" d="M546 806q22 34 4 70M576 802q22 38 2 78"/>
+          <path class="line" d="M520 800q30-34 70-14"/>
+        </g>
+      </g>
+      <!-- her hand: small fist on the handle -->
+      <g class="gh" data-el="girl-hand">
+        <path class="line arm" d="M592 1030L1240 1700"/>
+        <path class="line pap" d="M516 1010C514 980 536 958 566 960C596 962 616 984 614 1012C612 1040 590 1060 562 1058C536 1056 518 1038 516 1010Z"/>
+        <path class="line thin" d="M548 984q18 26 2 54M574 984q16 28 0 56"/>
+      </g>
+      <g class="drips">
+        <path class="line thin drip d1" d="M300 830v26"/>
+        <path class="line thin drip d2" d="M408 846v26"/>
+        <path class="line thin drip d3" d="M392 800v26"/>
+        <path class="line thin drip d4" d="M420 780v26"/>
+      </g>
+    </g>
+  </svg>
+  <canvas class="wx rain"></canvas>
+</div>
+<script>
+RM.scene('scene-003', (s) => {
+  const { tl } = s
+  const INK = '#1d1f1e', RED = '#d8432f', PAPER = '#f1ecdf'
+  const star = (cx, cy, r) => {
+    let d = ''
+    for (let i = 0; i < 10; i++) {
+      const a = -Math.PI / 2 + i * Math.PI / 5 + 0.2, rr = i % 2 ? r * 0.45 : r
+      d += (i ? 'L' : 'M') + (cx + Math.cos(a) * rr).toFixed(1) + ' ' + (cy + Math.sin(a) * rr).toFixed(1)
+    }
+    return d + 'Z'
+  }
+  const g = s.svg('g', { transform: 'scale(1.8)' }, s.$('.umb'))
+  s.svg('path', { d: 'M0 34V-330', class: 'line' }, g)
+  s.svg('path', { d: 'M0 34q2 34 -26 30', class: 'line' }, g)
+  s.svg('path', { 'data-el': 'umbrella', d: 'M-218 -300C-206 -452 -96 -520 0 -524C96 -520 206 -452 218 -300Q182 -338 146 -300Q110 -338 73 -300Q36 -338 0 -300Q-36 -338 -73 -300Q-110 -338 -146 -300Q-182 -338 -218 -300Z', fill: RED, stroke: INK, 'stroke-width': 10, 'stroke-linejoin': 'round' }, g)
+  s.svg('path', { d: 'M0 -524C-44 -470 -72 -390 -73 -300M0 -524C44 -470 72 -390 73 -300', class: 'line thin' }, g)
+  s.svg('path', { d: star(-112, -398, 27), fill: PAPER, stroke: INK, 'stroke-width': 5, 'stroke-linejoin': 'round', 'stroke-linecap': 'round', 'stroke-dasharray': '9 6' }, g)
+
+  s.rain('.rain', { count: 70, color: '29,31,30', alpha: 0.55, speed: 0.66, wind: -150, size: 2 })
+
+  const drip = (sel, at) => tl.fromTo(sel, { y: 0, opacity: 1 }, { y: 420, opacity: 0, duration: 0.55, ease: 'power2.in' }, at)
+
+  // His hand comes in and stops short, open, unsure.
+  tl.fromTo('.sh', { x: -640, y: -430 }, { x: -170, y: -96, duration: 0.8, ease: 'power3.out' }, 0.45)
+  drip('.d1', 1.0)
+  tl.to('.sh', { x: -182, y: -104, duration: 0.3, ease: 'sine.inOut' }, 1.3)
+  // She pushes the handle a little closer: go on.
+  tl.to('.gh, .umb', { x: -38, y: -26, duration: 0.4, ease: 'back.out(1.6)' }, 1.35)
+  // He takes it. Fingers close round the shaft above her fist.
+  tl.to('.sh', { x: -38, y: -26, duration: 0.45, ease: 'power2.inOut' }, 2.0)
+  tl.to('.open', { opacity: 0, duration: 0.12 }, 2.36)
+  tl.to('.closed', { opacity: 1, duration: 0.12 }, 2.36)
+  drip('.d2', 2.5)
+  // She lets go, and her hand drops out of frame.
+  tl.to('.gh', { x: -18, y: -6, duration: 0.18, ease: 'sine.out' }, 2.75)
+  tl.to('.gh', { x: 430, y: 560, duration: 0.5, ease: 'power3.in' }, 2.93)
+  // The umbrella is his now. He raises it.
+  tl.to('.sh, .umb', { y: -104, duration: 1.0, ease: 'sine.inOut' }, 3.3)
+  drip('.d3', 3.55)
+  drip('.d4', 4.0)
+})
+</script>

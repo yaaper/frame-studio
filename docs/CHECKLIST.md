@@ -1,0 +1,61 @@
+# Checklist
+
+`[x]` works and was tested. `[~]` built, but not fully tested. `[ ]` not done.
+
+## Making films
+- [x] Story form with length, and extra settings folded away
+- [x] Seven looks with playable previews
+- [x] Small 3D sets with a moving camera, cartoon people and animals
+- [x] Lines redrawn by hand in pencil, chalk, marker and pen
+- [x] Captions that light up the word being said, and date chips
+- [x] Looks told by a voice switch narration on by themselves
+- [x] Storyboard first, then scenes appearing one by one
+- [x] Automatic checks, up to two repair rounds, a review of real frames
+- [x] Directions for one scene or the whole film, redraw, add a scene
+- [x] Stop, continue, and recovery after a crash or a killed app
+- [x] Clear message when the plan limit is reached
+- [~] Whole-film directions: tested with the stand-in, not with the real Claude
+
+## Editing
+- [x] Director and Editor on one state, keeping selection and playhead, without loading the film again
+- [x] Living filmstrip: live scene in the middle, neighbours dimmed, arrows, keys, swipe, segments, many scenes
+- [x] Storyboard: reorder, add between, rename, duplicate, length, delete with undo, remembered for each film
+- [x] Directions for a part, a scene or the film, with attachments, questions from Claude, and a way back
+- [x] Editor panels that resize and fold away, an inspector that follows the selection, six tracks
+- [x] Split, snap, lock, hide, rotate, guides, zoom, full screen
+- [x] Reorder, trim, duplicate, delete, transitions
+- [x] Move, resize, recolour and hide parts of a scene
+- [x] Titles, captions, pictures
+- [x] Undo, redo, scene versions, earlier versions of the film
+
+## Sound
+- [x] 22 original sounds and three music tracks
+- [x] Import WAV, MP3, M4A, OGG
+- [x] Volume, fades, speed, noise reduction, mute, waveforms, steady loudness on export
+- [x] Voice through any local program
+- [ ] Listening to it all with human ears
+
+## Export
+- [x] 1080p and 720p, 24, 30 and 60 frames a second, tall, wide and square, or another shape than the film was made in
+- [x] A size estimate for each look, checked against the five example films
+- [x] Real progress, cancel, clean-up, never overwrites
+- [x] Frame count, length and picture checked after every export
+- [~] 25 and 50 frames a second, 4:5
+
+## Projects and settings
+- [x] Save, reopen, rename, duplicate, delete after asking, import
+- [x] Library of music, effects, voice, pictures and scenes
+- [x] Settings for storage, new films, export, workspace, Claude, voice and performance, plus shortcuts and help
+- [x] Choose where exported videos and films are kept, and bring the films along safely
+- [~] Signing in to Claude Code from Settings: built, not tried, because this computer was already signed in
+
+## Safety
+- [x] No shell or web for Claude, confined to its folder, no bypass mode
+- [x] Scenes cannot reach the network, Node, files, other films or the window
+- [x] Every request checked for sender and shape
+- [x] System sandbox: on by default, checked in the installed app
+
+## Shipping
+- [x] `.deb` built, packaged program tested
+- [x] Installing the `.deb` on Ubuntu 24.04
+- [ ] Windows, macOS, automatic updates, signing

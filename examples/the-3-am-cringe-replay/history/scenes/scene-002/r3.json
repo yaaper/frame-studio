@@ -1,0 +1,32 @@
+{
+  "duration": 3.5,
+  "elements": [
+    {
+      "id": "you",
+      "name": "You, peeking out",
+      "type": "figure"
+    },
+    {
+      "id": "brain",
+      "name": "The guard brain",
+      "type": "group"
+    },
+    {
+      "id": "alarm",
+      "name": "Alarm light",
+      "type": "shape"
+    },
+    {
+      "id": "board",
+      "name": "Sign border",
+      "type": "shape"
+    },
+    {
+      "id": "word",
+      "name": "Sign word",
+      "type": "text"
+    }
+  ],
+  "at": 1798009259400,
+  "note": "Review fixes"
+}

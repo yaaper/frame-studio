@@ -1,0 +1,51 @@
+<style>
+.frame{background:#ece7db;color:#141311;font-family:"Reel Wide"}
+.shot{position:absolute;inset:0}
+.w{position:absolute;margin:0;left:66px;font-weight:900;line-height:.8;letter-spacing:-.035em;white-space:nowrap;text-transform:uppercase}
+.s{position:absolute;margin:0;left:72px;font:500 66px/1.12 "Reel Wide";letter-spacing:-.015em;white-space:nowrap}
+.feels,.free{opacity:0}
+</style>
+<div class="frame" data-scene="scene-001">
+  <div class="shot">
+    <h1 class="w today" data-el="today" style="top:300px">Today</h1>
+    <p class="s feels" data-el="feels" style="top:560px">always feels</p>
+    <h1 class="w free" data-el="free" style="top:680px">Free</h1>
+  </div>
+</div>
+<script>
+RM.scene('scene-001', (s) => {
+  const { tl, $, D } = s
+  const beat = 60 / 112
+  const today = $('.today'), feels = $('.feels'), free = $('.free')
+
+  // Size the two loud words to the width, then stack the three lines from their real heights.
+  s.fit('.today', 940)
+  free.style.fontStretch = '112%'
+  s.fit('.free', 940)
+  const hT = today.offsetHeight || 230
+  const feelsTop = 300 + hT + 46
+  feels.style.top = feelsTop + 'px'
+  free.style.top = (feelsTop + 74 + 50) + 'px'
+
+  // Frame 0: TODAY is already there, settling to full width.
+  tl.fromTo('.today', { fontStretch: '92%' }, { fontStretch: '100%', duration: 0.4, ease: 'expo.out' }, 0)
+
+  // Beat 1: the quiet line snaps in from the left.
+  tl.set('.feels', { opacity: 1 }, beat)
+  tl.fromTo('.feels', { x: -46 }, { x: 0, duration: 0.14, ease: 'power4.out' }, beat)
+
+  // Beat 2: FREE falls from above and lands with weight.
+  tl.set('.free', { y: -1500, fontStretch: '100%', transformOrigin: '0% 100%' }, 0)
+  tl.set('.free', { opacity: 1 }, beat * 2 - 0.16)
+  tl.fromTo('.free', { y: -1500 }, { y: 0, duration: 0.16, ease: 'power3.in' }, beat * 2 - 0.16)
+  tl.fromTo('.free', { scaleY: 1 }, { scaleY: 0.8, duration: 0.06, ease: 'power2.out', transformOrigin: '0% 100%' }, beat * 2)
+  tl.to('.free', { scaleY: 1, duration: 0.45, ease: 'elastic.out(1,0.5)', transformOrigin: '0% 100%' }, beat * 2 + 0.06)
+  // The landing rattles the frame and pinches the quiet line up against TODAY.
+  tl.fromTo('.shot', { y: 0 }, { y: 12, duration: 0.05, yoyo: true, repeat: 1, ease: 'power2.out' }, beat * 2)
+  tl.fromTo('.today', { y: 0 }, { y: -14, duration: 0.07, yoyo: true, repeat: 1, ease: 'power2.out' }, beat * 2 + 0.02)
+  tl.to('.feels', { y: -16, duration: 0.12, ease: 'power3.out' }, beat * 2)
+
+  // Last third: FREE relaxes, wider and looser, as if it had all the time in the world.
+  tl.to('.free', { fontStretch: '112%', duration: D - beat * 3.4 - 0.05, ease: 'sine.inOut' }, beat * 3.4)
+})
+</script>

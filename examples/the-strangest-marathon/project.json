@@ -1,0 +1,723 @@
+{
+  "schema": 1,
+  "id": "the-strangest-marathon",
+  "name": "The Strangest Marathon",
+  "brief": {
+    "story": "The strangest marathon ever run. St. Louis, 1904. One runner takes a ride in a car. One stops for apples and falls asleep. The winner is kept going with brandy. End with the marathon today.",
+    "title": "",
+    "message": "",
+    "seconds": 30,
+    "style": "cartoon-world",
+    "format": null,
+    "aspect": "9:16",
+    "narration": true,
+    "captions": "auto",
+    "language": "English",
+    "music": "auto",
+    "sfx": true,
+    "pacing": "balanced",
+    "colors": ""
+  },
+  "direction": {
+    "title": "The Strangest Marathon",
+    "logline": "At the 1904 Olympics in St. Louis, one runner hitches a ride, one naps under an apple tree, and the winner is kept upright with brandy. Today the same race is run by tens of thousands, with water at every turn.",
+    "format": "30 seconds, 1080x1920 at 30 fps, vertica",
+    "tone": "Dry, amused, true. A deadpan voice telling facts that sound invented. The runners suffer comically, never cruelly. The ending is bright and calm: the race grew up.",
+    "palette": {
+      "ground": "#d9b26a",
+      "ink": "#1a0a1c",
+      "mid": "#b5543a",
+      "light": "#f6ead0",
+      "leaf": "#5d8a3c",
+      "accent": "#1f9ad6"
+    },
+    "environment": "1904: a dry dirt country road outside St. Louis under a hot golden sky, soft low hills far off, a wooden rail fence, a few round trees, dust hanging over the road. Each scene has one main thing: the start banner, a lone water bucket on a crate, an open brick-red motor car, an apple tree in an orchard, a brandy bottle in a trainer's hand, the finish tape with a small wooden grandstand. Today: a wide city road in clear morning light, a far skyline, a long table of water cups close to the lens, a crowd of runners stretching back to the horizon. Real sizes in metres; six to twelve builders per set; something close at one edge, people in the middle, the big thing behind.",
+    "motion": "One camera move per scene, first frame to last, 1 to 4 metres, sine.inOut. Heights change between neighbours: ground level, eye level, from above. Runners run with weight and visible tiredness; comic beats are small and held (a sideways glance at the car, a yawn, a wobble). The first frame of every scene is already composed. Faces stay above 62% of the height so the spoken captions sit clear beneath. Cuts inside 1904; one blur for the jump to today. The last frame holds for two seconds.",
+    "sound": "Music: on-the-clock, a stepping pulse that suits a race, kept low at 0.15 under the voice. Effects only where there is a visible cause and never more than one a scene: the starting pistol, the car pulling away, a runner flopping down under the tree, the winner's last heavy step over the line. The present-day scene has no effect, only the music and the voice.",
+    "cast": {
+      "lorz": {
+        "look": "toon",
+        "build": "adult",
+        "girth": 0.95,
+        "hair": "side",
+        "hairColor": "#5a3a1e",
+        "hat": "none",
+        "outfit": "shirt",
+        "shirt": "#f6ead0",
+        "sleeve": "#f6ead0",
+        "trousers": "#1a0a1c",
+        "shoes": "#5a3a1e",
+        "skin": "#f0c39a",
+        "accent": "#b5543a",
+        "extras": []
+      },
+      "carvajal": {
+        "look": "toon",
+        "build": "adult",
+        "girth": 0.9,
+        "height": 560,
+        "hair": "short",
+        "hairColor": "#1a0a1c",
+        "hat": "flatcap",
+        "hatColor": "#b5543a",
+        "outfit": "shirt",
+        "shirt": "#f6ead0",
+        "sleeve": "#f6ead0",
+        "trousers": "#6b5a3a",
+        "shoes": "#1a0a1c",
+        "skin": "#c98f62",
+        "accent": "#b5543a",
+        "extras": [
+          "moustache"
+        ]
+      },
+      "hicks": {
+        "look": "toon",
+        "build": "adult",
+        "girth": 0.8,
+        "hair": "short",
+        "hairColor": "#c9a24a",
+        "hat": "none",
+        "outfit": "stripes",
+        "shirt": "#f6ead0",
+        "sleeve": "#f6ead0",
+        "trousers": "#f6ead0",
+        "shoes": "#1a0a1c",
+        "skin": "#f2cba6",
+        "accent": "#b5543a",
+        "extras": [
+          "blush"
+        ]
+      },
+      "trainer": {
+        "look": "toon",
+        "build": "adult",
+        "girth": 1.25,
+        "hair": "short",
+        "hairColor": "#5a3a1e",
+        "hat": "straw",
+        "hatColor": "#f6ead0",
+        "outfit": "suit",
+        "shirt": "#6b5a3a",
+        "sleeve": "#6b5a3a",
+        "trousers": "#6b5a3a",
+        "shoes": "#1a0a1c",
+        "skin": "#eebd94",
+        "accent": "#b5543a",
+        "extras": [
+          "moustache"
+        ]
+      },
+      "driver": {
+        "look": "toon",
+        "build": "adult",
+        "girth": 1.1,
+        "hair": "none",
+        "hat": "cap",
+        "hatColor": "#1a0a1c",
+        "outfit": "coat",
+        "shirt": "#8a7a5a",
+        "sleeve": "#8a7a5a",
+        "trousers": "#1a0a1c",
+        "shoes": "#1a0a1c",
+        "gloves": "#5a3a1e",
+        "skin": "#eebd94",
+        "accent": "#b5543a",
+        "extras": [
+          "glasses",
+          "scarf"
+        ]
+      },
+      "runner-today": {
+        "look": "toon",
+        "build": "adult",
+        "girth": 0.9,
+        "hair": "ponytail",
+        "hairColor": "#1a0a1c",
+        "hat": "cap",
+        "hatColor": "#f6ead0",
+        "outfit": "shirt",
+        "shirt": "#b5543a",
+        "sleeve": "#b5543a",
+        "trousers": "#1a0a1c",
+        "shoes": "#f6ead0",
+        "skin": "#b97a4e",
+        "accent": "#f6ead0",
+        "extras": []
+      }
+    },
+    "paletteNotes": "ground is the dust of the 1904 road and tints everything in that year. mid is brick, the motor car and the apples. leaf is the orchard and the park. accent is water and nothing else: one nearly empty bucket in 1904, then a whole table of full cups today. No runner, sign or prop wears the accent in 1904.",
+    "castNotes": "Told apart by outline: lorz bare-headed in plain white kit, carvajal shorter with a beret-like cap, moustache and cut-off street trousers, hicks thin and striped, trainer round in a suit and straw boater, driver bulky in a dust coat with goggles and scarf, runner-today in a ponytail and running cap. Two trainers flank hicks: the second copy is named trainer-2."
+  },
+  "width": 1080,
+  "height": 1920,
+  "fps": 30,
+  "scenes": [
+    {
+      "id": "scene-001",
+      "name": "The dusty start",
+      "description": "Three runners in old-fashioned kit are already bursting off a start line on a dirt road, a cloud of dust rising behind them, while a round man in a straw hat fires a starting pistol.",
+      "purpose": "Opens inside the race and names the place, the year and the promise: this one is strange.",
+      "camera": "Low, near ground level in the road ahead of the runners, pulling back 3 metres as they come on, so they grow to fill more than half the frame.",
+      "duration": 4,
+      "authored": 4,
+      "fit": "stretch",
+      "transition": {
+        "type": "cut",
+        "duration": 0.4
+      },
+      "state": "ready",
+      "problems": [],
+      "rev": 1,
+      "elements": [
+        {
+          "id": "hicks",
+          "name": "Thomas Hicks",
+          "type": "figure"
+        },
+        {
+          "id": "lorz",
+          "name": "Fred Lorz",
+          "type": "figure"
+        },
+        {
+          "id": "carvajal",
+          "name": "F\u00e9lix Carvajal",
+          "type": "figure"
+        },
+        {
+          "id": "trainer",
+          "name": "The starter",
+          "type": "figure"
+        },
+        {
+          "id": "dust",
+          "name": "Dust cloud",
+          "type": "group"
+        },
+        {
+          "id": "stamp",
+          "name": "Place and year",
+          "type": "text"
+        },
+        {
+          "id": "world",
+          "name": "The start line",
+          "type": "background"
+        }
+      ],
+      "overrides": {}
+    },
+    {
+      "id": "scene-002",
+      "name": "One water bucket",
+      "description": "A single small bucket of water sits on a crate beside the baking road. A runner staggers past through the dust and looks at it longingly.",
+      "purpose": "Sets the conditions that explain everything after, and plants water as the thing to watch.",
+      "camera": "From above, looking down at the bucket at about 2.5 metres high, sinking 1 metre toward it as the runner crosses.",
+      "duration": 2.5,
+      "authored": 2.5,
+      "fit": "stretch",
+      "transition": {
+        "type": "cut",
+        "duration": 0.3
+      },
+      "state": "ready",
+      "problems": [],
+      "rev": 2,
+      "elements": [
+        {
+          "id": "hicks",
+          "name": "Thomas Hicks",
+          "type": "figure"
+        },
+        {
+          "id": "shimmer",
+          "name": "Heat shimmer",
+          "type": "group"
+        },
+        {
+          "id": "world",
+          "name": "Road and water bucket",
+          "type": "background"
+        }
+      ],
+      "overrides": {}
+    },
+    {
+      "id": "scene-003",
+      "name": "Lorz takes a ride",
+      "description": "A runner clutching his cramping leg flags down an open motor car, climbs into the passenger seat, and rides off waving cheerfully at the runners he passes.",
+      "purpose": "The first absurd fact: one competitor covers eleven miles by car.",
+      "camera": "Eye level from the roadside, sliding 3 metres sideways with the car as it pulls away, ending with lorz and the driver large in frame.",
+      "duration": 4.5,
+      "authored": 4.5,
+      "fit": "stretch",
+      "transition": {
+        "type": "cut",
+        "duration": 0.3
+      },
+      "state": "ready",
+      "problems": [],
+      "rev": 2,
+      "elements": [
+        {
+          "id": "lorz",
+          "name": "Fred Lorz",
+          "type": "figure"
+        },
+        {
+          "id": "driver",
+          "name": "The driver",
+          "type": "figure"
+        },
+        {
+          "id": "carvajal",
+          "name": "F\u00e9lix Carvajal",
+          "type": "figure"
+        },
+        {
+          "id": "car",
+          "name": "Motor car",
+          "type": "group"
+        },
+        {
+          "id": "dust",
+          "name": "Dust cloud",
+          "type": "group"
+        },
+        {
+          "id": "world",
+          "name": "Country road",
+          "type": "background"
+        }
+      ],
+      "overrides": {}
+    },
+    {
+      "id": "scene-004",
+      "name": "Apples and a nap",
+      "description": "A small moustached runner in a cap picks apples from a roadside tree, eats them, rubs his stomach, then lies down in the shade and falls asleep while other runners pass on the road behind.",
+      "purpose": "The second absurd fact, and the warmest one: he stops for a snack and a sleep and still finishes fourth.",
+      "camera": "Starts wide enough to show the whole tree, then pushes in 3 metres and sinks to ground level to end close on the sleeping runner.",
+      "duration": 5,
+      "authored": 5,
+      "fit": "stretch",
+      "transition": {
+        "type": "cut",
+        "duration": 0.3
+      },
+      "state": "ready",
+      "problems": [],
+      "rev": 1,
+      "elements": [
+        {
+          "id": "carvajal",
+          "name": "F\u00e9lix Carvajal",
+          "type": "figure"
+        },
+        {
+          "id": "hicks",
+          "name": "Runner on the road",
+          "type": "figure"
+        },
+        {
+          "id": "tree",
+          "name": "Apple tree",
+          "type": "group"
+        },
+        {
+          "id": "apple",
+          "name": "Apple in hand",
+          "type": "group"
+        },
+        {
+          "id": "world",
+          "name": "Orchard and road",
+          "type": "background"
+        }
+      ],
+      "overrides": {}
+    },
+    {
+      "id": "scene-005",
+      "name": "Brandy for Hicks",
+      "description": "The leading runner is wobbling and grey-faced on the road. Two men in suits and straw hats walk beside him; one tips a brandy bottle to his lips while the other holds out a spoon.",
+      "purpose": "The third fact and the darkest joke: the leader is kept moving with brandy and strychnine.",
+      "camera": "Chest height in front of the three, backing away 2 metres as they advance, rising slightly so the faces stay in the upper half.",
+      "duration": 5,
+      "authored": 5,
+      "fit": "stretch",
+      "transition": {
+        "type": "cut",
+        "duration": 0.3
+      },
+      "state": "ready",
+      "problems": [],
+      "rev": 3,
+      "elements": [
+        {
+          "id": "hicks",
+          "name": "Thomas Hicks",
+          "type": "figure"
+        },
+        {
+          "id": "trainer",
+          "name": "Trainer with the bottle",
+          "type": "figure"
+        },
+        {
+          "id": "trainer-2",
+          "name": "Second trainer",
+          "type": "figure"
+        },
+        {
+          "id": "bottle",
+          "name": "Brandy bottle",
+          "type": "group"
+        },
+        {
+          "id": "spoon",
+          "name": "Spoon",
+          "type": "group"
+        },
+        {
+          "id": "world",
+          "name": "Evening road",
+          "type": "background"
+        }
+      ],
+      "overrides": {}
+    },
+    {
+      "id": "scene-006",
+      "name": "Held up to gold",
+      "description": "The two trainers hold the limp winner up by his arms as his feet paddle through the finish tape in front of a small wooden grandstand.",
+      "purpose": "The consequence: the man who wins gold can barely stand.",
+      "camera": "From above at about 3 metres beyond the finish line, descending 2 metres toward the three as they cross, ending with them filling half the frame.",
+      "duration": 4,
+      "authored": 4,
+      "fit": "stretch",
+      "transition": {
+        "type": "cut",
+        "duration": 0.3
+      },
+      "state": "ready",
+      "problems": [],
+      "rev": 3,
+      "elements": [
+        {
+          "id": "hicks",
+          "name": "Thomas Hicks",
+          "type": "figure"
+        },
+        {
+          "id": "trainer",
+          "name": "Near trainer",
+          "type": "figure"
+        },
+        {
+          "id": "trainer-2",
+          "name": "Far trainer",
+          "type": "figure"
+        },
+        {
+          "id": "lorz",
+          "name": "Fred Lorz in the stand",
+          "type": "figure"
+        },
+        {
+          "id": "ribbon",
+          "name": "Finish tape",
+          "type": "group"
+        },
+        {
+          "id": "world",
+          "name": "Finish line and stand",
+          "type": "background"
+        }
+      ],
+      "overrides": {}
+    },
+    {
+      "id": "scene-007",
+      "name": "The marathon today",
+      "description": "A modern city street in fresh morning light, packed with runners back to the skyline. A runner in a cap takes a full cup of water from a long table of cups and runs on smiling.",
+      "purpose": "The echo: the same race, grown enormous and sane, and the water that was missing is now everywhere.",
+      "camera": "Starts at eye level beside the water table, then rises 4 metres and pulls back to reveal the whole road of runners, holding still in feeling for the last two seconds.",
+      "duration": 5,
+      "authored": 5,
+      "fit": "stretch",
+      "transition": {
+        "type": "blur",
+        "duration": 0.4
+      },
+      "state": "ready",
+      "problems": [],
+      "rev": 1,
+      "elements": [
+        {
+          "id": "runner-today",
+          "name": "Today's runner",
+          "type": "figure"
+        },
+        {
+          "id": "crowd",
+          "name": "Front row of runners",
+          "type": "group"
+        },
+        {
+          "id": "cup",
+          "name": "Cup of water",
+          "type": "group"
+        },
+        {
+          "id": "stamp",
+          "name": "Today",
+          "type": "text"
+        },
+        {
+          "id": "world",
+          "name": "City avenue and water table",
+          "type": "background"
+        }
+      ],
+      "overrides": {}
+    }
+  ],
+  "audio": [
+    {
+      "id": "sb-098d9ba1",
+      "sceneId": null,
+      "start": 0,
+      "offset": 0,
+      "duration": 30,
+      "volume": 0.15,
+      "fadeIn": 0,
+      "fadeOut": 2,
+      "muted": false,
+      "kind": "music",
+      "name": "On the clock",
+      "file": "audio/library/on-the-clock.mp3",
+      "source": 66.29
+    },
+    {
+      "id": "sb-f77b4e26",
+      "sceneId": "scene-001",
+      "start": 0.3,
+      "offset": 0,
+      "duration": 0.14,
+      "volume": 0.6,
+      "fadeIn": 0,
+      "fadeOut": 0,
+      "muted": false,
+      "kind": "sfx",
+      "name": "Pop",
+      "file": "audio/library/pop.mp3",
+      "source": 0.14
+    },
+    {
+      "id": "sb-7775b5e2",
+      "sceneId": "scene-003",
+      "start": 1.8,
+      "offset": 0,
+      "duration": 1,
+      "volume": 0.5,
+      "fadeIn": 0,
+      "fadeOut": 0,
+      "muted": false,
+      "kind": "sfx",
+      "name": "Soft whoosh",
+      "file": "audio/library/whoosh-soft.mp3",
+      "source": 1
+    },
+    {
+      "id": "sb-95b93c9a",
+      "sceneId": "scene-004",
+      "start": 2.9,
+      "offset": 0,
+      "duration": 0.6,
+      "volume": 0.45,
+      "fadeIn": 0,
+      "fadeOut": 0,
+      "muted": false,
+      "kind": "sfx",
+      "name": "Thud",
+      "file": "audio/library/thud.mp3",
+      "source": 0.6
+    },
+    {
+      "id": "sb-0fe451b9",
+      "sceneId": "scene-005",
+      "start": 1.3,
+      "offset": 0,
+      "duration": 0.14,
+      "volume": 0.4,
+      "fadeIn": 0,
+      "fadeOut": 0,
+      "muted": false,
+      "kind": "sfx",
+      "name": "Pop",
+      "file": "audio/library/pop.mp3",
+      "source": 0.14
+    },
+    {
+      "id": "sb-b413e0b5",
+      "sceneId": "scene-006",
+      "start": 1.3,
+      "offset": 0,
+      "duration": 0.6,
+      "volume": 0.5,
+      "fadeIn": 0,
+      "fadeOut": 0,
+      "muted": false,
+      "kind": "sfx",
+      "name": "Thud",
+      "file": "audio/library/thud.mp3",
+      "source": 0.6
+    }
+  ],
+  "captions": [
+    {
+      "id": "vo-f6b64a83",
+      "text": "St. Louis, 1904.",
+      "sceneId": "scene-001",
+      "start": 0.15,
+      "duration": 1.0857142857142856
+    },
+    {
+      "id": "vo-df258b59",
+      "text": "The strangest Olympic marathon ever run.",
+      "sceneId": "scene-001",
+      "start": 1.2357142857142855,
+      "duration": 2.7142857142857144
+    },
+    {
+      "id": "vo-9415f2b9",
+      "text": "Ninety degrees. Dust.",
+      "sceneId": "scene-002",
+      "start": 0.15,
+      "duration": 1.3054054054054054
+    },
+    {
+      "id": "vo-798a9347",
+      "text": "Almost no water.",
+      "sceneId": "scene-002",
+      "start": 1.4554054054054053,
+      "duration": 0.9945945945945945
+    },
+    {
+      "id": "vo-50ad9887",
+      "text": "Fred Lorz cramps up,",
+      "sceneId": "scene-003",
+      "start": 0.15,
+      "duration": 1.6538461538461537
+    },
+    {
+      "id": "vo-b559cec5",
+      "text": "and rides eleven miles in a car.",
+      "sceneId": "scene-003",
+      "start": 1.8038461538461537,
+      "duration": 2.646153846153846
+    },
+    {
+      "id": "vo-ea0792da",
+      "text": "Cuban postman F\u00e9lix Carvajal stops for apples,",
+      "sceneId": "scene-004",
+      "start": 0.15,
+      "duration": 2.76
+    },
+    {
+      "id": "vo-4e5df22a",
+      "text": "falls asleep, and finishes fourth.",
+      "sceneId": "scene-004",
+      "start": 2.9099999999999997,
+      "duration": 2.04
+    },
+    {
+      "id": "vo-825b2d5c",
+      "text": "Thomas Hicks is fading.",
+      "sceneId": "scene-005",
+      "start": 0.15,
+      "duration": 1.6417910447761197
+    },
+    {
+      "id": "vo-a5fba772",
+      "text": "His trainers give him brandy and strychnine.",
+      "sceneId": "scene-005",
+      "start": 1.7917910447761196,
+      "duration": 3.140817650876055
+    },
+    {
+      "id": "vo-f6e6fa2a",
+      "text": "They hold him up across the line.",
+      "sceneId": "scene-006",
+      "start": 0.15,
+      "duration": 2.726086956521739
+    },
+    {
+      "id": "vo-49999061",
+      "text": "He wins gold.",
+      "sceneId": "scene-006",
+      "start": 2.876086956521739,
+      "duration": 1.0739130434782609
+    },
+    {
+      "id": "vo-87225b41",
+      "text": "Today, marathons draw tens of thousands of",
+      "sceneId": "scene-007",
+      "start": 0.15,
+      "duration": 2.8394366197183096
+    },
+    {
+      "id": "vo-353572d1",
+      "text": "runners. And plenty of water.",
+      "sceneId": "scene-007",
+      "start": 2.9894366197183095,
+      "duration": 1.96056338028169
+    }
+  ],
+  "captionStyle": {
+    "look": "spoken",
+    "color": "#ffffff",
+    "accent": "#ffd84a",
+    "size": 76,
+    "y": 0.71
+  },
+  "layers": [],
+  "mutedTracks": [],
+  "normalize": true,
+  "notes": [
+    {
+      "from": "studio",
+      "sceneId": null,
+      "status": "done",
+      "text": "No voice is set up, so the narration is shown as captions. Add a voice in Settings, or import a recording in Editor View.",
+      "id": "db58b2b3",
+      "at": 1798008913288
+    },
+    {
+      "from": "studio",
+      "sceneId": null,
+      "status": "done",
+      "text": "\"The Strangest Marathon\" is planned as seven scenes: a dusty 1904 start, a lone water bucket, Fred Lorz riding off in a motor car, F\u00e9lix Carvajal napping under the apple tree, Thomas Hicks kept going on brandy and strychnine and held up across the line, then a blur to today's city marathon. The one splash of blue is water, a single bucket in 1904 and a whole table of full cups at the end.",
+      "id": "34050d79",
+      "at": 1798008913289
+    },
+    {
+      "from": "studio",
+      "sceneId": null,
+      "status": "done",
+      "text": "I reworked three scenes: the car now rolls in without hiding Lorz and his wave stays clear of his face, the brandy bottle and spoon are large enough to read, and at the finish nobody's arm covers a face, with the striped flags gone and the tape made smaller. These changes have not been rendered yet, and the car scene's ending was trimmed to fit its length, so those are the ones to watch on the next pass.",
+      "id": "1c31966a",
+      "at": 1798009749310
+    }
+  ],
+  "gen": {
+    "stage": "done",
+    "session": null,
+    "error": null
+  },
+  "createdAt": 1798008809112,
+  "updatedAt": 1798009749312,
+  "version": 40
+}

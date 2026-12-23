@@ -1,0 +1,32 @@
+{
+  "duration": 5,
+  "elements": [
+    {
+      "id": "runner-today",
+      "name": "Today's runner",
+      "type": "figure"
+    },
+    {
+      "id": "crowd",
+      "name": "Front row of runners",
+      "type": "group"
+    },
+    {
+      "id": "cup",
+      "name": "Cup of water",
+      "type": "group"
+    },
+    {
+      "id": "stamp",
+      "name": "Today",
+      "type": "text"
+    },
+    {
+      "id": "world",
+      "name": "City avenue and water table",
+      "type": "background"
+    }
+  ],
+  "at": 1798009649145,
+  "note": "First drawing"
+}

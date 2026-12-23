@@ -1,0 +1,27 @@
+{
+  "duration": 5.366666666666666,
+  "elements": [
+    {
+      "id": "you",
+      "name": "YOU",
+      "type": "text"
+    },
+    {
+      "id": "bar",
+      "name": "The bar",
+      "type": "shape"
+    },
+    {
+      "id": "label",
+      "name": "Counter label",
+      "type": "text"
+    },
+    {
+      "id": "count",
+      "name": "Day number",
+      "type": "text"
+    }
+  ],
+  "at": 1798003864259,
+  "note": "First drawing"
+}

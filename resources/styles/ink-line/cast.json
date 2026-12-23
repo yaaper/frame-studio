@@ -1,0 +1,4 @@
+{
+  "girl": { "build": "child", "height": 560, "hair": "bob", "outfit": "dress", "accent": "#f3efe4", "mood": 0.4 },
+  "man": { "build": "adult", "height": 700, "hair": "none", "extras": ["beard"], "outfit": "none" }
+}

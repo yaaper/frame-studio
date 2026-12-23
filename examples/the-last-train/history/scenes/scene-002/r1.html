@@ -1,0 +1,84 @@
+<style>
+.frame{background:#0d1a21}
+.art,.wx{position:absolute;inset:0;width:100%;height:100%}
+.vig{position:absolute;inset:0;background:radial-gradient(120% 75% at 46% 54%,transparent 45%,rgba(3,8,11,.8) 100%)}
+</style>
+<div class="frame" data-scene="scene-002">
+  <svg class="art" viewBox="0 0 1080 1920">
+    <defs>
+      <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#081015"/><stop offset=".3" stop-color="#0d1a21"/><stop offset=".62" stop-color="#1f4450"/><stop offset=".82" stop-color="#5d7f79"/></linearGradient>
+      <radialGradient id="cg"><stop offset="0" stop-color="#ffd79a" stop-opacity=".5"/><stop offset="1" stop-color="#ffd79a" stop-opacity="0"/></radialGradient>
+      <linearGradient id="dg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff0cf"/><stop offset=".5" stop-color="#ffd79a"/><stop offset="1" stop-color="#d79a62"/></linearGradient>
+      <radialGradient id="dglow"><stop offset="0" stop-color="#ffd79a" stop-opacity=".42"/><stop offset="1" stop-color="#d79a62" stop-opacity="0"/></radialGradient>
+      <linearGradient id="cone" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd79a" stop-opacity=".5"/><stop offset="1" stop-color="#d79a62" stop-opacity="0"/></linearGradient>
+    </defs>
+    <rect x="-200" y="-200" width="1480" height="2320" fill="url(#sky)" data-el="sky"/>
+    <g class="stars"></g>
+    <g data-depth=".3">
+      <path fill="#10252d" d="M930 640h400v1100H930Z"/>
+      <path fill="#0b1a20" d="M880 640h450v-70H930ZM560 236h760v22H560ZM852 258h8v40h-8Z"/>
+      <g class="clockhost" data-el="clock"></g>
+    </g>
+    <g data-depth=".55" data-el="train">
+      <circle cx="310" cy="1120" r="640" fill="url(#dglow)"/>
+      <path fill="#0a1216" d="M-300 1500V650q0-56 56-56H590q56 0 56 56v850Z"/>
+      <path fill="#060c10" d="M-300 1500h946v80h-946Z"/>
+      <path fill="#132a33" d="M-300 1130h946v8h-946Z"/>
+      <rect x="-90" y="800" width="180" height="260" rx="12" fill="#ffd79a"/>
+      <rect x="500" y="800" width="110" height="260" rx="12" fill="#ffd79a"/>
+      <rect x="170" y="740" width="280" height="742" fill="url(#dg)" data-el="doorway"/>
+      <path fill="#0a1216" d="M170 740h16v742h-16ZM434 740h16v742h-16ZM206 980h7v330h-7Z"/>
+    </g>
+    <g data-depth="1">
+      <path fill="#060c10" d="M-300 1560h1700v560H-300Z"/>
+      <path fill="url(#cone)" d="M170 1562H450L980 1920H-120Z"/>
+      <path fill="#5d7f79" opacity=".3" d="M-300 1560h1700v4H-300Z"/>
+      <g class="mist"><ellipse cx="820" cy="1560" rx="520" ry="52" fill="#5d7f79" opacity=".2"/></g>
+      <g class="pg"><g class="people"></g></g>
+    </g>
+    <g data-depth="1.6"><path fill="#04080a" d="M-170 -100h150v2200h-150ZM-40 520h110v26H-40Z"/></g>
+  </svg>
+  <canvas class="wx dust"></canvas>
+  <div class="vig"></div>
+</div>
+<script>
+RM.scene('scene-002', (s) => {
+  const { tl, D } = s
+  const stars = s.$('.stars')
+  for (let i = 0; i < 30; i++) s.svg('circle', { cx: s.rnd(640, 1080), cy: s.rnd(40, 900), r: s.rnd(0.8, 2.2), fill: '#c9d6cf', opacity: s.rnd(0.2, 0.7) }, stars)
+
+  const mkClock = (host, cx, cy, r) => {
+    const g = s.svg('g', {}, host)
+    s.svg('circle', { cx, cy, r: r * 3.2, fill: 'url(#cg)', class: 'cglow' }, g)
+    s.svg('circle', { cx, cy, r: r * 1.14, fill: '#081015' }, g)
+    s.svg('circle', { cx, cy, r, fill: '#ffd79a' }, g)
+    for (let i = 0; i < 12; i++) {
+      const a = i * Math.PI / 6, big = i % 3 === 0, r0 = r * (big ? 0.72 : 0.82)
+      s.svg('line', { x1: cx + Math.sin(a) * r0, y1: cy - Math.cos(a) * r0, x2: cx + Math.sin(a) * r * 0.92, y2: cy - Math.cos(a) * r * 0.92, stroke: '#081015', 'stroke-width': r * (big ? 0.075 : 0.04) }, g)
+    }
+    const hand = (len, w, tail) => {
+      const h = s.svg('g', {}, g)
+      s.svg('rect', { x: cx - len, y: cy - len, width: len * 2, height: len * 2, fill: '#000', 'fill-opacity': 0 }, h)
+      s.svg('rect', { x: cx - w / 2, y: cy - len, width: w, height: len + tail, rx: w / 2, fill: '#081015' }, h)
+      return h
+    }
+    const hr = hand(r * 0.5, r * 0.1, r * 0.1), mn = hand(r * 0.78, r * 0.07, r * 0.12), sc = hand(r * 0.84, Math.max(3, r * 0.03), r * 0.2)
+    s.svg('circle', { cx, cy, r: r * 0.08, fill: '#081015' }, g)
+    return { hr, mn, sc }
+  }
+  // The clock waits high in the corner, half noticed. It is what he will look up at.
+  const c = mkClock(s.$('.clockhost'), 856, 384, 86)
+  tl.fromTo(c.sc, { rotation: 172 }, { rotation: 172 - 24 * D, duration: D, ease: 'none' }, 0)
+
+  // He stands in the lit doorway, steps down, walks a few paces and runs out of reasons to walk.
+  const man = s.figure('.people', 'traveller', { x: 306, y: 1564, pose: 'stand', facing: 1 })
+  tl.fromTo('.pg', { y: -82 }, { y: 0, duration: 0.3, ease: 'power2.in' }, 0.62)
+  man.walk({ to: 640, at: 0.5, dur: 2.7 })
+  man.pose({ head: 16, lean: 3 }, { at: 3.2, dur: 0.6 })
+  // Head first, then the rest of him: something above is wrong.
+  man.pose({ head: -24, lean: -3 }, { at: 4.0, dur: 0.9, ease: 'sine.inOut' })
+
+  tl.fromTo('.mist', { x: -30 }, { x: 50, duration: D, ease: 'none' }, 0)
+  s.dust('.dust', { count: 70, color: '255,215,154', alpha: 0.55 })
+})
+</script>

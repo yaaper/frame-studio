@@ -1,0 +1,68 @@
+#!/usr/bin/env node
+// Stands in for Claude Code in tests. Speaks the same stream format and writes real files.
+// FAKE_MODE: ok | broken-once | always-broken | slow | crash | limit | outside
+import fs from 'node:fs'
+import path from 'node:path'
+const args = process.argv.slice(2)
+const mode = process.env.FAKE_MODE ?? 'ok'
+if (args[0] === '--version') { console.log('9.9.9 (Claude Code)'); process.exit() }
+if (args[0] === '--help') { console.log('--restricted --output-format --plugin-dir --tools --permission-prompts'); process.exit() }
+if (args[0] === 'auth') { console.log(JSON.stringify({ loggedIn: true, subscriptionType: 'test' })); process.exit() }
+const prompt = fs.readFileSync(0, 'utf8')
+const session = args.includes('--resume') ? args[args.indexOf('--resume') + 1] : 'fake-session'
+fs.appendFileSync(path.join(process.cwd(), '../logs/fake-calls.jsonl'), `${JSON.stringify({ args, prompt, env: Object.keys(process.env).filter((k) => /CLAUDE/.test(k)) })}\n`)
+const out = (m) => process.stdout.write(`${JSON.stringify({ session_id: session, ...m })}\n`)
+const wait = (ms) => new Promise((r) => setTimeout(r, ms))
+let n = 0
+async function write(file, text) {
+  const id = `t${++n}`
+  const full = path.resolve(process.cwd(), file)
+  out({ type: 'stream_event', event: { type: 'content_block_start', index: 0, content_block: { type: 'tool_use', id, name: 'Write' } } })
+  out({ type: 'stream_event', event: { type: 'content_block_delta', index: 0, delta: { type: 'input_json_delta', partial_json: `{"file_path": ${JSON.stringify(full)}, "content": "` } } })
+  await wait(mode === 'slow' ? 700 : 30)
+  fs.mkdirSync(path.dirname(full), { recursive: true })
+  fs.writeFileSync(full, text)
+  out({ type: 'assistant', message: { content: [{ type: 'tool_use', id, name: 'Write', input: { file_path: full } }] } })
+  out({ type: 'user', message: { content: [{ type: 'tool_result', tool_use_id: id, is_error: false }] } })
+}
+const finish = (text, ok = true) => { out({ type: 'result', subtype: ok ? 'success' : 'error_during_execution', is_error: !ok, result: text, permission_denials: [] }); process.exit(ok ? 0 : 1) }
+export const scene = (id, seconds, color, broken) => [`<style>.frame{background:${color}}h1{position:absolute;left:120px;top:700px;font:700 150px "Reel Wide";color:#fff;margin:0}.b{position:absolute;left:120px;top:1100px;width:200px;height:200px;background:#f7c548}</style><div class="frame" data-scene="${id}"><h1 data-el="word">Hello</h1><div class="b" data-el="square"></div></div><script>RM.scene('${id}', (s) => { ${broken ? 'nope.nope()' : ''}; s.tl.fromTo('.b', { x: 0 }, { x: 600, duration: ${seconds - 0.2}, ease: 'sine.inOut' }, 0) })</script>`,
+  JSON.stringify({ id, duration: seconds, elements: [{ id: 'word', name: 'The word', type: 'text' }, { id: 'square', name: 'Square', type: 'shape' }] })]
+const colors = ['#24443c', '#6b2f2a', '#2b3a67', '#4d3b5e']
+async function draw(id, seconds, broken) { const [h, j] = scene(id, seconds, colors[(Number(id.slice(6)) + Math.floor(Date.now() / 1000)) % 4], broken); await write(`scenes/${id}/scene.html`, h); await write(`scenes/${id}/scene.json`, j) }
+
+out({ type: 'system', subtype: 'init' })
+if (mode === 'limit') { out({ type: 'rate_limit_event', rate_limit_info: { status: 'rejected' } }); finish('usage limit reached', false) }
+if (/THIS STEP: story and storyboard only/.test(prompt)) {
+  await write('creative-direction.json', JSON.stringify({ title: 'Test film', logline: 'A square crosses the frame.', format: { odd: true }, palette: { a: '#fff' }, cast: {} }))
+  await write('storyboard.json', JSON.stringify({ title: 'Test film', music: { track: 'quiet-rooms', volume: 0.5 }, scenes: [1, 2, 3].map((k) => ({ id: `scene-00${k}`, name: `Part ${k}`, narration: /Narration: Yes/.test(prompt) ? `This is what the voice says in part ${k}, and no more.` : '', description: `Part ${k} of the test`, duration: k + 1, transition: { type: k === 2 ? 'crossfade' : 'cut', duration: 0 }, sound: [{ sound: 'pop', at: 0.5 }], captions: k === 2 ? [{ text: 'A caption', at: 0.2, duration: 1 }] : [] })) }))
+  finish('A **square** crosses the frame.\n- Three scenes.')
+}
+if (/Which square/.test(prompt) && !/The answer: /.test(prompt)) {
+  await write('question.json', JSON.stringify({ text: 'Which square do you mean?', options: ['The yellow one', 'The blue one'] }))
+  finish('')
+}
+if (/Reach too far/.test(prompt)) for (const id of ['scene-001', 'scene-002', 'scene-003']) await draw(id, 3, false).catch(() => {})
+if (/New words for the voice/.test(prompt)) {
+  const b = JSON.parse(fs.readFileSync('storyboard.json', 'utf8'))
+  b.scenes[1].narration = 'Now it says something else.'
+  await write('storyboard.json', JSON.stringify(b))
+  finish('The voice says something new.')
+}
+if (/Now draw the film|does not work yet|Draw scene-|Add a new scene|and said:|person said:/.test(prompt)) {
+  const jobs = /Now draw the film/.test(prompt) ? [...prompt.matchAll(/^- (scene-\d{3}) “[^”]*”: ([\d.]+) s/gm)].map((m) => [m[1], Number(m[2])]) : (() => { const id = /scene-\d{3}/.exec(prompt)[0]; const f = `scenes/${id}/scene.json`; const len = /([\d.]+) s\b/.exec(prompt); return [[id, fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, 'utf8')).duration : Number(len?.[1] ?? 3)]] })()
+  // “Break it” stays broken through every repair of that request.
+  const flag = path.join(process.cwd(), '../logs/stuck')
+  if (/Break it/.test(prompt)) fs.writeFileSync(flag, ''); else if (!/does not work yet/.test(prompt)) fs.rmSync(flag, { force: true })
+  const stuck = fs.existsSync(flag)
+  let k = 0
+  for (const [id, s] of jobs) {
+    if (mode === 'crash' && k === 1) { console.error('lost connection'); process.exit(1) }
+    const first = !/does not work yet/.test(prompt)
+    await draw(id, s, stuck ? true : mode === 'always-broken' ? k === 0 : mode === 'broken-once' && first && k === 0)
+    k++
+  }
+  finish('Drawn.')
+}
+await wait(100)
+finish('Looks good.')

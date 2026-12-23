@@ -1,0 +1,32 @@
+{
+  "duration": 3.2,
+  "elements": [
+    {
+      "id": "start",
+      "name": "START",
+      "type": "text"
+    },
+    {
+      "id": "badly",
+      "name": "BADLY",
+      "type": "text"
+    },
+    {
+      "id": "now",
+      "name": "Quiet line",
+      "type": "text"
+    },
+    {
+      "id": "day-one",
+      "name": "DAY 1 tag",
+      "type": "text"
+    },
+    {
+      "id": "progress",
+      "name": "Day one bar",
+      "type": "shape"
+    }
+  ],
+  "at": 1798003975369,
+  "note": "Review fixes"
+}

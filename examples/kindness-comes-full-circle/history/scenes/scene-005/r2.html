@@ -1,0 +1,70 @@
+<style>
+.frame{background:#f1ecdf}
+.art,.wx{position:absolute;inset:0;width:100%;height:100%}
+.line{fill:none;stroke:#1d1f1e;stroke-width:10;stroke-linecap:round;stroke-linejoin:round}
+.thin{stroke-width:6}
+.pap{fill:#f1ecdf}
+</style>
+<div class="frame" data-scene="scene-005">
+  <svg class="art" viewBox="0 0 1080 1920">
+    <g class="world" data-depth="1">
+      <g class="ground" data-el="ground" data-color="stroke">
+        <path class="line" d="M-220 1502C60 1494 380 1507 620 1499S1010 1506 1300 1498"/>
+        <path class="line thin" d="M96 1556c40-6 92-4 128 2M452 1590c60-7 130-4 190 3M810 1552c34-5 80-3 112 2"/>
+      </g>
+      <g class="bench" data-el="bench">
+        <path class="line" d="M-60 1375L234 1370"/>
+        <path class="line" d="M198 1372L201 1496"/>
+        <path class="line thin" d="M-60 1282L238 1276M204 1278L202 1368"/>
+      </g>
+      <!-- the sapling, years on -->
+      <g class="tree" data-el="tree">
+        <path class="line tl1" d="M962 1498C955 1380 970 1250 963 1096"/>
+        <path class="line thin tl1" d="M964 1250q-50-30-74-92M963 1190q46-30 66-88"/>
+        <path class="line tl1" d="M838 1014C798 934 850 852 922 852C952 780 1052 790 1072 862C1142 882 1152 982 1092 1024C1062 1092 962 1104 930 1062C890 1082 850 1054 838 1014Z"/>
+      </g>
+      <!-- the sign leans further now -->
+      <g class="stop" data-el="bus-stop" transform="rotate(5 560 1498)">
+        <path class="line" d="M560 1498C557 1210 564 930 561 688"/>
+        <path class="line pap" d="M498 624C496 584 528 556 564 558C602 560 628 590 626 626C624 664 594 688 560 686C524 684 500 660 498 624Z"/>
+        <path class="line thin" d="M530 604l60-2q9 2 9 13l1 24l-73 2l-2-25q0-9 5-12ZM546 642v8M584 641v8"/>
+      </g>
+      <g class="puddle">
+        <path class="line thin" d="M588 1548q70-20 150 0q-70 18-150 0Z"/>
+        <path class="line thin rip" d="M636 1548q26-8 54 0"/>
+      </g>
+      <g class="people"></g>
+    </g>
+  </svg>
+  <canvas class="wx rain"></canvas>
+</div>
+<script>
+RM.scene('scene-005', (s) => {
+  const { tl } = s
+  // She stands where he stood, in his hunch. Nothing over her.
+  const woman = s.figure('.people', 'girl-grown', { x: 368, y: 1500, facing: -1, mood: -0.45, stroke: 11,
+    pose: { lean: 7, head: 8, armR: [38, 112], armL: [30, 118], legL: [0, 0], legR: [0, 0], mood: -0.5 } })
+  woman.pose({ mood: -0.5 }, { at: 0, dur: 0.01 })
+
+  s.rain('.rain', { count: 108, color: '29,31,30', alpha: 0.62, speed: 0.68, wind: -150, size: 1.5 })
+  s.draw('.tl1', { at: 0, dur: 0.65, each: 0.1 })
+  tl.fromTo('.rip', { scaleX: 0.3, opacity: 1 }, { scaleX: 1.5, opacity: 0, duration: 1.3, ease: 'none', repeat: -1 }, 0)
+
+  // Up at the sky.
+  woman.pose({ lookY: -0.7 }, { at: 0.85, dur: 0.18 })
+  woman.pose({ head: -18, lean: 3 }, { at: 0.95, dur: 0.45 })
+  // Down the road for the bus.
+  woman.pose({ head: -2, lean: 12, lookY: 0 }, { at: 1.65, dur: 0.45, ease: 'sine.inOut' })
+  // Nothing is coming.
+  woman.pose({ head: 20, lean: 10, lift: -8, mood: -0.75, lookY: 0.6 }, { at: 2.4, dur: 0.7, ease: 'power2.inOut' })
+  // She wipes the rain from her face with a sleeve. It does not help.
+  woman.pose({ armR: [118, 128], head: 12 }, { at: 3.55, dur: 0.3, ease: 'power2.out' })
+  woman.pose({ armR: [126, 118] }, { at: 3.88, dur: 0.16 })
+  woman.pose({ armR: [38, 112], head: 20 }, { at: 4.08, dur: 0.4, ease: 'power2.inOut' })
+  // Head down. A shiver, the same one he had.
+  woman.pose({ lean: 14, lift: -13 }, { at: 4.75, dur: 0.12 })
+  woman.pose({ lean: 10, lift: -8 }, { at: 4.89, dur: 0.14 })
+  woman.pose({ lean: 13, lift: -12, head: 23 }, { at: 5.06, dur: 0.11 })
+  woman.pose({ lean: 10, lift: -8 }, { at: 5.19, dur: 0.25 })
+})
+</script>

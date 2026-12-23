@@ -1,0 +1,42 @@
+{
+  "duration": 5.5,
+  "elements": [
+    {
+      "id": "sky",
+      "name": "Night sky",
+      "type": "background"
+    },
+    {
+      "id": "station",
+      "name": "Station wall",
+      "type": "group"
+    },
+    {
+      "id": "window",
+      "name": "Lit window",
+      "type": "shape"
+    },
+    {
+      "id": "clock",
+      "name": "Platform clock",
+      "type": "group"
+    },
+    {
+      "id": "bench",
+      "name": "Empty bench",
+      "type": "group"
+    },
+    {
+      "id": "dog",
+      "name": "The dog",
+      "type": "group"
+    },
+    {
+      "id": "traveller",
+      "name": "The traveller",
+      "type": "figure"
+    }
+  ],
+  "at": 1798004181284,
+  "note": "First drawing"
+}

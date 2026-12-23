@@ -1,0 +1,82 @@
+<style>
+.art{position:absolute;inset:0;width:100%;height:100%}
+.k{stroke:#141414;stroke-width:15;stroke-linejoin:round;stroke-linecap:round}
+.r{stroke:#ff4a3d;stroke-width:15;stroke-linejoin:round;stroke-linecap:round}
+.time{position:absolute;left:236px;top:190px;margin:0;font:800 120px/1 "Reel Text";letter-spacing:-.02em;color:#141414}
+</style>
+<div class="frame" data-scene="scene-001">
+  <svg class="art" viewBox="0 0 1080 1920">
+    <g class="moon"></g>
+    <!-- The replay. Red belongs to it and to nothing else. -->
+    <g class="bubble">
+      <path class="r" fill="#ffffff" data-el="bubble" data-color="stroke" d="M240 900C110 890 70 730 190 660C150 500 320 400 450 470C530 360 760 360 820 480C960 450 1030 600 940 690C1030 780 950 920 810 890C730 970 580 960 520 900C440 960 310 960 240 900Z"/>
+      <circle class="r dot1" fill="#ffffff" cx="500" cy="1012" r="26"/>
+      <circle class="r dot2" fill="#ffffff" cx="462" cy="1066" r="14"/>
+      <path class="k" fill="none" style="stroke-width:11" d="M290 846H850"/>
+      <g class="memory"></g>
+    </g>
+    <!-- The bed. -->
+    <path class="k" fill="none" d="M-40 1700H1120"/>
+    <path class="k" fill="#ffffff" d="M96 1690V1270H130V1690Z"/>
+    <path class="k" fill="#ffffff" d="M130 1480Q150 1390 270 1410Q330 1424 324 1500H130Z"/>
+    <g class="people"></g>
+    <path class="k" fill="#2f6fe0" data-el="blanket" d="M330 1492Q420 1432 520 1464Q700 1510 960 1492V1646H130V1516Q240 1540 330 1492Z"/>
+    <g class="flap">
+      <path fill="#2f6fe0" d="M330 1492Q420 1432 520 1464Q700 1510 960 1492V1646H130V1516Q240 1540 330 1492Z"/>
+      <path class="k" fill="none" d="M130 1646V1516Q240 1540 330 1492Q420 1432 520 1464Q700 1510 960 1492V1646"/>
+    </g>
+    <path class="k" fill="#ffffff" d="M960 1690V1420H994V1690Z"/>
+  </svg>
+  <p class="time" data-el="time">3:00 AM</p>
+</div>
+<script>
+RM.scene('scene-001', (s) => {
+  const { tl } = s
+  s.sheet('white')
+  s.doodle('.moon', 'moon', { x: 140, y: 252, size: 120, fill: '#2f6fe0', name: 'moon' })
+
+  // Awake and stuck: the body is still, the thought does the moving.
+  const me = s.figure('.people', 'you', { x: 340, y: 1600, height: 640, pose: 'sit', facing: 1 })
+  me.pose({ lean: -4, head: -8, armL: [34, 40], armR: [40, 50], lookY: -0.7, lookX: 0.5, mood: -0.5, brow: 0.6 }, { at: 0, dur: 0.01 })
+
+  // The memory: you wave at someone who was waving at the person behind you.
+  const mem = s.$('.memory')
+  const other = s.figure('.memory', 'friend', { x: 310, y: 842, height: 250, stroke: 11, pose: 'stand', facing: 1 })
+  const past = s.figure('.memory', 'you', { name: 'you-small', x: 545, y: 842, height: 270, stroke: 11, pose: 'wave', facing: 1 })
+  const them = s.figure('.memory', 'stranger', { x: 790, y: 842, height: 270, stroke: 11, pose: 'wave', facing: -1 })
+  const hand = s.svg('g', {}, mem)
+  const palm = s.svg('circle', { r: 21, fill: '#ff4a3d', stroke: '#141414', 'stroke-width': 9 }, hand)
+  past.hold('R', hand, {})
+  them.pose({ mood: 0.8, lookY: -0.3 }, { at: 0, dur: 0.01 })
+
+  const replay = (t, k, first) => {
+    const d = first ? 0.01 : 0.14
+    past.pose('wave', { at: t, dur: d })
+    past.pose({ mood: 0.9, brow: 0, jaw: 0, lookX: 0.6 }, { at: t + 0.01, dur: d })
+    other.pose('stand', { at: t, dur: d })
+    other.pose({ mood: 0.2 }, { at: t + 0.01, dur: d })
+    // The real target answers. The smile dies with the hand still up.
+    other.pose('wave', { at: t + 0.4 * k, dur: 0.14, ease: 'back.out(2)' })
+    other.pose({ mood: 0.9 }, { at: t + 0.42 * k, dur: 0.1 })
+    past.pose({ mood: -1, brow: 1, jaw: 0.7, lookX: -1 }, { at: t + 0.58 * k, dur: 0.14, ease: 'power3.out' })
+  }
+  replay(0, 1, true)
+  replay(1.0, 0.85)
+  replay(2.0, 0.7)
+
+  tl.fromTo('.bubble', { scale: 0.95, origin: '480px 1000px' }, { scale: 1, duration: 0.4, ease: 'back.out(2)' }, 0)
+  tl.fromTo('.bubble', { scale: 1 }, { scale: 1.03, duration: 0.16, ease: 'back.out(3)', immediateRender: false }, 1.0)
+  tl.fromTo('.bubble', { scale: 1.03 }, { scale: 1.06, duration: 0.2, ease: 'back.out(3)', immediateRender: false }, 2.0)
+  tl.fromTo(palm, { scale: 1 }, { scale: 1.6, duration: 0.12, repeat: 3, yoyo: true, ease: 'power2.out' }, 2.02)
+
+  // Each replay lands a little harder on the person in bed.
+  me.emote('sweat', { at: 1.3, dur: 1.9 })
+  me.pose({ jaw: 0.6, mood: -1, brow: 1, head: -12 }, { at: 1.3, dur: 0.16, ease: 'power3.out' })
+  me.pose({ lean: -9, head: -15, lookX: 0.8 }, { at: 2.05, dur: 0.14, ease: 'power3.out' })
+  // Blanket up, eyes still on it.
+  me.pose({ lean: 8, head: 12, jaw: 0, armR: [60, 108], armL: [54, 112], lookY: -0.9, lookX: 0.4 }, { at: 2.55, dur: 0.2, ease: 'back.out(1.6)' })
+  tl.to('.flap', { y: -120, duration: 0.24, ease: 'back.out(1.8)' }, 2.62)
+  me.pose({ lookX: -0.3 }, { at: 3.0, dur: 0.1 })
+  me.pose({ lookX: 0.6 }, { at: 3.2, dur: 0.1 })
+})
+</script>

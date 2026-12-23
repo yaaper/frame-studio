@@ -1,0 +1,95 @@
+# Architecture
+
+```
+ window (React)                main process                       outside
+┌───────────────────┐  named  ┌──────────────────────────┐
+│ Home, Looks, …    │ requests│ store      one project    │
+│ Director │ Editor │────────▶│            state, saved   │
+│   └ one store ┘   │◀────────│ production story → film   │──▶ Claude Code
+│                   │ events  │ checks     draws + tests  │
+│ film page         │         │ exporter   frames → MP4   │──▶ export processes ──▶ ffmpeg
+│ (locked iframe)   │         │ protocol   reel://        │
+└───────────────────┘         └──────────────────────────┘
+```
+
+## A film is a web page that can be asked for any moment
+
+Each scene is one HTML file: drawing, styles, and one call to `RM.scene(id, build)` that fills a timeline. Nothing in it runs on a clock. `seek(t)` sets every value for time `t`, so playing, scrubbing and exporting are the same operation and always give the same picture.
+
+- `resources/lib/engine.js`: timelines, easing, colour and path animation
+- `resources/lib/kit.js`: figures, props, light, weather and type, shared by all looks
+- `resources/lib/toon.js`: cartoon and stick people, their clothes and faces, and twelve animals
+- `resources/lib/world.js`: small 3D sets with a moving camera, light, shadows and depth, drawn on canvas
+- `resources/lib/hand.js`: pencil, chalk, marker and pen lines, paper and boards, about fifty small ready drawings
+- `resources/lib/player.js`: puts scenes in order, adds transitions, captions, titles and hand edits, plays sound, answers the window
+
+All of this was written for this project. `src/shared/compile.ts` joins the scenes into one `film.html`. Each scene lives in its own shadow root, so styles cannot leak.
+
+### Adding a look
+
+1. An entry in `src/shared/styles.ts`: name, fonts, how captions look, whether a voice tells it
+2. `resources/styles/<id>/scene.html` and `cast.json`: one finished scene. Claude reads it as the standard to reach
+3. `resources/plugin/skills/style-<id>/SKILL.md`: the rules of the look, in one page
+4. `node scripts/make-previews.ts <id>` draws the preview, the poster and the thumbnail
+
+The unit tests fail if any of these is missing.
+
+## One project, two views
+
+`src/shared/model.ts` describes a project. Every change is one of the operations in `src/shared/ops.ts`, applied by a pure function. The main process holds the truth: check the operation, apply it, save `project.json` atomically, rebuild the film page, tell the window.
+
+Director and Editor are two layouts over that same state and the same player. The film page sits on one stage that glides between them and is never loaded again for a switch, so selection, playhead and undo stay. When a film changes, the new page loads behind the old one and they swap at the same moment.
+
+| Part of the window (`src/renderer/src/studio`) | |
+|---|---|
+| `Workspace`, `Header` | the frame both views share, shortcuts, switching |
+| `Director`, `Desk`, `Composer` | filmstrip, storyboard, talking to Claude |
+| `Editor`, `Panels`, `Inspector`, `Timeline`, `Handles` | the Editor's panels and the handles on the picture |
+| `Stage` | the one film page, and where it sits on the screen |
+
+Only the scene in the middle plays. Its neighbours, the storyboard and the timeline use the small stills every scene keeps of itself.
+
+Sounds and captions belong to a scene and are placed relative to it, so they follow when scenes move. A scene that is too short for its voice is made longer before it is drawn. When the words of the voice change, only those scenes are spoken and captioned again.
+
+## Hand edits stay out of Claude's files
+
+Moving or recolouring something in the Editor stores an *override* next to the scene. The player applies it on top. Claude can redraw a scene without erasing your edits, and you can remove them without touching the drawing. The Inspector offers only what a part really has. A locked part refuses hand edits, in the window and in the main process.
+
+## Versions and undo
+
+- Every drawing of a scene is kept as `history/scenes/<scene>/rN.html` and never overwritten
+- Undo steps back through whole project states. A direction to Claude is one step, however many files it touched
+- A snapshot is saved before each direction, and survives a restart
+
+## From story to film (`production.ts`)
+
+1. **Storyboard.** Claude writes a creative direction and a storyboard. Both are checked. Lengths are fitted to the exact number of frames
+2. **Scenes.** Claude draws them in order. Each finished file is checked at once, and appears in the filmstrip while the next is being drawn
+3. **Checks** (`checks.ts`). First the text: no network, timers, clock, randomness or outside code. Then the scene is really drawn at 12 moments, looking for errors, empty frames, things outside the picture, and motion longer than the scene. Exact errors go back to Claude, at most twice
+4. **Review.** Claude looks at sheets of the real frames and fixes what is wrong
+
+A change to one scene only hands over that scene, and only that scene is taken back, whatever else was touched. If something fails, the last good version stays in the film. When Claude has to ask something, the question appears where you direct, and nothing changes until you answer.
+
+## Moving the films (`storage.ts`)
+
+On the same disk a film folder is renamed, and all go back if one cannot. To another disk everything is first copied into `.arriving` and compared, then the setting changes, then the originals go. At every moment one complete set exists and the setting points at it. No film can be changed while this runs.
+
+## Export (`exporter.ts`, `worker.ts`)
+
+The film page is frozen first, so you can keep editing. The frames are shared between separate processes. Each asks its page for a frame and reads it back together with a small strip of black and white cells that spells the frame number. A frame with the wrong number is asked for again, never written. The parts are joined, the sound is mixed at a steady level, and the result is measured: size, frame count, length, empty stretches. Progress is the count of frames written. Cancelling stops the processes and removes the temporary files.
+
+## Keeping scenes locked in
+
+Scenes are treated as untrusted code.
+
+| Layer | What it does |
+|---|---|
+| Text check | Refuses scenes that mention network, storage, timers, or outside scripts |
+| Content policy | `default-src 'none'`. Only files of the same film load |
+| Sandboxed frame | The page has no origin, no access to the window, no storage, no pop-ups |
+| `reel://` | Serves only the film page, sounds, pictures and previews of that one project. History and project data are refused. Real paths are checked, links included |
+| Process | No Node, isolated context, and the system sandbox |
+
+The window itself can only call the names listed in `src/shared/api.ts`. The preload checks the name, and the main process checks the sender and the exact shape of the data. No request takes a command, and folders can only be chosen in the system's own dialog: a folder that was not picked there is refused.
+
+`test/e2e/export-security.test.ts` tries each of these from inside a running scene.

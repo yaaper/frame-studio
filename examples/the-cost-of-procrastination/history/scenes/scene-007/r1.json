@@ -1,0 +1,32 @@
+{
+  "duration": 4.3,
+  "elements": [
+    {
+      "id": "open",
+      "name": "First quiet line",
+      "type": "text"
+    },
+    {
+      "id": "open-2",
+      "name": "First quiet line, part two",
+      "type": "text"
+    },
+    {
+      "id": "do",
+      "name": "Second quiet line",
+      "type": "text"
+    },
+    {
+      "id": "two",
+      "name": "2 MIN",
+      "type": "text"
+    },
+    {
+      "id": "fill",
+      "name": "Progress bar",
+      "type": "shape"
+    }
+  ],
+  "at": 1798003904914,
+  "note": "First drawing"
+}

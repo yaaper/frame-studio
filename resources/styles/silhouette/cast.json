@@ -1,0 +1,3 @@
+{
+  "traveller": { "look": "solid", "build": "adult", "height": 640, "color": "#0b1216", "hair": "hat", "outfit": "coat", "rim": { "color": "#ffc98a", "dx": 5, "dy": -3 } }
+}

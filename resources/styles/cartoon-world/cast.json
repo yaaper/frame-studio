@@ -1,0 +1,3 @@
+{
+  "sailor": { "look": "toon", "build": "adult", "hat": "flatcap", "hatColor": "#2c3a5e", "accent": "#c8423a", "hair": "short", "hairColor": "#8a4a22", "outfit": "stripes", "shirt": "#f4efe2", "trousers": "#2c3a5e", "extras": ["beard"] }
+}
