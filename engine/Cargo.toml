@@ -39,6 +39,7 @@ gtk = "0.18"
 soup = { package = "soup3", version = "0.5" }
 
 [profile.dev]
+opt-level = 1
 debug = "line-tables-only"
 [profile.dev.package."*"]
 debug = false

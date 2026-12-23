@@ -82,9 +82,14 @@ pub fn can_write(dir: &Path) -> Res {
     let _ = fs::remove_file(probe);
     Ok(())
 }
-/// Free room on the disk a folder is on.
-#[cfg(unix)]
+/// Free room on the disk a folder is on. Tests can pretend that a disk is full.
 pub fn free_at(dir: &Path) -> Option<f64> {
+    #[cfg(debug_assertions)]
+    if let Some(n) = fs::read_to_string(crate::settings::user_dir("room.txt")).ok().and_then(|t| t.trim().parse().ok()) { return Some(n) }
+    room(dir)
+}
+#[cfg(unix)]
+fn room(dir: &Path) -> Option<f64> {
     use std::os::unix::ffi::OsStrExt;
     let c = std::ffi::CString::new(standing(dir).as_os_str().as_bytes()).ok()?;
     let mut s: libc::statvfs = unsafe { std::mem::zeroed() };
@@ -92,7 +97,7 @@ pub fn free_at(dir: &Path) -> Option<f64> {
     (unsafe { libc::statvfs(c.as_ptr(), &mut s) } == 0).then(|| s.f_bavail as f64 * s.f_frsize as f64)
 }
 #[cfg(windows)]
-pub fn free_at(dir: &Path) -> Option<f64> {
+fn room(dir: &Path) -> Option<f64> {
     use std::os::windows::ffi::OsStrExt;
     #[link(name = "kernel32")]
     unsafe extern "system" { fn GetDiskFreeSpaceExW(dir: *const u16, mine: *mut u64, total: *mut u64, free: *mut u64) -> i32; }

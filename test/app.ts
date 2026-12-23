@@ -1,63 +1,51 @@
-import { _electron, type ElectronApplication, type Page } from 'playwright-core'
-import { spawn } from 'node:child_process'
+import { execFileSync, spawn } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
 import { Project, type Scene } from '../src/shared/model.ts'
 import { captionStyleOf } from '../src/shared/styles.ts'
+import { open, type App, type Page } from './window.ts'
+export type { App, Page } from './window.ts'
 
 export const root = path.resolve(import.meta.dirname, '..')
 let hidden: Promise<string> | null = null
-export const unseen = process.platform === 'linux' && process.env.REEL_DISPLAY !== 'real'
-export const UNSEEN = { WAYLAND_DISPLAY: 'none', XDG_SESSION_TYPE: 'x11', ELECTRON_OZONE_PLATFORM_HINT: 'x11' }
-export const UNSEEN_ARGS = ['--ozone-platform=x11', '--mute-audio']
 /** Test windows open on a private, invisible display, so they never cover or catch what a person is doing. */
 export function display(): Promise<string> {
-  if (process.platform !== 'linux' || process.env.REEL_DISPLAY === 'real') return Promise.resolve(process.env.DISPLAY ?? '')
-  return (hidden ??= new Promise((ok, no) => {
+    return (hidden ??= new Promise((ok, no) => {
     const x = spawn('Xvfb', ['-displayfd', '3', '-screen', '0', '1920x1200x24', '-nolisten', 'tcp'], { stdio: ['ignore', 'ignore', 'ignore', 'pipe'] })
     process.on('exit', () => x.kill())
     x.once('error', () => no(new Error('Tests need Xvfb (sudo apt install xvfb), or REEL_DISPLAY=real to use the real screen')))
     x.stdio[3]!.once('data', (d: Buffer) => { ok(`:${String(d).trim()}`); x.unref(); (x.stdio[3] as unknown as { unref(): void }).unref() })
   }))
 }
-/** Takes a picture with the app's own capture. The test tool's screenshot call sometimes never returns while a film page is being swapped. */
-export async function shoot(app: ElectronApplication, page: Page, file: string, part?: string) {
-  const r = part ? await page.locator(part).evaluate((e) => { const b = e.getBoundingClientRect(); return { x: Math.round(b.x), y: Math.round(b.y), width: Math.round(b.width), height: Math.round(b.height) } }) : null
-  // The film paints in its own process, so both pages have to have shown their latest frame.
+/** Takes a picture of the window, or of one part of it. */
+export async function shoot(page: Page, file: string, part?: string) {
   const painted = () => new Promise<void>((ok) => { requestAnimationFrame(() => requestAnimationFrame(() => ok())); setTimeout(ok, 1000) })
-  await Promise.all(page.frames().map((f) => f.evaluate(painted).catch(() => {})))
+  await page.evaluate(painted)
+  await page.film.evaluate(painted).catch(() => {})
   await page.waitForTimeout(60)
-  const url = page.url()
-  for (let k = 0; k < 4; k++) {
-    const png = await app.evaluate(async ({ BrowserWindow }, [r, url]) => {
-      const shot = BrowserWindow.getAllWindows().find((w) => w.webContents.getURL() === url)!.webContents.capturePage(r ?? undefined).then((i) => (i.isEmpty() ? '' : i.toPNG().toString('base64')))
-      return Promise.race([shot, new Promise<string>((ok) => setTimeout(() => ok(''), 2500))])
-    }, [r, url] as const)
-    if (png) { fs.writeFileSync(file, Buffer.from(png, 'base64')); return file }
+  await page.picture(file)
+  if (part) {
+    const b = await page.locator(part).boundingBox()
+    const [w, h] = await page.evaluate(() => [innerWidth, innerHeight])
+    const x = Math.max(0, Math.round(b.x)); const y = Math.max(0, Math.round(b.y))
+    const cut = `${file}.cut.png`
+    execFileSync('ffmpeg', ['-v', 'error', '-y', '-i', file, '-vf', `crop=${Math.min(Math.round(b.width), w - x)}:${Math.min(Math.round(b.height), h - y)}:${x}:${y}`, '-frames:v', '1', cut])
+    fs.renameSync(cut, file)
   }
-  throw new Error('The window could not be captured')
+  return file
 }
-export async function launch(home: string): Promise<{ app: ElectronApplication; page: Page; errors: string[] }> {
+/** The program under test: this repository's own build, or REEL_APP=<program> for an installed one. */
+export const program = () => process.env.REEL_APP ?? path.join(root, 'engine/target/debug/reel-maker')
+export async function launch(home: string): Promise<{ app: App; page: Page; errors: string[] }> {
   fs.mkdirSync(home, { recursive: true })
-  // REEL_GPU=1 draws with the real graphics card and no screen at all, for measuring.
-  const gpu = !!process.env.REEL_GPU
-  const env = { ...process.env, REEL_HOME: path.join(home, 'videos'), REEL_USER_DATA: path.join(home, 'data'), REEL_QUIET: '1', DISPLAY: gpu ? '' : await display() } as Record<string, string>
-  delete env.ELECTRON_RUN_AS_NODE
-  // On a Wayland desktop the app finds the real screen by itself, whatever DISPLAY says. So the way there is closed:
-  // X11 only, a Wayland name that does not exist, and no sound out of the speakers.
-  if (unseen) Object.assign(env, UNSEEN)
-  // Without the one-time setup step an unpacked build has no sandbox helper, so tests run without it.
-  // REEL_SANDBOX=1 turns it on. REEL_APP=<program> tests a packaged build.
-  const box = process.env.REEL_SANDBOX
-  const packed = process.env.REEL_APP
-  const app = await _electron.launch({ executablePath: packed ?? path.join(root, 'node_modules/electron/dist/electron'), args: [...(gpu ? ['--ozone-platform=headless', '--use-angle=gl-egl', '--ignore-gpu-blocklist', '--mute-audio'] : unseen ? UNSEEN_ARGS : []), ...(box ? [] : ['--no-sandbox']), ...(packed ? [] : [root])], chromiumSandbox: !!box, env, timeout: 60000 })
-  const page = await app.firstWindow()
-  const errors: string[] = []
-  page.on('pageerror', (e) => errors.push(e.message))
-  page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()) })
-  await page.waitForFunction(() => 'studio' in window)
-  return { app, page, errors }
+  const env = { ...process.env, REEL_HOME: path.join(home, 'videos'), REEL_USER_DATA: path.join(home, 'data'), REEL_QUIET: '1', REEL_MUTE: '1' } as Record<string, string>
+  // The way to the real screen is closed. REEL_DISPLAY=real opens it, and REEL_DISPLAY=<name> uses a hidden desktop that has the graphics card.
+  if (process.env.REEL_DISPLAY && process.env.REEL_DISPLAY !== 'real') Object.assign(env, { WAYLAND_DISPLAY: process.env.REEL_DISPLAY, GDK_BACKEND: 'wayland' })
+  else if (process.env.REEL_DISPLAY !== 'real') { Object.assign(env, { DISPLAY: await display(), GDK_BACKEND: 'x11' }); delete env.WAYLAND_DISPLAY }
+  return open(program(), env)
 }
+/** Answers the next questions of the system's file dialogs. */
+export const choose = (home: string, files: string[]) => fs.writeFileSync(path.join(home, 'data/picks.json'), JSON.stringify(files))
 /** Lay a finished one-look film into the projects folder, the way the app itself stores it. */
 export function plant(home: string, style: string, seconds: number[], extra: Partial<Project> = {}): string {
   const src = path.join(root, 'resources/styles', style)

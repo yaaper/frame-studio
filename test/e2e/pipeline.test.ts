@@ -53,7 +53,7 @@ test('sends exact errors back and recovers from a broken scene', async (t) => {
   await settled(s.page)
   assert.deepEqual(s.project(id).scenes.map((x: any) => x.state), ['ready', 'ready', 'ready'])
   const fix = calls(s.file(id, 'logs/fake-calls.jsonl')).find((c) => /does not work yet/.test(c.prompt))
-  assert.match(fix.prompt, /nope is not defined/)
+  assert.match(fix.prompt, /ReferenceError: .*\bnope\b/)
 })
 test('marks a scene that cannot be repaired and keeps the others', async (t) => {
   const s = await studio(undefined, { fake: 'always-broken' })
@@ -64,7 +64,7 @@ test('marks a scene that cannot be repaired and keeps the others', async (t) => 
   const p = s.project(id)
   assert.deepEqual(p.scenes.map((x: any) => x.state), ['failed', 'ready', 'ready'])
   assert.match(p.gen.error, /1 scene could not be drawn/)
-  await assert.rejects(call(s.page, 'export.start', { id, options: { height: 720, fps: 30, quality: 'draft', shape: 'film', sound: true, dir: (await call(s.page, 'settings.get')).exportDir, name: 'x' } }).then(async () => { await until(async () => !!(await s.page.evaluate(() => (window as any).log.some((l: string) => l.startsWith('! ')))), 'an error'); throw new Error('refused') }), /refused/)
+  await assert.rejects(call(s.page, 'export.start', { id, options: { height: 720, fps: 30, quality: 'draft', shape: 'film', sound: true, dir: (await call(s.page, 'settings.get')).exportDir, name: 'x' } }), /has not been drawn yet/)
 })
 test('stops cleanly, then continues with only the missing scenes', async (t) => {
   const s = await studio(undefined, { fake: 'slow' })

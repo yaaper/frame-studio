@@ -98,24 +98,30 @@ test('a scene is locked in: no Node, no network, no files, no studio', async () 
     const t = async (fn: () => unknown) => { try { return String(await fn()) } catch (e) { return `blocked ${(e as Error).name}` } }
     const img = (src: string) => new Promise((ok) => { const i = new Image(); i.onload = () => ok('loaded'); i.onerror = () => ok('blocked'); i.src = src })
     return {
-      node: typeof (window as any).require + typeof (window as any).process, studio: typeof (window as any).studio, origin: location.origin && self.origin,
+      node: typeof (window as any).require + typeof (window as any).process, studio: typeof (window as any).studio + typeof (window as any).__TAURI_INTERNALS__ + typeof (window as any).ipc,
+      engine: await t(() => fetch('ipc://localhost/studio', { method: 'POST', body: '{"name":"settings.get"}' })), message: await t(async () => { const h = (window as any).webkit?.messageHandlers?.ipc; if (!h) return 'blocked'; h.postMessage(JSON.stringify({ cmd: 'studio', callback: 1, error: 2, payload: { name: 'project.op', payload: { id: 'demo-silhouette', op: { type: 'project.patch', patch: { name: 'Taken over' } } } }, options: {} })); return 'sent' }), origin: location.origin && self.origin,
       parent: await t(() => window.parent.document.title), storage: await t(() => localStorage.length), web: await t(() => fetch('https://example.com')), file: await t(() => fetch('file:///etc/hostname')),
       project: await t(async () => (await fetch('project.json')).status), history: await t(async () => (await fetch('history/scenes/scene-001/r1.html')).status), other: await t(() => fetch('reel://p-demo-silhouette/film.html')),
       climb: await t(async () => (await fetch('audio/..%2f..%2fproject.json')).status), picture: await img('https://example.com/a.png'), beacon: await t(() => navigator.sendBeacon('https://example.com', 'x'))
     }
   })
-  assert.equal(r.node, 'undefinedundefined'); assert.equal(r.studio, 'undefined'); assert.equal(r.origin, 'null')
-  for (const k of ['parent', 'storage', 'web', 'file', 'other'] as const) assert.match(r[k], /^blocked/, `${k}: ${r[k]}`)
+  assert.equal(r.node, 'undefinedundefined'); assert.equal(r.studio, 'undefinedundefinedundefined'); assert.equal(r.origin, 'null')
+  await s.page.waitForTimeout(300); assert.notEqual(s.project('demo-silhouette').name, 'Taken over', `a scene reached the engine (${r.message})`)
+  for (const k of ['parent', 'storage', 'web', 'file', 'other', 'engine'] as const) assert.match(r[k], /^blocked/, `${k}: ${r[k]}`)
   assert.equal(r.project, '404'); assert.equal(r.history, '404'); assert.equal(r.climb, '404'); assert.equal(r.picture, 'blocked')
 })
 test('the window itself is locked down', async () => {
-  const w = await s.app.evaluate(({ BrowserWindow }) => { const p = (BrowserWindow.getAllWindows()[0].webContents as any).getLastWebPreferences(); return { node: p.nodeIntegration, iso: p.contextIsolation, box: p.sandbox, sec: p.webSecurity } })
-  assert.deepEqual(w, { node: false, iso: true, box: true, sec: true })
+  const w = await s.page.evaluate(async () => {
+    const t = async (fn: () => unknown) => { try { return String(await fn()) } catch (e) { return `blocked ${(e as Error).name}` } }
+    const own = (window as any).__TAURI_INTERNALS__
+    return { node: typeof (window as any).require + typeof (window as any).process, web: await t(() => fetch('https://example.com')), shell: await t(() => own.invoke('plugin:shell|execute', {})), files: await t(() => own.invoke('plugin:dialog|open', {})), other: await t(() => own.invoke('nothing', {})) }
+  })
+  assert.equal(w.node, 'undefinedundefined'); for (const k of ['web', 'shell', 'files', 'other'] as const) assert.match(w[k], /^blocked/, `${k}: ${w[k]}`)
   assert.equal(await s.page.evaluate(() => { const w = window.open('https://example.com'); return w === null }), true)
 })
 test('imports a project, and refuses one with links to other places', async () => {
   const src = s.file('demo-silhouette')
-  await s.app.evaluate(({ dialog }, p) => { dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [p] }) }, src)
+  s.choose(src)
   const r = await call(s.page, 'projects.import')
   assert.ok(fs.existsSync(s.file(r.id, 'project.json')))
   await call(s.page, 'projects.open', { id: r.id })

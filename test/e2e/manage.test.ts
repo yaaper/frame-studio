@@ -10,7 +10,7 @@ let s: Awaited<ReturnType<typeof studio>>
 const id = 'demo-ink-line'
 before(async () => { s = await studio((h) => { plant(h, 'ink-line', [3, 3]); plant(h, 'kinetic-type', [3]) }); await openFilm(s.page, 'ink-line') })
 after(() => s.close())
-const choose = (f: string[]) => s.app.evaluate(({ dialog }, p) => { dialog.showOpenDialog = async () => ({ canceled: false, filePaths: p }) }, f)
+const choose = (f: string[]) => s.choose(...f)
 const names = async () => (await call(s.page, 'projects.list')).map((p: any) => p.name).sort()
 
 test('imports recordings in common formats, and explains a file it cannot use', async () => {
@@ -106,7 +106,7 @@ test('opens cleanly after the app was killed halfway', async (t) => {
   const { id } = await call(c.page, 'projects.create', brief)
   await call(c.page, 'projects.open', { id })
   await until(() => c.project(id).scenes[0]?.rev === 1, 'the first scene', 30000)
-  c.app.process().kill('SIGKILL')
+  c.app.kill()
   await new Promise((r) => setTimeout(r, 600))
   again = await launch(c.home)
   const l = await call(again.page, 'projects.open', { id })

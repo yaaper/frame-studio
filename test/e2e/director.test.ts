@@ -25,7 +25,7 @@ test('opens on the filmstrip, with the film in the middle and smaller, dimmer ne
   assert.ok(Math.abs(mid.width / mid.height - 9 / 16) < 0.005, 'never stretched')
   for (const n of [l, r]) assert.ok(Math.abs(n.height / mid.height - 0.7) < 0.01, `${n.height / mid.height}`)
   assert.ok(Math.abs(mid.x + mid.width / 2 - (l.x + l.width / 2) - (r.x + r.width / 2 - (mid.x + mid.width / 2))) < 2, 'the same distance on both sides')
-  assert.equal(await s.page.locator('.strip-card[data-near]').first().evaluate((e) => getComputedStyle(e).opacity), '0.5')
+  await until(async () => (await s.page.locator('.strip-card[data-near]').first().evaluate((e) => getComputedStyle(e).opacity)) === '0.5', 'the neighbours to be dimmed by half')
   assert.equal(await s.page.locator('iframe').count(), 1, 'one live preview')
 })
 test('moves by arrow keys, neighbours, the indicator and a swipe, and stops at both ends', async () => {

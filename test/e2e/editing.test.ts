@@ -84,7 +84,7 @@ test('adds a title and a caption that show in the film', async () => {
 })
 test('turns a part with its handle, and leaves a locked part alone', async () => {
   await seekFrame(s.page, 60); await s.page.getByRole('tab', { name: 'Layers' }).click(); await s.page.waitForTimeout(200)
-  const part = (await s.page.locator('.box').first().getAttribute('aria-label'))!.replace('Select ', ''); const row = s.page.locator('.layer-row').filter({ has: s.page.locator('.layer-name', { hasText: new RegExp(`^${part}$`) }) })
+  const part = 'later'; const row = s.page.locator('.layer-row').filter({ has: s.page.locator('.layer-name', { hasText: new RegExp(`^${part}$`) }) })
   await row.locator('.layer-name').click(); await s.page.locator('.box[data-on]').waitFor()
   const t = (await s.page.locator('.box-turn').boundingBox())!; await s.page.mouse.move(t.x + 5, t.y + 5); await s.page.mouse.down(); await s.page.mouse.move(t.x - 60, t.y - 5, { steps: 6 }); await s.page.mouse.up()
   const o = () => Object.values(s.project(id).scenes[0].overrides)[0] as any

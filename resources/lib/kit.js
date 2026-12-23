@@ -624,7 +624,9 @@
         built[id] = { natural: +natural.toFixed(3), authored: D, slot }
         live.set(id, { host, seek })
     } catch (e) {
-      note(id, e && e.stack ? e.stack.split('\n').slice(0, 3).join(' ') : e)
+      // Some engines leave the message out of the stack. Claude needs both to find the mistake.
+      const at = e && e.stack ? e.stack.split('\n').filter((l) => !l.includes(e.message)).slice(0, 2).join(' ') : ''
+      note(id, e && e.message ? `${e.name}: ${e.message} ${at}`.trim() : e)
     }
   }
 

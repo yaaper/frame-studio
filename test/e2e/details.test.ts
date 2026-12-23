@@ -55,7 +55,7 @@ test('every transition really mixes the two scenes', async () => {
 test('adds a picture from the computer, and refuses one that is not a picture', async () => {
   const pic = path.join(s.home, 'my pic.png')
   execFileSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', 'color=blue:s=300x200', '-frames:v', '1', pic])
-  const choose = (f: string) => s.app.evaluate(({ dialog }, p) => { dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [p] }) }, f)
+  const choose = (f: string) => s.choose(f)
   await choose(pic)
   assert.equal((await call(s.page, 'layer.image', { id, at: 0 })).added, 1)
   await until(async () => film(s.page).evaluate(() => { const i = document.querySelector('.layer img, img.layer') as HTMLImageElement | null; return !!i && i.complete && i.naturalWidth === 300 }).catch(() => false), 'the picture to load in the film')

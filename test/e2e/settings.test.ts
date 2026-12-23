@@ -10,7 +10,7 @@ before(async () => { s = await studio((h) => { plant(h, 'kinetic-type', [2, 2]);
 after(async () => { await s.close(); })
 
 const saved = () => JSON.parse(fs.readFileSync(path.join(s.home, 'data/settings.json'), 'utf8'))
-const answer = (p: string) => s.app.evaluate(({ dialog }, p) => { dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [p] }) }, p)
+const answer = (p: string) => s.choose(p)
 const open = async (tab: string) => { await s.page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name: 'Settings' }).click(); await s.page.getByRole('navigation', { name: 'Settings' }).getByRole('button', { name: tab, exact: true }).click() }
 const ids = (dir: string) => (fs.existsSync(dir) ? fs.readdirSync(dir).filter((f) => !f.startsWith('.')).sort() : [])
 const change = async (title: string, to: string) => { await answer(to); await open('Storage'); await s.page.getByRole('button', { name: `Change the folder: ${title}` }).click() }

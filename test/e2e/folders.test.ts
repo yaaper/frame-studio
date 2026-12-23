@@ -12,7 +12,7 @@ after(async () => { await s.close(); fs.rmSync(other, { recursive: true, force: 
 
 const usual = () => path.join(s.home, 'videos/Projects')
 const saved = () => JSON.parse(fs.readFileSync(path.join(s.home, 'data/settings.json'), 'utf8'))
-const answer = (p: string) => s.app.evaluate(({ dialog }, p) => { dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [p] }) }, p)
+const answer = (p: string) => s.choose(p)
 const open = async (tab: string) => { await s.page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name: 'Settings' }).click(); await s.page.getByRole('navigation', { name: 'Settings' }).getByRole('button', { name: tab, exact: true }).click() }
 /** Everything in a folder, with its size, to compare before and after. The page the app rebuilds on opening is left out. */
 const inside = (dir: string): string[] => fs.readdirSync(dir, { recursive: true, withFileTypes: true }).filter((e) => e.isFile() && !/^film.*\.html$/.test(e.name)).map((e) => { const f = path.join(e.parentPath, e.name); return `${path.relative(dir, f)} ${fs.statSync(f).size}` }).sort()
@@ -60,11 +60,11 @@ test('a move that is stopped, or has no room, leaves every film where it was', a
   await call(s.page, 'storage.stop')
   assert.match(await going, /Stopped.*still where they were/)
   assert.deepEqual(both.map((f) => inside(path.join(from, f))), was); assert.deepEqual(fs.readdirSync(to), []); assert.equal(saved().projectsDir, from)
-  await s.app.evaluate(() => { const f = process.getBuiltinModule('node:fs').promises as any; f.kept = f.statfs; f.statfs = async () => ({ bavail: 50, bsize: 1e6 }) })
+  fs.writeFileSync(path.join(s.home, 'data/room.txt'), '50000000')
   await change('Your films', to)
   await s.page.getByText('There is not enough room there').waitFor(); assert.ok(await s.page.getByRole('button', { name: 'Move my films' }).isDisabled())
   await s.page.getByRole('button', { name: 'Cancel' }).click()
-  await s.app.evaluate(() => { const f = process.getBuiltinModule('node:fs').promises as any; f.statfs = f.kept })
+  fs.rmSync(path.join(s.home, 'data/room.txt'))
   assert.equal(saved().projectsDir, from)
 })
 test('can start fresh in another folder, and come back', async () => {

@@ -7,7 +7,7 @@ import { film, openFilm, root, studio, until, view } from './e2e/helpers.ts'
 const s = await studio()
 const dir = path.join(root, 'examples')
 for (const d of fs.readdirSync(dir).filter((f) => fs.existsSync(path.join(dir, f, 'project.json')))) {
-  await s.app.evaluate(({ dialog }, p) => { dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [p] }) }, path.join(dir, d))
+  s.choose(path.join(dir, d))
   await s.page.getByRole('navigation').getByRole('button', { name: 'Projects' }).click()
   await s.page.getByRole('button', { name: 'Import a project folder' }).click()
   const name = JSON.parse(fs.readFileSync(path.join(dir, d, 'project.json'), 'utf8')).name

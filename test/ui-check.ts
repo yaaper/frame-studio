@@ -62,7 +62,7 @@ console.log('checker catches all four planted faults')
 let bad = 0
 const sizes = (process.argv[3] ?? '1920x1080,1366x768,1080x680').split(',').map((x) => x.split('x').map(Number))
 for (const [w, h] of sizes) {
-  await s.app.evaluate(({ BrowserWindow }, z) => BrowserWindow.getAllWindows()[0].setContentSize(z[0], z[1]), [w, h])
+  await s.page.resize(w, h)
   await back()
   for (const [name, open] of views) {
     await open(); await s.page.waitForTimeout(420)

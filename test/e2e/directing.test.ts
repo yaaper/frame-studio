@@ -55,7 +55,7 @@ test('a drawing that does not work never replaces the good one, and can be tried
 })
 test('pictures and notes can be attached, and only files of those kinds', async () => {
   const pic = path.join(s.home, 'ref.png'); execFileSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', 'color=red:s=80x80', '-frames:v', '1', pic])
-  const choose = (f: string) => s.app.evaluate(({ dialog }, p) => { dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [p] }) }, f)
+  const choose = (f: string) => s.choose(f)
   await choose(pic); await s.page.getByRole('button', { name: 'Attach pictures or notes' }).click(); await s.page.locator('.files li').waitFor()
   const n = prompts().length; await say('and said: like this picture'); await until(() => prompts().length > n, 'the request', 15000); assert.match(prompts().at(-1)!, /They attached: .*\.(png|jpg)/); await settled(s.page)
   const bad = path.join(s.home, 'run.sh'); fs.writeFileSync(bad, 'echo'); await choose(bad); await assert.rejects(call(s.page, 'project.attach', { id }))
