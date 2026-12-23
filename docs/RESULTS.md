@@ -13,7 +13,7 @@ Measured on 23 December 2026: Ubuntu 24.04, 13th Gen i5-13420H (12 threads), 31 
 | Directing: right scene, right part, attachments, questions, broken drawings, going back | 8 of 8 |
 | Editor: play, scrub, drag, trim, split, undo, move, turn, lock, inspector, sound, titles | 16 of 16 |
 | Story to film, single-scene changes, repair, stop and continue, plan limit, films told by a voice | 6 of 6 |
-| The four newest looks: open, move, draw any moment the same twice, spoken captions, narration switch, leaving Looks quickly | 7 of 7 |
+| The five newest looks: open, move, draw any moment the same twice, spoken captions, narration switch, leaving Looks quickly | 8 of 8 |
 | Import, voice, library, versions, rename and delete, crash and kill recovery | 8 of 8 |
 | Recolour, resize, reword, hide, every transition, pictures, clean-up, whole-film direction | 6 of 6 |
 | Settings: every choice is kept and does what it says | 5 of 5 |
@@ -35,7 +35,7 @@ All app tests run with the system's page lock on. They use a stand-in for Claude
 | The Strangest Marathon, 30 s, Cartoon world | 15 min 40 s | 900 |
 | The 3 AM Cringe Replay, 15 s, Stickman | 7 min 27 s | 450 |
 
-These were made with version 0.1.0. The prompts have not changed since, but no film has been made with the real Claude Code in 0.2.0 yet. In the first film the storyboard was ready after 99 s and the first scene after 5 min 29 s. The second and third film were made at the same time, and so were the last two.
+These were made with version 0.1.0. The prompts have not changed since, but no film has been made with the real Claude Code since then. In the first film the storyboard was ready after 99 s and the first scene after 5 min 29 s. The second and third film were made at the same time, and so were the last two.
 
 ## Speed
 
@@ -45,7 +45,7 @@ Measured on a hidden desktop with this laptop's own graphics. The NVIDIA card wa
 |---|---|
 | Start to a usable Home screen | 0.8 to 0.9 s, including the test driver |
 | Opening a film | 0.2 to 1.3 s |
-| Preview, all seven looks, and a 90 s film with 15 scenes | 59 to 61 frames a second. Films play at 30 |
+| Preview, the first seven looks, and a 90 s film with 15 scenes | 59 to 61 frames a second. Films play at 30 |
 | Load while playing | 4 to 15% of the processor |
 | Jumping to any moment | typically under 3 ms, 6 to 10 ms in Cartoon world |
 | Next scene in the filmstrip | 63 frames a second, longest frame 19 ms |
@@ -65,7 +65,7 @@ Measured on a hidden desktop with this laptop's own graphics. The NVIDIA card wa
 **Not tested**
 
 - **Windows and macOS.** Only Linux works. The part that draws exact frames has to be written for each system
-- **Making a film with the real Claude Code in 0.2.0.** Tested with the stand-in
+- **Making a film with the real Claude Code since 0.2.0.** Tested with the stand-in
 - **The new package, installed.** It was unpacked and run, not installed
 - **How it sounds.** Levels, lengths and peaks were measured. Nobody has listened to the music, the effects or a mix yet
 
@@ -75,6 +75,7 @@ Measured on a hidden desktop with this laptop's own graphics. The NVIDIA card wa
 - A film takes minutes, and uses your Claude plan
 - Cartoon world, Stickman and Chalkboard are written for a voice. Until you set one up or import a recording, the words appear on screen in time but nobody says them
 - Claude is told to use only facts it is sure of. Check dates and names yourself before you publish
+- Living scrapbook was made with one finished 59 s film, drawn by hand for the look. Claude has not made a film in it yet
 - Pencil sketch and Chalkboard were checked with their example scenes. No full film has been made with Claude in those two yet
 - Speed and noise reduction change a copy of the sound, so the original can always come back
 - One export at a time. One film is drawn at a time per project

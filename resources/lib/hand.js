@@ -440,7 +440,7 @@
     }
     return ctx
   }
-  RM.hand = { tools: Object.keys(TOOLS), doodles: Object.keys(DOODLES), sheets: Object.keys(SHEETS) }
+  RM.hand = { wave, outline, tools: Object.keys(TOOLS), doodles: Object.keys(DOODLES), sheets: Object.keys(SHEETS) }
   RM.extras.push((ctx) => {
     ctx.sheet = (kind, opt) => sheet(ctx, kind, opt)
     ctx.sketch = (q, opt) => sketch(ctx, q, opt)

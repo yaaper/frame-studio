@@ -2,7 +2,7 @@
 
 Write a story. Claude draws it as a short vertical film, scene by scene, on your own computer. Then direct it in plain words, or edit it by hand on a timeline, and export an MP4.
 
-- **Seven looks:** Cartoon world, Stickman, Ink line, Pencil sketch, Chalkboard, Silhouette, Kinetic type
+- **Eight looks:** Living scrapbook, Cartoon world, Stickman, Ink line, Pencil sketch, Chalkboard, Silhouette, Kinetic type
 - **Director:** watch the film as a living filmstrip, or lay the whole of it out on a storyboard, and say what should change
 - **Editor:** the same film with layers, an inspector, a six-track timeline and handles on everything in the picture
 - **Light:** the engine is written in Rust and uses the page engine your system already has
@@ -17,7 +17,7 @@ git clone https://github.com/yaaper/frame-studio.git
 cd frame-studio
 npm install
 npm run package:linux
-sudo apt install "./engine/target/release/bundle/deb/Frame Studio_0.2.0_amd64.deb"
+sudo apt install "./engine/target/release/bundle/deb/Frame Studio_0.3.0_amd64.deb"
 ```
 
 Then open **Frame Studio** from the applications menu. To run it from this folder instead, see [docs/INSTALL.md](docs/INSTALL.md): it can need one setup step first.

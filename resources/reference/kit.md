@@ -31,7 +31,7 @@
 
 The parent is an SVG `<g>`. `girl` is looked up in `cast` in `creative-direction.json`, so the same person looks the same in every scene. `x, y` is where the feet touch the ground. Feet stay grounded in every pose.
 
-Cast fields: `build` adult | child | elder, `height` in px (500 to 760 fills a frame well, 250 to 400 for distance), `look` ink | solid (toon, stick, pencil and chalk are described under Cartoon people), `color`, `paper` (face fill for ink), `accent`, `hair` none | tuft | bob | bun | long | cap | hat | beanie | hood, `outfit` none | coat | dress | shirt, `extras` any of beard, glasses, scarf, backpack, `stroke` (ink line width), `rim` { color, dx, dy } for a lit edge on solid figures.
+Cast fields: `build` adult | child | elder, `height` in px (500 to 760 fills a frame well, 250 to 400 for distance), `look` ink | solid (toon, stick, pencil and chalk are described under Cartoon people, comic under Scrapbook), `color`, `paper` (face fill for ink), `accent`, `hair` none | tuft | bob | bun | long | cap | hat | beanie | hood, `outfit` none | coat | dress | shirt, `extras` any of beard, glasses, scarf, backpack, `stroke` (ink line width), `rim` { color, dx, dy } for a lit edge on solid figures.
 
 Second and later copies of the same person need `{ name: 'girl-2' }`.
 
@@ -118,6 +118,26 @@ The world is one element called `world`. Figures, animals and things you `stand`
 - On the shapes: `fill="paper"` covers what is behind, `stroke` and `stroke-width` are kept, `data-hatch="52 13"` shades with strokes (angle, gap), `data-hatch-color`, `data-hatch-opacity`.
 - Shapes are replaced when you call `sketch`, so animate their group, not the shapes.
 - `s.doodle('.props', 'bulb', { x, y, size, tool, color, fill, at, dur, tip, turn, name })` places a small ready drawing, centred on x, y. Give it a `name` to make it editable. Known: arrow, curve, cross, check, ring, underline, question, bang, bulb, heart, broken, star, bolt, fire, clock, coin, cash, phone, laptop, book, door, window, house, tree, cloud, rain, sun, moon, sign, bubble, thought, brain, up, down, bars, lock, key, lens, cup, bed, desk, chair, grave, skull, crown, gift, car, globe, flag, crowd.
+
+## Scrapbook
+
+An evidence page that the whole film shares. Each scene owns one stop on it. A `.photo` is a print pinned there, and its SVG is a full picture of its own.
+
+```html
+<div class="frame" data-scene="scene-002">
+  <svg class="page" viewBox="0 0 1080 1920">…grey notes around the print…</svg>
+  <div class="photo" data-photo="desk" data-label="LUGGAGE DESK" data-entry="0.7 0.6"><svg class="art" viewBox="0 0 1080 1920">…</svg></div>
+</div>
+```
+
+- `const book = s.scrapbook()` travels in along the dots, enters the first photo, lets colour spread, and at the end drains it, pulls back and travels on. The next scene starts at that spot. The first scene of a film opens on the page instead: `s.scrapbook({ start: { x, y, zoom, turn }, at: 1.6 })`, where `at` is when the camera goes in. The last scene stays.
+- `data-label` is typed under the print. `data-entry="x y"` (0 to 1) is where colour starts: put it on the clue. `data-tilt` in degrees. `data-at="x y"` places further prints, in px from the stop. `data-in="1.8"` pins a print to the page at that second: use it for a second or third print, so it is not in view while the camera arrives. A print is 432 px wide on the page.
+- `.page` is an SVG on the page around the stop, whose middle is 540 960. Add `data-over` to lay it over the prints.
+- By hand, with `s.scrapbook({ auto: false })`: `book.move({ x, y, zoom, turn }, { at, dur })`, `book.into('desk', { at, dur })`, `book.color('desk', 1, { at, dur, from: [0.7, 0.6] })`, 0 drains, `book.out({ at, dur, x, y })`, `book.route([x, y] or 'desk', …, { at, dur, bow })` draws dots, `book.visit('desk', 'train', { at, dur })` does a whole journey. `enter: 'inside'` starts in the print, `exit: 'stay'` ends there.
+- `s.ink('.art')` turns plain SVG shapes into brush drawings. Call it before you add people. On a shape: `fill`, `stroke-width` (0 or `stroke="none"` for no contour), `data-shade="#0a3438 20 -10"` a shadow plane (colour, then how far it reaches in from the right and the bottom, minus from the left and the top), `data-lit` the same for light from the left and top, `data-dots="18 90 .36"` printed dots (gap, direction they grow in, size), `data-dots-color`, `data-hatch="70 22 .6"` strokes (angle, gap, how ragged), `data-hatch-color`. `data-plain` leaves a shape alone.
+- `s.portrait('.man', 'clerk', { x, y, size, facing })` a person close up, the head about 480 px tall at size 1, x y in its middle. `to({ lookX, lookY, lids, brow, mood, jaw, tilt, turn }, { at, dur })`, `glance(x, { at })`, `talk({ at, dur })`. Cast fields: `hair` none | slick | short | bob | long | bun | curly, `hat` none | fedora | cap | beanie, `outfit` suit | coat | uniform | shirt | dress, `skin`, `shirt`, `under`, `accent`, `hairColor`, `soft: true` for a softer face, `extras` sunglasses, glasses, moustache, beard.
+- `const h = s.hand('.hand', 'pinch' | 'reach', { x, y, size, turn, of: 'clerk', name })`. Draw what it holds in `h.grip`, around 0,0, and `s.ink` it. Move the hand with `tl.to(h.node, …)`.
+- `look: "comic"` figures work with `s.figure`, with the same cast fields and `trousers`.
 
 ## Eases
 

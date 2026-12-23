@@ -77,7 +77,7 @@ export function outSize(p: { width: number; height: number }, o: Pick<ExportOpti
   return { width: even((a * o.height) / Math.min(a, b)), height: even((b * o.height) / Math.min(a, b)) }
 }
 /** Bits per pixel measured on finished films: flat drawings sit at the low end, busy ones at the high end. */
-const BITS: Record<string, number> = { 'cartoon-world': 0.059, stickman: 0.013, 'ink-line': 0.027, 'pencil-sketch': 0.11, chalkboard: 0.047, silhouette: 0.019, 'kinetic-type': 0.0066 }
+const BITS: Record<string, number> = { 'living-scrapbook': 0.068, 'cartoon-world': 0.059, stickman: 0.013, 'ink-line': 0.027, 'pencil-sketch': 0.11, chalkboard: 0.047, silhouette: 0.019, 'kinetic-type': 0.0066 }
 const FINER = { draft: 0.42, good: 1, best: 1.5 } as const
 export function estimateBytes(p: { width: number; height: number; brief: { style: string } }, seconds: number, o: Pick<ExportOptions, 'height' | 'shape' | 'fps' | 'quality' | 'sound'>): [number, number] {
   const { width, height } = outSize(p, o)

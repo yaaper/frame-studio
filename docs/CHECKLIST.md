@@ -4,7 +4,7 @@
 
 ## Making films
 - [x] Story form with length, and extra settings folded away
-- [x] Seven looks with playable previews
+- [x] Eight looks with playable previews
 - [x] Small 3D sets with a moving camera, cartoon people and animals
 - [x] Lines redrawn by hand in pencil, chalk, marker and pen
 - [x] Captions that light up the word being said, and date chips

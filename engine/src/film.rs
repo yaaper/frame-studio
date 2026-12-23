@@ -112,6 +112,7 @@ html,body{{margin:0;background:#000;overflow:hidden}}
 <script src="assets/lib/toon.js"></script>
 <script src="assets/lib/hand.js"></script>
 <script src="assets/lib/world.js"></script>
+<script src="assets/lib/scrap.js"></script>
 </head>
 <body>
 <div id="stage"></div>

@@ -20,9 +20,43 @@
     "Reel Text": {
       "file": "text.woff2",
       "weight": "200 800"
+    },
+    "Reel Type": {
+      "file": "type.woff2",
+      "weight": "400"
     }
   },
   "looks": [
+    {
+      "id": "living-scrapbook",
+      "name": "Living scrapbook",
+      "blurb": "A grey evidence page with pinned photographs. The camera follows a dotted trail, goes into a print, and ink colour brings it to life.",
+      "goodFor": "Mysteries, true cases, journeys, psychology, stories with more than one ending",
+      "technique": "Evidence page, dotted route, printed-comic scenes in colour",
+      "fonts": [
+        {
+          "family": "Reel Type",
+          "weight": "400"
+        },
+        {
+          "family": "Reel Hand",
+          "weight": "700"
+        },
+        {
+          "family": "Reel Wide",
+          "weight": "800"
+        }
+      ],
+      "captionFont": "Reel Text",
+      "captionColor": "#fbf6ea",
+      "captionY": 0.815,
+      "captionLook": "strip",
+      "captionAccent": "#fbf6ea",
+      "captionSize": 52,
+      "captionCaps": false,
+      "narrated": true,
+      "prompt": "A suitcase goes missing between two stations. Follow its claim ticket from the luggage desk to the night train, and end on two possible explanations. Do not say which one is true."
+    },
     {
       "id": "cartoon-world",
       "name": "Cartoon world",

@@ -1,0 +1,56 @@
+<style>
+.plan{font:400 27px "Reel Type";fill:#444}.big{font:800 104px "Reel Wide";font-stretch:62%;fill:#111}.no{font:800 84px "Reel Wide";font-stretch:62%;fill:#171514}.small{font:400 31px "Reel Type";fill:#3a2f2a}
+</style>
+<div class="frame" data-scene="scene-001">
+  <!-- On the page: only greys. The middle of this drawing is this scene's stop. -->
+  <svg class="page" viewBox="0 0 1080 1920">
+    <g class="floor" fill="none" stroke="#777"><path d="M120 -330H960V120H700M560 120H120V-330M120 -110H420V120M660 -330V-160M660 -40V120"/><path stroke-width="3" d="M160 -330V-380H920V-330M160 -355H920"/></g>
+    <text class="plan" x="150" y="-60">HALL</text><text class="plan" x="700" y="-280">LUGGAGE</text><text class="plan" x="430" y="-394">PLATFORM 2</text>
+    <text class="big" x="122" y="-450" data-el="headline">WHERE IS IT?</text>
+    <g transform="translate(330 -190) rotate(-7)"><g data-el="stub"><path d="M-170 -76H170V78H-170Z" fill="#f4f4f4" stroke="#333" stroke-width="3"/><path d="M84 -76V78" stroke="#777" stroke-width="3" stroke-dasharray="7 8"/><text class="plan" x="-146" y="-36">CLAIM TICKET</text><text x="-148" y="46" style="font:800 74px 'Reel Wide';font-stretch:62%;fill:#111">0417</text><circle cx="126" cy="-66" r="13" fill="#161616"/><circle cx="122" cy="-71" r="3.6" fill="#999"/></g></g>
+  </svg>
+  <!-- In the print: a full picture in colour. Colour starts at the clue. -->
+  <div class="photo" data-photo="desk" data-label="LUGGAGE DESK, 9:40 PM" data-tilt="-3" data-entry="0.68 0.62">
+    <svg class="art" viewBox="0 0 1080 1920">
+      <g data-depth=".4">
+        <path stroke="none" fill="#34304D" d="M-200 -200H1300V1400H-200Z"/><path stroke="none" fill="#4a4270" data-dots="22 270 .42" data-dots-color="#34304D" data-dots-opacity="1" d="M-200 -200H1300V520H-200Z"/>
+        <path fill="#7a4526" d="M-200 330H1300V372H-200ZM-200 700H1300V742H-200Z" data-lit="#c5793a 0 12"/><path fill="#171514" stroke="none" d="M330 -200H356V1400H330ZM790 -200H816V1400H790Z"/>
+        <g><path fill="#C5762B" d="M30 150H300V330H30Z" data-shade="#7a4526 22 -16" data-hatch="70 24 .7"/><path fill="none" stroke-width="9" d="M130 150C130 106 200 106 200 150"/><path fill="#12565B" d="M380 200H600V330H380Z" data-shade="#0a3438 20 -14"/><path fill="#55B7AD" d="M620 120H760V330H620Z" data-shade="#12565B 18 -12" data-dots="16 180 .3"/><path fill="#8d6a4a" d="M850 180H1060V330H850Z" data-shade="#4f3627 20 -14"/>
+          <path fill="#12565B" d="M20 520H290V700H20Z" data-shade="#0a3438 22 -16" data-dots="17 180 .3"/><path fill="#FFEAC2" stroke-width="5" d="M120 580H190V640H120Z"/><path fill="#C5762B" d="M850 480H1070V700H850Z" data-shade="#7a4526 22 -16" data-hatch="110 24 .7"/></g>
+        <g class="lamp"><path fill="#171514" stroke="none" d="M560 -200H572V60H560Z"/><path fill="#DB502C" d="M470 130C480 70 520 50 566 50C612 50 652 70 662 130Z" data-shade="#7c2618 24 0"/><path fill="#FFEAC2" stroke="none" d="M516 132H616C610 160 522 160 516 132Z"/></g>
+        <path stroke="none" fill="#F1AD43" opacity=".26" d="M480 134H652L1010 1400H60Z"/>
+      </g>
+      <g data-depth="1" class="who"></g>
+      <g data-depth="1.12"><path fill="#7a4526" stroke-width="10" d="M-200 1330C200 1306 800 1306 1300 1330V2200H-200Z" data-lit="#d99a4e 0 20"/><path stroke="none" fill="none" data-hatch="3 24 .6" d="M-200 1390H1300V2000H-200Z"/>
+        <g class="bell"><g data-el="bell"><path stroke="none" fill="#171514" opacity=".45" d="M110 1410C180 1392 330 1394 380 1412C330 1434 170 1434 110 1410Z"/><path fill="#171514" d="M124 1384H362V1408H124Z"/><path fill="#F1AD43" d="M136 1384C140 1290 190 1256 243 1256C298 1256 346 1290 350 1384Z" data-shade="#a8642a 26 -8" data-lit="#FFEAC2 12 8"/><path fill="#F1AD43" stroke-width="6" d="M228 1256V1232H258V1256Z"/></g></g></g>
+      <g data-depth="1.25" class="hand"></g>
+    </svg>
+  </div>
+</div>
+<script>
+RM.scene('scene-001', (s) => {
+  const { tl, D } = s
+  // Opens on the page, close to the clue, then goes down the dots and into the print.
+  const book = s.scrapbook({ start: { x: -150, y: -1130, zoom: 1.5, turn: 1.5 }, at: 1.75 })
+  s.ink('.floor', { width: 5 }).ink('.art')
+  book.move({ x: -110, y: -1090, zoom: 1.36, turn: 0 }, { at: 0, dur: 1.3, ease: 'sine.inOut' })
+  book.route([-150, -1040], 'desk', { at: 0.7, dur: 1.2, bow: -0.14 })
+  book.move({ x: 0, y: 0, zoom: 1 }, { at: 1.25, dur: 0.75, ease: 'sine.inOut' })
+
+  const clerk = s.portrait('.who', 'clerk', { x: 420, y: 790, size: 1.34 })
+  const h = s.hand('.hand', 'pinch', { x: 764, y: 1270, size: 0.94, of: 'traveller', turn: 4, name: 'hand' })
+  const card = s.svg('g', { transform: 'translate(34 -104) rotate(-8)', 'data-el': 'ticket' }, h.grip)
+  card.innerHTML = '<path d="M-236 -116H250V116H-236Z" fill="#FFEAC2" data-shade="#d9b98a 10 -10"/><path d="M-236 -116H250V-72H-236Z" fill="#DB502C" stroke-width="4"/>'
+  s.ink(card)
+  for (const [x, y, c, t] of [[-210, -28, 'small', 'CLAIM TICKET'], [-212, 62, 'no', '0417']]) s.svg('text', { x, y, class: c }, card).textContent = t
+
+  // She reads the number, looks at the empty shelf, and her face changes.
+  clerk.to({ lookX: 0.5, lookY: 0.9, tilt: 5, lids: 0.7 }, { at: 0, dur: 0.01 })
+  tl.fromTo(h.node, { y: 40 }, { y: 0, duration: 0.8, ease: 'power2.out' }, 2.5)
+  clerk.glance(-0.9, { at: D - 3.0, y: -0.4 }).to({ lids: 1.12, brow: 0.8 }, { at: D - 2.7, dur: 0.25 })
+  clerk.to({ lookX: 0.4, lookY: 0, turn: 0.2, tilt: -1, brow: 0.7, mood: -0.5, jaw: 0.16 }, { at: D - 1.9, dur: 0.35 })
+  tl.to(h.node, { rotation: -4, y: 14, duration: 0.6, ease: 'power2.inOut' }, D - 1.9)
+  tl.fromTo('.lamp', { rotation: -1.4 }, { rotation: 1.4, duration: 1.7, ease: 'sine.inOut', repeat: 5, yoyo: true, origin: '566 -200' }, 0)
+  s.camera({ zoom: 1.1, x: 20, y: 40 }, { at: 2.4, dur: D - 3.6, ease: 'sine.inOut' })
+})
+</script>

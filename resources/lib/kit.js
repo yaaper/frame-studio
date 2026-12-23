@@ -737,7 +737,7 @@
       const h = hostOf(sceneId)
       return h ? Array.from(h.querySelectorAll('[data-el]')).map((el) => {
         const r = el.getBoundingClientRect()
-        return { id: el.getAttribute('data-el'), x: r.x, y: r.y, w: r.width, h: r.height, text: el.childElementCount === 0 || el.querySelector('.rm-mask') ? el.textContent : null, line: el.namespaceURI === NS && el.childElementCount === 0 && getComputedStyle(el).stroke !== 'none' ? getComputedStyle(el).stroke : null }
+        return { id: el.getAttribute('data-el'), x: r.x, y: r.y, w: r.width, h: r.height, page: !!el.closest('.page'), text: el.childElementCount === 0 || el.querySelector('.rm-mask') ? el.textContent : null, line: el.namespaceURI === NS && el.childElementCount === 0 && getComputedStyle(el).stroke !== 'none' ? getComputedStyle(el).stroke : null }
       }) : []
     }
   }

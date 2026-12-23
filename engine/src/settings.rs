@@ -49,10 +49,13 @@ pub fn user_dir(p: &str) -> PathBuf {
 pub fn resources(p: &str) -> PathBuf {
     static BASE: LazyLock<PathBuf> = LazyLock::new(|| {
         if let Some(r) = std::env::var_os("REEL_RESOURCES") { return r.into() }
+        // While developing, the files in the project count, not the copies that a build made of them.
+        #[cfg(debug_assertions)]
+        { let live = Path::new(env!("CARGO_MANIFEST_DIR")).join("../resources"); if live.is_dir() { return live } }
         let exe = std::env::current_exe().and_then(std::fs::canonicalize).unwrap_or_default();
         let dir = exe.parent().unwrap_or(Path::new("."));
         let near = [dir.join("studio"), dir.join("../lib").join(NAME).join("studio"), dir.join("../Resources/studio")];
-        near.into_iter().find(|d| d.is_dir()).unwrap_or_else(|| Path::new(env!("CARGO_MANIFEST_DIR")).join("../resources"))
+        near.iter().find(|d| d.is_dir()).unwrap_or(&near[0]).clone()
     });
     BASE.join(p)
 }

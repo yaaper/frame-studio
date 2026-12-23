@@ -1,0 +1,4 @@
+{
+  "clerk": { "look": "comic", "hair": "bob", "soft": true, "outfit": "uniform", "shirt": "#12565B", "accent": "#DB502C", "skin": "#dba077", "hairColor": "#3a1f1a" },
+  "traveller": { "look": "comic", "hair": "short", "outfit": "coat", "shirt": "#a8603a", "trousers": "#34304D", "skin": "#e6b184", "hairColor": "#1d1a1c" }
+}

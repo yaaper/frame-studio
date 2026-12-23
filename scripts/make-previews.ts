@@ -7,6 +7,7 @@ import { call, launch, plant, root } from '../test/app.ts'
 
 const home = fs.mkdtempSync(path.join(os.tmpdir(), 'reel-looks-'))
 const all = {
+  'living-scrapbook': [7.4, 'night-platform', 5.2, [[0.2, 2.6, 'The ticket says the suitcase is here.'], [3.4, 2.6, 'So where is it?']]],
   'cartoon-world': [7, 'on-the-clock', 5.8, [[0.1, 3.4, 'Sailors loved almost any cargo.'], [3.7, 3, 'But never, ever bananas.']]],
   stickman: [6.2, 'on-the-clock', 2.7, [[0.1, 2.9, 'You tripped once, twelve years ago.'], [3.2, 2.7, 'Your brain still has the tape.']]],
   'pencil-sketch': [6.8, 'quiet-rooms', 6.2, []],

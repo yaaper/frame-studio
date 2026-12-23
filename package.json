@@ -1,6 +1,6 @@
 {
   "name": "reel-maker",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Local-first studio for short animated videos, directed in plain language and built by Claude Code.",
   "license": "UNLICENSED",
   "private": true,

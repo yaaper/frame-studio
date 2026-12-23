@@ -1,6 +1,6 @@
 [package]
 name = "reel-maker"
-version = "0.2.0"
+version = "0.3.0"
 edition = "2024"
 description = "Frame Studio: short animated videos, directed in plain language"
 publish = false

@@ -89,6 +89,14 @@
       timed.push({ el: box, start: c.start, end: c.start + c.duration, draw: (t) => {
         if (DATA.captionLook === 'words') spans.forEach((e, i) => (e.style.opacity = 0.28 + 0.72 * clampP((t - i * step) / 0.12)))
         else p.style.opacity = clampP(t / 0.14)
+        if (DATA.captionLook === 'strip' && !p.dataset.fit) {
+          // Words that wrap leave the box wider than they are. Draw it in to the longest line.
+          const r = document.createRange()
+          r.selectNodeContents(p)
+          const c = getComputedStyle(p)
+          p.style.width = `${Math.ceil(r.getBoundingClientRect().width + parseFloat(c.paddingLeft) + parseFloat(c.paddingRight)) + 1}px`
+          p.dataset.fit = '1'
+        }
       } })
     })
   }

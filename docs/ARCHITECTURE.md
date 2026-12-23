@@ -33,6 +33,7 @@ Each scene is one HTML file: drawing, styles, and one call to `RM.scene(id, buil
 - `resources/lib/toon.js`: cartoon and stick people, their clothes and faces, and twelve animals
 - `resources/lib/world.js`: small 3D sets with a moving camera, light, shadows and depth, drawn on canvas
 - `resources/lib/hand.js`: pencil, chalk, marker and pen lines, paper and boards, about fifty small ready drawings
+- `resources/lib/scrap.js`: the evidence page with its route and camera, brush ink, printed dots, close-up portraits, hands and comic figures
 - `resources/lib/player.js`: puts scenes in order, adds transitions, captions, titles and hand edits, plays sound, answers the window
 
 All of this was written for this project. `engine/src/film.rs` joins the scenes into one `film.html`. Each scene lives in its own shadow root, so styles cannot leak.

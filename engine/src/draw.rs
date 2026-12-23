@@ -77,6 +77,8 @@ fn inspect(kept: &mut Kept, url: &str, scene: &str, w: f64, h: f64, duration: f6
         img.shrink(crate::js::round(w * 0.3) as usize).save_jpeg(&out.join(format!("{i:02}.jpg")), 82)?;
         if kinetic || i <= 3 { continue }
         for e in page.ask(&format!("return JSON.stringify(RM.elements({}))", js_json(scene)))?.as_array().unwrap_or(&vec![]) {
+            // Notes on a scrapbook page leave the picture when the camera goes into a print. That is how it should be.
+            if e["page"] == true { continue }
             let g = |k: &str| e[k].as_f64().unwrap_or(0.0);
             let outside = g("x") < -6.0 || g("y") < -6.0 || g("x") + g("w") > w + 6.0 || g("y") + g("h") > h + 6.0;
             if outside && g("w") > 0.0 && e["text"].as_str().is_some_and(|t| !t.trim().is_empty()) {

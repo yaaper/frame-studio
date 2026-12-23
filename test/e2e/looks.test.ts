@@ -6,7 +6,7 @@ import { styleById } from '../../src/shared/styles.ts'
 import { call, film, openFilm, plant, studio } from './helpers.ts'
 
 let s: Awaited<ReturnType<typeof studio>>
-const NEW = ['cartoon-world', 'stickman', 'pencil-sketch', 'chalkboard']
+const NEW = ['living-scrapbook', 'cartoon-world', 'stickman', 'pencil-sketch', 'chalkboard']
 const line = 'Sailors loved almost any cargo. But never, ever bananas.'
 before(async () => { s = await studio((h) => { for (const k of NEW) plant(h, k, [6, 3], { captions: [{ id: 'c1', text: line, sceneId: null, start: 0.5, duration: 4 }] }) }) })
 after(() => s.close())
