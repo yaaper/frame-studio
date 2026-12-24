@@ -8,6 +8,7 @@ use crate::settings::{resources, settings};
 use regex::Regex;
 use serde::Serialize;
 use serde_json::{Value, json};
+use std::ffi::OsString;
 use std::io::{BufRead, BufReader, Read, Write};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
@@ -31,20 +32,54 @@ fn program(bin: &Path) -> Command {
     let mut c = command(bin);
     // The studio starts its own session even when it was launched from inside another one.
     c.env_remove("CLAUDECODE").env_remove("CLAUDE_CODE_ENTRYPOINT");
+    // What Claude Code needs itself, such as Node, usually lies next to it.
+    if let Some(d) = bin.parent().filter(|d| d.is_absolute()) {
+        let rest = std::env::var_os("PATH").unwrap_or_default();
+        if let Ok(p) = std::env::join_paths(std::env::split_paths(&rest).chain([d.to_path_buf()])) { c.env("PATH", p); }
+    }
     c
 }
 #[cfg(unix)]
 fn can_run(f: &Path) -> bool { use std::os::unix::fs::PermissionsExt; std::fs::metadata(f).is_ok_and(|m| m.is_file() && m.permissions().mode() & 0o111 != 0) }
 #[cfg(windows)]
 fn can_run(f: &Path) -> bool { f.is_file() }
+const NAMES: &[&str] = if cfg!(windows) { &["claude.exe", "claude.cmd"] } else { &["claude"] };
+/// Where installers put programs. An app opened from the menu does not get the folders a terminal adds, so they are listed here.
+fn places(path: Option<OsString>, home: &Path) -> Vec<PathBuf> {
+    let mut all: Vec<PathBuf> = path.map(|p| std::env::split_paths(&p).collect()).unwrap_or_default();
+    for d in [".local/bin", ".claude/local", ".npm-global/bin", ".npm-packages/bin", ".volta/bin", ".bun/bin", ".local/share/pnpm", "Library/pnpm", ".yarn/bin", ".asdf/shims", ".local/share/mise/shims", "bin"] { all.push(home.join(d)) }
+    if cfg!(windows) { all.push(home.join("AppData/Roaming/npm")) }
+    all.extend(["/usr/local/bin", "/opt/homebrew/bin", "/home/linuxbrew/.linuxbrew/bin", "/snap/bin"].map(PathBuf::from));
+    // Node version managers keep one folder for every version. The newest comes first.
+    for (d, end) in [(".nvm/versions/node", "bin"), (".local/share/fnm/node-versions", "installation/bin")] {
+        let number = |p: &PathBuf| p.file_name().map(|n| n.to_string_lossy().split(|c: char| !c.is_ascii_digit()).filter_map(|x| x.parse::<u32>().ok()).collect::<Vec<_>>()).unwrap_or_default();
+        let mut found: Vec<PathBuf> = std::fs::read_dir(home.join(d)).map(|r| r.flatten().map(|e| e.path()).collect()).unwrap_or_default();
+        found.sort_by_key(|p| std::cmp::Reverse(number(p)));
+        all.extend(found.into_iter().map(|p| p.join(end)));
+    }
+    all.retain(|d| d.is_absolute());
+    all
+}
+fn look_in(dirs: &[PathBuf]) -> Option<PathBuf> { dirs.iter().flat_map(|d| NAMES.iter().map(move |n| d.join(n))).find(|f| can_run(f)) }
+/// The person's own terminal knows every other place. It is asked last, because that can take a moment.
+#[cfg(unix)]
+fn ask_shell(shell: &Path) -> Option<PathBuf> {
+    if !can_run(shell) { return None }
+    let mut c = command(shell);
+    c.args(["-ilc", "command -v claude"]);
+    // Whatever the start-up files print comes before the answer.
+    finish(c, "", 5).text().lines().rev().map(|l| PathBuf::from(l.trim())).find(|f| f.is_absolute() && can_run(f))
+}
+#[cfg(windows)]
+fn ask_shell(_: &Path) -> Option<PathBuf> { None }
 pub fn find() -> Option<PathBuf> {
+    static TOLD: Mutex<Option<PathBuf>> = Mutex::new(None);
     let own = settings().claude_path;
     if !own.is_empty() { return Some(PathBuf::from(own)).filter(|f| can_run(f)) }
-    let names: &[&str] = if cfg!(windows) { &["claude.exe", "claude.cmd"] } else { &["claude"] };
-    let home = dirs::home_dir().unwrap_or_default();
-    let mut places: Vec<PathBuf> = std::env::var_os("PATH").map(|p| std::env::split_paths(&p).collect()).unwrap_or_default();
-    places.extend([home.join(".local/bin"), home.join(".claude/local"), "/usr/local/bin".into(), "/opt/homebrew/bin".into()]);
-    places.iter().filter(|d| !d.as_os_str().is_empty()).flat_map(|d| names.iter().map(move |n| d.join(n))).find(|f| can_run(f))
+    if let Some(f) = look_in(&places(std::env::var_os("PATH"), &dirs::home_dir().unwrap_or_default())) { return Some(f) }
+    let mut told = TOLD.lock().unwrap_or_else(|e| e.into_inner());
+    if !told.as_ref().is_some_and(|f| can_run(f)) { *told = ask_shell(&PathBuf::from(std::env::var_os("SHELL").unwrap_or("/bin/sh".into()))) }
+    told.clone()
 }
 pub fn check() -> Status {
     let Some(bin) = find() else { return status("missing", None, None, "Claude Code was not found on this computer. Install it, or point to it in Settings.") };
@@ -146,6 +181,29 @@ pub fn login() -> Res<Value> {
 pub fn is_sign_in(url: &str) -> bool { Regex::new(r"^https://([a-z0-9-]+\.)*(claude\.ai|claude\.com|anthropic\.com)/").is_ok_and(|r| r.is_match(url)) }
 #[cfg(test)]
 mod tests {
+    #[cfg(unix)]
+    #[test]
+    fn finds_claude_where_only_a_terminal_would_look() {
+        use super::*;
+        use std::os::unix::fs::PermissionsExt;
+        let home = std::env::temp_dir().join(format!("reel-find-{}", uid(4)));
+        let put = |rel: &str, words: &str| { let f = home.join(rel); std::fs::create_dir_all(f.parent().unwrap()).unwrap(); std::fs::write(&f, words).unwrap(); std::fs::set_permissions(&f, std::fs::Permissions::from_mode(0o755)).unwrap(); f };
+        // Only this home counts here, not what the computer running the test has installed.
+        let seek = |path: &str| look_in(&places(Some(path.into()), &home).into_iter().filter(|d| d.starts_with(&home)).collect::<Vec<_>>());
+        assert_eq!(seek("/usr/bin"), None);
+        let odd = put("somewhere/odd/claude", "");
+        let shell = put("shell", &format!("#!/bin/sh\necho Welcome back\necho {}\n", odd.display()));
+        assert_eq!(ask_shell(&shell), Some(odd));
+        assert_eq!(ask_shell(&put("quiet", "#!/bin/sh\nexit 1\n")), None);
+        put(".nvm/versions/node/v9.11.2/bin/claude", "");
+        let newest = put(".nvm/versions/node/v24.1.0/bin/claude", "");
+        assert_eq!(seek("/usr/bin"), Some(newest));
+        let npm = put(".npm-global/bin/claude", "");
+        assert_eq!(seek("/usr/bin:/bin"), Some(npm));
+        let first = put("mine/claude", "");
+        assert_eq!(seek(&format!("/usr/bin:{}", home.join("mine").display())), Some(first), "what PATH says comes first");
+        remove(&home);
+    }
     #[test]
     fn opens_only_claude_pages() {
         assert!(super::is_sign_in("https://claude.ai/oauth/authorize?x=1"));

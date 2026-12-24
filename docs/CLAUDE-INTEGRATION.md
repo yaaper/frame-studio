@@ -2,6 +2,10 @@
 
 The app has one provider: the official, unmodified `claude` program on your computer, with your own sign-in and your own plan. `engine/src/claude.rs` starts it, and `agent.rs` reads what it says.
 
+## How it is found
+
+An app opened from the menu does not get the folders a terminal adds to `PATH`. So the app looks in `PATH`, then where installers usually put programs (npm, pnpm, Yarn, Bun, Volta, nvm, fnm, asdf, mise, Homebrew), and at last asks your own shell. **Settings → Claude → Choose** points to a program anywhere else.
+
 ## How it is started
 
 ```
@@ -44,7 +48,7 @@ What Claude Code sends when it works: the story, the directions, the files in `s
 
 ## Skills
 
-`resources/plugin/` holds ten short guides that Claude reads as it needs them: storytelling, short-form pacing, creative direction, the rules for scene files, motion, sound, review, and one for each look.
+`resources/plugin/` holds short guides that Claude reads as it needs them: storytelling, the hook, short-form pacing, creative direction, the rules for scene files, motion, sound, review, and one for each look.
 
 ## Cost
 
