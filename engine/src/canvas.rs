@@ -9,7 +9,7 @@ use serde_json::Value;
 mod system;
 #[cfg(not(target_os = "linux"))]
 compile_error!("Only Linux has a drawing page so far. canvas_linux.rs shows what another system has to provide.");
-pub use system::{Page, begin};
+pub use system::{Page, begin, silence};
 
 /// What a page says about itself once it is ready.
 pub struct Opened { pub errors: Vec<String>, pub built: Value }

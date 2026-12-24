@@ -27,7 +27,14 @@ fn until<T>(slot: &Slot<T>, limit: Duration, what: &str) -> Res<T> {
     got
 }
 /// Has to be called once, before the first page.
+/// Takes every sound output away from this process, before it starts anything. Films still play in time, but nothing reaches
+/// the sound system. Muting the page would: the system keeps that as "films are muted" and applies it to every other program.
+pub fn silence() {
+    // SAFETY: this runs before any other thread is started.
+    unsafe { std::env::set_var("GST_PLUGIN_FEATURE_RANK", ["pulsesink", "alsasink", "pipewiresink", "jackaudiosink", "openalsink", "osssink", "oss4sink"].map(|s| format!("{s}:NONE")).join(",")) }
+}
 pub fn begin() -> Res {
+    silence();
     // One pixel of the film is one pixel in the picture, however the screen is set up.
     // SAFETY: this runs before any other thread is started.
     unsafe { std::env::set_var("GDK_SCALE", "1"); std::env::set_var("GDK_DPI_SCALE", "1"); }
@@ -70,7 +77,6 @@ impl Page {
             true
         });
         view.connect_permission_request(|_, r| { r.deny(); true });
-        view.set_is_muted(true);
         // The window gets everything a real one has, except that it is never put on the screen.
         let window = gtk::Window::new(gtk::WindowType::Toplevel);
         let (tw, th) = (w as i32, (h + STRIP) as i32);

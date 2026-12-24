@@ -113,7 +113,6 @@ fn prepare(w: &tauri::WebviewWindow) -> tauri::Result<()> {
         if let Some(s) = WebViewExt::settings(&view) { s.set_media_playback_requires_user_gesture(false); s.set_enable_smooth_scrolling(true); }
         view.connect_permission_request(|_, r| { r.deny(); true });
         view.connect_web_process_terminated(|v, _| { log("The window's page stopped and was loaded again"); v.reload() });
-        if std::env::var_os("REEL_MUTE").is_some() { view.set_is_muted(true) }
     })
 }
 #[cfg(not(target_os = "linux"))]
@@ -173,6 +172,7 @@ pub fn sorry(why: &str) {
 }
 pub fn run() -> Result<(), String> {
     lock()?;
+    if std::env::var_os("REEL_MUTE").is_some() { crate::canvas::silence() }
     let mut b = tauri::Builder::default();
     if std::env::var_os("REEL_USER_DATA").is_none() {
         b = b.plugin(tauri_plugin_single_instance::init(|app, _, _| if let Some(w) = app.get_webview_window(MAIN) { let _ = w.unminimize(); let _ = w.set_focus(); }));
