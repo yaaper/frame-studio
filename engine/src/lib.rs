@@ -6,6 +6,7 @@ pub mod canvas;
 pub mod checks;
 pub mod claude;
 pub mod draw;
+pub mod encoder;
 pub mod exporter;
 pub mod fail;
 pub mod files;

@@ -30,6 +30,7 @@ impl Helper {
     pub fn give(&mut self, job: &Job) -> Res { writeln!(self.to, "{}", js_json(job))?; self.to.flush()?; Ok(()) }
     /// The next thing the process says. Nothing when it ended.
     pub fn hear(&self, limit: Duration) -> Option<Value> { self.from.recv_timeout(limit).ok() }
+    pub fn runs(&mut self) -> bool { matches!(self.child.try_wait(), Ok(None)) }
 }
 impl Drop for Helper { fn drop(&mut self) { kill_now(self.child.id()); let _ = self.child.wait(); } }
 fn kill_now(pid: u32) {

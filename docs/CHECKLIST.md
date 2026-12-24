@@ -40,6 +40,8 @@
 - [x] A size estimate for each look, checked against the five example films
 - [x] Real progress, cancel, clean-up, never overwrites
 - [x] Frame count, length and picture checked after every export
+- [x] Encoding with the device's video chip, tried before every export, with a way on when it fails: NVIDIA and Intel on Linux
+- [~] Other chips: AMD, small ARM boards, Windows and Mac. Written from the documentation, none of them tried
 - [~] 25 and 50 frames a second, 4:5
 
 ## Projects and settings

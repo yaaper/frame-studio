@@ -2,7 +2,8 @@
 //! several side by side. Scenes therefore never run inside the studio's own process, and stopping one is just ending a process.
 //! Jobs come in as lines on standard input. When that closes, the studio is gone and this process ends too.
 use crate::canvas::{Page, begin};
-use crate::fail::{Res, no};
+use crate::encoder::Encoder;
+use crate::fail::{Fail, Res, no};
 use crate::js::{json as js_json, num};
 use crate::picture::{Picture, difference, spread};
 use crate::run::{command, ffmpeg};
@@ -10,7 +11,7 @@ use crate::timing::{THUMBS, thumb_time};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use std::io::{BufRead, Read, Write};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::process::Stdio;
 use std::sync::mpsc;
 
@@ -18,7 +19,7 @@ use std::sync::mpsc;
 #[serde(tag = "do", rename_all = "lowercase")]
 pub enum Job {
     /// Draws a run of frames and hands them to the encoder.
-    Export { url: String, width: f64, height: f64, out: (f64, f64), fps: f64, first: u32, count: u32, file: PathBuf, crf: u32, preset: String },
+    Export { url: String, width: f64, height: f64, out: (f64, f64), fps: f64, first: u32, count: u32, file: PathBuf, encoder: Encoder },
     /// Draws one scene at twelve moments and reports what is wrong with it.
     Inspect { url: String, scene: String, width: f64, height: f64, duration: f64, fps: f64, kinetic: bool, out: PathBuf },
 }
@@ -32,28 +33,29 @@ pub fn fit(w: f64, h: f64, out: (f64, f64)) -> String {
     let small = [out.0, out.1].map(|v| num(crate::js::round(v / 8.0) * 2.0)).join(":");
     format!("split[a][b];[a]scale={small}:force_original_aspect_ratio=increase,crop={small},gblur=sigma=14,eq=brightness=-0.14:saturation=0.8,scale={ow}:{oh},format=bgra[back];[b]scale={ow}:{oh}:force_original_aspect_ratio=decrease:flags=lanczos[film];[back][film]overlay=(W-w)/2:(H-h)/2,")
 }
-fn export(url: &str, size: (f64, f64), out: (f64, f64), fps: f64, first: u32, count: u32, file: &PathBuf, crf: u32, preset: &str) -> Res {
+#[allow(clippy::too_many_arguments)]
+fn export(url: &str, size: (f64, f64), out: (f64, f64), fps: f64, first: u32, count: u32, file: &Path, encoder: &Encoder) -> Res {
     let (w, h) = (size.0 as usize, size.1 as usize);
     let mut page = Page::new(w, h)?;
     let info = page.open(url)?;
     if let Some(e) = info.errors.first() { return no(e.clone()) }
+    let input = ["-f", "rawvideo", "-pix_fmt", "bgra", "-s", &format!("{w}x{h}"), "-r", &num(fps), "-i", "-"].map(String::from);
     let mut c = command(ffmpeg());
-    c.args(["-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "bgra", "-s", &format!("{w}x{h}"), "-r", &num(fps), "-i", "-", "-vf", &format!("{}scale=out_color_matrix=bt709:out_range=tv,format=yuv420p", fit(size.0, size.1, out))]);
-    c.args(["-c:v", "libx264", "-preset", preset, "-crf", &crf.to_string(), "-profile:v", "high", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-color_range", "tv", "-g", &num(fps * 2.0), "-threads", "4"]).arg(file);
+    c.args(encoder.arguments(&input, &fit(size.0, size.1, out), fps, file));
     let mut enc = c.stdin(Stdio::piped()).stdout(Stdio::null()).stderr(Stdio::piped()).spawn().map_err(|e| format!("The encoder did not start. {e}"))?;
     let (Some(mut to), Some(mut err)) = (enc.stdin.take(), enc.stderr.take()) else { return no("The encoder did not start") };
     let words = std::thread::spawn(move || { let mut s = String::new(); let _ = err.read_to_string(&mut s); s });
     // The next frame is drawn while the last one is still on its way to the encoder.
     let (tx, rx) = mpsc::sync_channel::<Picture>(2);
-    let feed = std::thread::spawn(move || { let mut n = 0u32; for p in rx { if to.write_all(&p.px[..w * h * 4]).is_err() { break } n += 1; say(json!({"frame": n})); } });
+    let feed = std::thread::spawn(move || { let mut n = 0u32; for p in rx { if to.write_all(&p.px[..w * h * 4]).is_err() { break } n += 1; say(if p.is_black(h) { json!({"frame": n, "dark": true}) } else { json!({"frame": n}) }); } });
     let drawn = page.run(first, count, |p| tx.send(p).is_ok());
     drop(tx);
     let _ = feed.join();
     let ok = enc.wait().is_ok_and(|s| s.success());
-    drawn?;
     let why = words.join().unwrap_or_default();
-    if !ok { return no(if why.trim().is_empty() { "The encoder stopped".to_string() } else { why.trim().to_string() }) }
-    Ok(())
+    // When the encoder stops, the drawing stops with it, so its own words come first.
+    if !ok { return Err(Fail::Encoder(if why.trim().is_empty() { "The encoder stopped".to_string() } else { why.trim().to_string() })) }
+    drawn
 }
 type Kept = Option<(Page, usize, usize)>;
 #[allow(clippy::too_many_arguments)]
@@ -107,7 +109,10 @@ pub fn serve() -> i32 {
     for line in rx {
         let r: Res<Value> = match serde_json::from_str::<Job>(&line) {
             Err(e) => no(e.to_string()),
-            Ok(Job::Export { url, width, height, out, fps, first, count, file, crf, preset }) => export(&url, (width, height), out, fps, first, count, &file, crf, &preset).map(|_| json!({"done": true})),
+            Ok(Job::Export { url, width, height, out, fps, first, count, file, encoder }) => match export(&url, (width, height), out, fps, first, count, &file, &encoder) {
+                Err(Fail::Encoder(e)) => Ok(json!({"error": e, "encoder": true})),
+                r => r.map(|_| json!({"done": true})),
+            },
             Ok(Job::Inspect { url, scene, width, height, duration, fps, kinetic, out }) => {
                 let r = inspect(&mut kept, &url, &scene, width, height, duration, fps, kinetic, &out);
                 if r.is_err() { kept = None }

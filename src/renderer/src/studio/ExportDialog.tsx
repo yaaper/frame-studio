@@ -1,5 +1,5 @@
-import { useState } from 'react'
-import { estimateBytes, outSize, SHAPES, type ExportOptions } from '../../../shared/api'
+import { useEffect, useState } from 'react'
+import { estimateBytes, outSize, SHAPES, type Calls, type ExportOptions } from '../../../shared/api'
 import { clock, totalDuration } from '../../../shared/timing'
 import { attempt } from '../lib/bridge'
 import { set, useProject, useStudio } from '../lib/store'
@@ -19,7 +19,11 @@ export function ExportDialog() {
   const running = x && !['done', 'failed', 'cancelled'].includes(x.stage)
   const size = outSize(p, o)
   const seconds = totalDuration(p)
-  const [low, high] = estimateBytes(p, seconds, o)
+  // Which chip encodes depends on the size of the picture, so it is asked again when that changes.
+  const [by, setBy] = useState<Calls['export.encoder'][1] | null>(null)
+  const asking = again && !running
+  useEffect(() => { let on = true; if (asking) void attempt('export.encoder', { id: p.id, options: o }).then((e) => { if (on && e) setBy(e) }); return () => { on = false } }, [asking, p.id, o.height, o.shape, o.fps])
+  const [low, high] = estimateBytes(p, seconds, o, by?.chip)
   const own = Object.entries(SHAPES).find(([, r]) => r && Math.abs(r[0] / r[1] - p.width / p.height) < 0.01)?.[0]
   const start = async () => { set({ exporting: null }); if ((await attempt('export.start', { id: p.id, options: o })) !== null) setAgain(false) }
   if (again && !running) return (
@@ -35,7 +39,7 @@ export function ExportDialog() {
         <Field label="Resolution"><Segments label="Resolution" value={o.height} onChange={(height) => setO({ ...o, height })} options={[{ value: 1080, label: '1080p' }, { value: 720, label: '720p' }]} /></Field>
         <Field label="Quality"><Segments label="Quality" value={o.quality} onChange={(quality) => setO({ ...o, quality })} options={[{ value: 'draft', label: 'Quick draft' }, { value: 'good', label: 'Good' }, { value: 'best', label: 'Best' }]} /></Field>
         <Switch on={o.sound} onChange={(sound) => setO({ ...o, sound })} hint={p.audio.length ? undefined : 'This film has no sound yet'}>Include sound</Switch>
-        <dl className="facts export-facts"><dt>Format</dt><dd className="mono">MP4, H.264{o.sound && p.audio.length ? ', AAC' : ''}</dd><dt>Picture</dt><dd className="mono">{size.width} × {size.height}</dd><dt>Frames</dt><dd className="mono">{Math.round(seconds * o.fps)}</dd><dt>Estimated size</dt><dd className="mono">{mb(low)}–{mb(high)} MB</dd></dl>
+        <dl className="facts export-facts"><dt>Format</dt><dd className="mono">MP4, H.264{o.sound && p.audio.length ? ', AAC' : ''}</dd><dt>Encoded by</dt><dd className="mono">{by?.place ?? '…'}</dd><dt>Picture</dt><dd className="mono">{size.width} × {size.height}</dd><dt>Frames</dt><dd className="mono">{Math.round(seconds * o.fps)}</dd><dt>Estimated size</dt><dd className="mono">{mb(low)}–{mb(high)} MB</dd></dl>
         <footer><span className="spacer" /><Button onClick={close}>Cancel</Button><Button kind="main" icon="upload" type="submit" disabled={!o.name.trim() || !o.dir}>Export the film</Button></footer>
       </form>
     </Dialog>

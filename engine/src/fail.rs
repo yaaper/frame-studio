@@ -9,6 +9,8 @@ pub enum Fail {
     Shape(Vec<Issue>),
     /// The person stopped it.
     Stop,
+    /// A video chip or its driver gave up. Another encoder may still do it.
+    Encoder(String),
     /// Claude cannot go on without an answer.
     Ask(Question),
 }
@@ -16,7 +18,7 @@ pub type Res<T = ()> = Result<T, Fail>;
 impl std::fmt::Display for Fail {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            Fail::Say(s) => f.write_str(s),
+            Fail::Say(s) | Fail::Encoder(s) => f.write_str(s),
             Fail::Shape(i) => f.write_str(&i.iter().take(8).map(|x| x.to_string()).collect::<Vec<_>>().join("; ")),
             Fail::Stop => f.write_str("Stopped."),
             Fail::Ask(q) => f.write_str(&q.text),

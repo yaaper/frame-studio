@@ -3,12 +3,14 @@
 use crate::bus;
 use crate::checks;
 use crate::claude;
+use crate::encoder::{self, Encoder};
 use crate::exporter as X;
 use crate::fail::{Res, no};
 use crate::files::{self, base_name, inside, log, remove, size_of, text};
 use crate::js::{fixed, head, round};
 use crate::looks::looks;
 use crate::media as M;
+use crate::mix::out_size;
 use crate::model::*;
 use crate::ops::{OP, Op};
 use crate::production as P;
@@ -60,12 +62,12 @@ static SHAPES: LazyLock<HashMap<&'static str, Option<Shape>>> = LazyLock::new(||
         ("audio.import", with(vec![("kind", one(AUDIO_KINDS)), ("at", seconds())])), ("audio.use", with(vec![("item", item()), ("at", seconds())])), ("audio.peaks", with(vec![("file", words(240))])), ("audio.speak", with(vec![("text", Text(1, 3000)), ("at", seconds())])),
         ("audio.treat", with(vec![("clip", item()), ("patch", obj(part(vec![("speed", Num(0.5, 2.0)), ("level", Bool), ("clean", Bool)])))])), ("layer.image", with(vec![("at", seconds()), ("item", maybe(item()))])),
         ("library.list", None), ("library.import", Some(obj(vec![("kind", one(KINDS))]))), ("library.delete", Some(obj(vec![("item", item())]))), ("library.saveScene", with(vec![("sceneId", scene_id())])), ("library.useScene", with(vec![("item", item())])),
-        ("export.start", with(vec![("options", options())])), ("export.cancel", None), ("export.reveal", None), ("export.play", None), ("export.pickDir", Some(obj(vec![("dir", words(500))]))),
+        ("export.start", with(vec![("options", options())])), ("export.cancel", None), ("export.reveal", None), ("export.play", None), ("export.pickDir", Some(obj(vec![("dir", words(500))]))), ("export.encoder", with(vec![("options", options())])),
     ])
 });
 /// Requests that can take a while. They must not hold up the quick ones, which keep their order.
 pub fn is_slow(name: &str) -> bool {
-    ["claude.", "storage.", "library."].iter().any(|p| name.starts_with(p) && name != "storage.stop") || matches!(name, "app.diagnostics" | "settings.pick" | "projects.list" | "projects.import" | "projects.duplicate" | "project.attach" | "audio.import" | "audio.use" | "audio.peaks" | "audio.treat" | "audio.speak" | "layer.image" | "export.pickDir")
+    ["claude.", "storage.", "library."].iter().any(|p| name.starts_with(p) && name != "storage.stop") || matches!(name, "app.diagnostics" | "settings.pick" | "projects.list" | "projects.import" | "projects.duplicate" | "project.attach" | "audio.import" | "audio.use" | "audio.peaks" | "audio.treat" | "audio.speak" | "layer.image" | "export.pickDir" | "export.encoder")
 }
 /// Folders an export may go to: the usual one, and those picked in the system's own window.
 static PICKED: Mutex<Vec<String>> = Mutex::new(Vec::new());
@@ -118,7 +120,7 @@ fn diagnostics(desk: &dyn Desk, film: Option<&str>) -> Res<Value> {
     let free = files::free_at(&dir).map(|f| f / 1e9);
     let mut rows = vec![
         json!({"name": "Claude Code", "ok": c.state == "ready", "value": c.version.as_ref().map_or(c.detail.clone(), |v| format!("{v}, {}", c.detail))}),
-        json!({"name": "Video encoder", "ok": enc.is_ok(), "value": enc.unwrap_or_else(|e| e)}),
+        json!({"name": "Video encoder", "ok": enc.is_ok(), "value": enc.map_or_else(|e| e, |v| { let e = encoder_here("good", (1080.0, 1920.0), 30.0); format!("{}, {v}", if e.is_chip() { capital(&e.place) } else { "Processor. No video chip answered, so exports take longer".into() }) })}),
         json!({"name": "Protected preview", "ok": desk.locked(), "value": if desk.locked() { "On" } else { "The system lock is off for this run" }}),
         json!({"name": "Free disk space", "ok": free.is_none_or(|f| f > 2.0), "value": free.map_or("unknown".into(), |f| format!("{} GB", fixed(f, 1)))}),
     ];
@@ -129,6 +131,13 @@ fn diagnostics(desk: &dyn Desk, film: Option<&str>) -> Res<Value> {
     }
     Ok(json!({"rows": rows, "log": files::log_lines(200)}))
 }
+
+/// The encoder that an export would use now.
+fn encoder_here(quality: &str, size: (f64, f64), fps: f64) -> Encoder {
+    let mut all = encoder::here(quality, size, fps);
+    all.swap_remove(encoder::pick(&all, 0, size, fps))
+}
+fn capital(s: &str) -> String { s[..1].to_uppercase() + &s[1..] }
 
 /// Checks a request and does it.
 pub fn call(desk: &dyn Desk, name: &str, payload: Option<Value>) -> Res<Value> {
@@ -253,6 +262,11 @@ pub fn call(desk: &dyn Desk, name: &str, payload: Option<Value>) -> Res<Value> {
             let p = X::begin(id, &o)?;
             std::thread::spawn(move || X::export(p, o));
             Ok(Value::Null)
+        }
+        "export.encoder" => {
+            let (p, o) = (store::project(id)?, serde_json::from_value::<X::Options>(a["options"].clone())?);
+            let e = encoder_here(&o.quality, out_size(p.width, p.height, o.height, &o.shape), o.fps);
+            Ok(json!({"place": capital(&e.place), "chip": e.is_chip()}))
         }
         "export.cancel" => { X::cancel(); Ok(Value::Null) }
         "export.reveal" | "export.play" => { if let Some(f) = X::last().and_then(|x| x.file).map(PathBuf::from).filter(|f| f.exists()) { if name == "export.play" { let _ = desk.open(&f); } else { desk.reveal(&f) } } Ok(Value::Null) }

@@ -119,6 +119,16 @@ describe('export', () => {
       expect(real, `${p.name}: ${low} to ${high}`).toBeGreaterThan(low); expect(real, `${p.name}: ${low} to ${high}`).toBeLessThan(high)
     }
   })
+  it('guesses right for video chips too, whose files are bigger', () => {
+    // Megabytes measured with two different chips.
+    const good = { 'kindness-comes-full-circle': [10.5, 9.9], 'the-3-am-cringe-replay': [3.0, 3.4], 'the-cost-of-procrastination': [2.9, 2.3], 'the-last-train': [12.4, 7.7], 'the-strangest-marathon': [27.0, 26.2] }
+    const rows = [...Object.entries(good).map(([d, mb]) => [d, 'good', mb] as const), ['the-last-train', 'draft', [5.2]] as const, ['the-last-train', 'best', [28.1]] as const]
+    for (const [d, quality, sizes] of rows) {
+      const p = Project.parse(JSON.parse(fs.readFileSync(`examples/${d}/project.json`, 'utf8')))
+      const [low, high] = estimateBytes(p, totalDuration(p), { height: 1080, shape: 'film', fps: 30, quality, sound: true }, true)
+      for (const mb of sizes) { expect(mb * 1e6, `${d} ${quality}`).toBeGreaterThan(low); expect(mb * 1e6, `${d} ${quality}`).toBeLessThan(high) }
+    }
+  })
 })
 describe('looks', () => {
   it('has everything each look needs', () => {

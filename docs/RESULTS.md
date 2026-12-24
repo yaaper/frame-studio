@@ -1,14 +1,14 @@
 # Results
 
-Measured on 23 December 2026: Ubuntu 24.04, 13th Gen i5-13420H (12 threads), 31 GB memory.
+Measured on 23 and 24 December 2026: Ubuntu 24.04, 13th Gen i5-13420H (12 threads), 31 GB memory.
 
 ## Tests
 
 | | Result |
 |---|---|
-| Engine: film model, edits, checks and mixing against recorded answers; files, pictures, addresses, Claude's messages | 14 of 14 |
-| Engine: scenes tried out and exported in the real page engine | 2 of 2 |
-| Window: timing, edits, captions, looks, moving parts | 22 of 22 |
+| Engine: film model, edits, checks and mixing against recorded answers; files, pictures, addresses, Claude's messages; choosing an encoder, black stretches | 20 of 20 |
+| Engine: scenes tried out and exported in the real page engine, also with stand-ins for a video chip that dies halfway, shows a wrong picture, or has room for three films only, and with a full disk | 6 of 6 |
+| Window: timing, edits, captions, looks, moving parts | 23 of 23 |
 | Director: filmstrip, smooth movement, storyboard, reordering, adding and deleting scenes, playing in a card | 13 of 13 |
 | Directing: right scene, right part, attachments, questions, broken drawings, going back | 8 of 8 |
 | Editor: play, scrub, drag, trim, split, undo, move, turn, lock, inspector, sound, titles | 16 of 16 |
@@ -18,7 +18,7 @@ Measured on 23 December 2026: Ubuntu 24.04, 13th Gen i5-13420H (12 threads), 31 
 | Recolour, resize, reword, hide, every transition, pictures, clean-up, whole-film direction | 6 of 6 |
 | Settings: every choice is kept and does what it says | 5 of 5 |
 | Folders: same disk, other disk, stopped halfway, no room, drive not connected, folders that must be refused | 7 of 7 |
-| Export sizes, rates and shapes, cancelling, security from inside a scene | 10 of 10 |
+| Export sizes, rates and shapes, the result window, cancelling, security from inside a scene | 11 of 11 |
 | Every screen at 1920×1080, 1366×768 and 1080×680: overflow, names, target size, contrast | No findings |
 | The five examples imported, played and compared with their MP4 | Average difference 2 to 4 of 255 |
 | The packaged program, unpacked: make a film, export it | Works. Every page process has its own process space and a system-call filter |
@@ -39,7 +39,7 @@ These were made with version 0.1.0. The prompts have not changed since, but no f
 
 ## Speed
 
-Measured on a hidden desktop with this laptop's own graphics. The NVIDIA card was not used.
+Measured on a hidden desktop with this laptop's own graphics. The NVIDIA card was not used, except by the exports that say so.
 
 | | |
 |---|---|
@@ -55,8 +55,25 @@ Measured on a hidden desktop with this laptop's own graphics. The NVIDIA card wa
 | Memory on Home | 259 MB |
 | Memory with a film open and resting | 286 MB |
 | Memory while playing, after opening several films | 410 to 565 MB |
-| Export, 1080p, three side by side | Stickman 83, Silhouette 44, Cartoon world 17 frames a second. 48% of the processor and 1.9 GB of memory with Silhouette |
-| Export with four side by side | Silhouette 50 frames a second |
+
+### Exports
+
+Whole exports, from pressing the button to the checked file, 1080p, 30 frames a second. The same laptop, four parts drawn side by side unless it says otherwise.
+
+| Film | Processor | NVIDIA chip | Intel chip |
+|---|---|---|---|
+| The D.B. Cooper Files 2, 74.5 s of finished pictures, Best | 129 s, two side by side, version before | 27 s | 25 s |
+| The last train, 45 s, Silhouette, Best | 29 s | 20 s | |
+| The last train, Good | | 21 s | 19 s |
+| The Strangest Marathon, 30 s, Cartoon world, Good | 76 s, version before | 78 s | 69 s |
+| Kindness comes full circle, 34 s, Good | | 11 s | 10 s |
+| The cost of procrastination, 30 s, Good | | 8 s | 7 s |
+| The 3 AM Cringe Replay, 15 s, Stickman, Good | | 6 s | 5 s |
+
+- Encoding alone, 600 frames in Best: 49 s with the processor, 2.7 s with the NVIDIA chip, 1.5 s with the Intel chip
+- During the first film the processor was busy with 7.6 of its 12 threads before, and with 4.2 now
+- All 2,235 frames of the first film were compared with the pictures they should show, for both chips. Every one is right, and the average difference is 0.93 of 255, against 0.95 with the processor
+- Cartoon world gains nothing. Drawing its sets takes the time, and one heavy scene can keep a single part busy long after the others are done
 
 `npm run bench` repeats most of this, opens nothing on the screen, and writes `docs/bench.json`.
 
@@ -64,6 +81,7 @@ Measured on a hidden desktop with this laptop's own graphics. The NVIDIA card wa
 
 **Not tested**
 
+- **Video chips other than NVIDIA and Intel.** Those of AMD, Apple, Windows devices and small ARM boards are called the way their documentation says. What happens when one fails was tested with stand-ins
 - **Windows and macOS.** Only Linux works. The part that draws exact frames has to be written for each system
 - **Making a film with the real Claude Code since 0.2.0.** Tested with the stand-in
 - **The new package, installed.** It was unpacked and run, not installed

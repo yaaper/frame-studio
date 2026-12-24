@@ -7,6 +7,7 @@
 | System | Linux, 64-bit. Built and tested on Ubuntu 24.04 with a normal desktop |
 | Claude Code | Recent version, signed in with your own account. `claude --version` should answer. The app tells you if it is too old |
 | ffmpeg | `sudo apt install ffmpeg`. The `.deb` asks for it by itself |
+| For fast exports | The normal driver of your graphics card or graphics chip. The app finds the video chip by itself. **Settings → Help → Check this computer** says which one it uses. Without one it works too, only slower |
 | To build | Node.js 24, Rust 1.90 or newer, and `sudo apt install libwebkit2gtk-4.1-dev librsvg2-dev` |
 
 ## Install the package
@@ -63,14 +64,14 @@ npm run dev          # live reload
 npm run typecheck
 npm test             # window and engine, a few seconds after building
 npm run test:draw    # scenes and exports in the real page engine
-npm run test:app     # 87 tests that drive the real app
+npm run test:app     # 88 tests that drive the real app
 node test/ui-check.ts     # layout, names, target sizes and contrast on every screen
 node test/examples.ts     # opens the examples and compares export with preview
 node test/smoke.ts        # one full trip, and whether the pages are really locked in
 npm run bench             # needs the optimised build: npx tauri build --no-bundle
 ```
 
-App tests need `sudo apt install xvfb webkit2gtk-driver`. They open on an invisible display with the sound off, so they do not cover your screen, catch your typing or play anything. They use a stand-in for Claude Code and never spend your plan. `REEL_DISPLAY=real` shows the windows, and `REEL_APP=/usr/bin/reel-maker` tries the installed program.
+App tests need `sudo apt install xvfb webkit2gtk-driver`. They open on an invisible display and have no way to a sound output, so they do not cover your screen, catch your typing, play anything, or change how loud other programs are. They use a stand-in for Claude Code and never spend your plan. `REEL_DISPLAY=real` shows the windows, and `REEL_APP=/usr/bin/reel-maker` tries the installed program.
 
 The hidden display has no graphics card. To measure with yours, without anything on your screen, start a hidden desktop first:
 

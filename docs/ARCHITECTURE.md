@@ -21,7 +21,7 @@ The window uses the page engine that comes with the system (WebKitGTK on Linux),
 | `film`, `serve` | the film page, and what a page may load |
 | `production`, `stage`, `prompts`, `agent`, `claude` | working with Claude Code |
 | `lint`, `checks`, `draw`, `canvas_linux`, `picture` | trying scenes out and drawing exact frames |
-| `exporter`, `mix`, `media` | MP4, sound, voice, pictures, the library |
+| `exporter`, `encoder`, `mix`, `media` | MP4, the video chip, sound, voice, pictures, the library |
 | `calls`, `app`, `bus` | the requests of the window, the window itself, news for it |
 
 ## A film is a web page that can be asked for any moment
@@ -87,9 +87,23 @@ A change to one scene only hands over that scene, and only that scene is taken b
 
 On the same disk a film folder is renamed, and all go back if one cannot. To another disk everything is first copied into `.arriving` and compared, then the setting changes, then the originals go. At every moment one complete set exists and the setting points at it. No film can be changed while this runs.
 
-## Export (`exporter.rs`, `draw.rs`)
+## Export (`exporter.rs`, `draw.rs`, `encoder.rs`)
 
 The film page is frozen first, so you can keep editing. The frames are shared between drawing processes: copies of the program, started with `--draw`, that open the film in a window which is never put on the screen. Each asks its page for a frame and reads it back together with a small strip of black and white cells that spells the frame number. A frame with the wrong number is asked for again, never written. The parts are joined, the sound is mixed at a steady level, and the result is measured: size, frame count, length, empty stretches. Progress is the count of frames written. Cancelling stops the processes and removes the temporary files.
+
+**The device's video chip encodes, not the processor.** `encoder.rs` knows the chips that each system can have, best picture first. It cannot know which of them are there and work, so it tries: a candidate encodes twelve moving test frames in the size of the film, with the options of the export, and the result is compared with what it should show. The first one that passes does the export. This takes about half a second and is done again for every export, because chips come and go with drivers, docks and other programs.
+
+| When | What happens |
+|---|---|
+| A chip fails in the middle of a film | The film starts over with the next encoder. The log says why |
+| An old driver allows only three films at once | The same chip goes on with three parts at a time |
+| A chip leaves frames out or writes something that cannot be played | Every part is counted and opened at its key frames, and the next encoder takes over |
+| The disk is full | The export stops and says so |
+| No chip answers | The processor encodes, and the result says that |
+
+The steps Draft, Good and Best were matched by measuring, so a film looks the same whichever encoder makes it. Files from a chip are bigger: about half as big again in Good, nearly three times in Best with flat drawings. `REEL_ENCODER=nvenc`, `vaapi`, `qsv`, `amf`, `mf`, `videotoolbox`, `v4l2` or `processor` allows only that one, for comparing.
+
+Empty stretches are counted while drawing, when every picture is at hand. The finished film does not have to be decoded for it.
 
 Checks use one such process, which stays ready for twenty seconds. So a scene never runs inside the engine.
 

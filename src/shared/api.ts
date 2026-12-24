@@ -79,11 +79,13 @@ export function outSize(p: { width: number; height: number }, o: Pick<ExportOpti
 /** Bits per pixel measured on finished films: flat drawings sit at the low end, busy ones at the high end. */
 const BITS: Record<string, number> = { 'living-scrapbook': 0.068, 'cartoon-world': 0.059, stickman: 0.013, 'ink-line': 0.027, 'pencil-sketch': 0.11, chalkboard: 0.047, silhouette: 0.019, 'kinetic-type': 0.0066 }
 const FINER = { draft: 0.42, good: 1, best: 1.5 } as const
-export function estimateBytes(p: { width: number; height: number; brief: { style: string } }, seconds: number, o: Pick<ExportOptions, 'height' | 'shape' | 'fps' | 'quality' | 'sound'>): [number, number] {
+/** The same for video chips. They are quick, not thrifty. */
+const FINER_CHIP = { draft: 0.65, good: 1.5, best: 3.4 } as const
+export function estimateBytes(p: { width: number; height: number; brief: { style: string } }, seconds: number, o: Pick<ExportOptions, 'height' | 'shape' | 'fps' | 'quality' | 'sound'>, chip = false): [number, number] {
   const { width, height } = outSize(p, o)
   const audio = o.sound ? (o.quality === 'draft' ? 128000 : 192000) : 0
   // Twice the frames is not twice the size, because neighbours are more alike.
-  const bits = width * height * 30 * (o.fps / 30) ** 0.6 * (BITS[p.brief.style] ?? 0.04) * FINER[o.quality]
+  const bits = width * height * 30 * (o.fps / 30) ** 0.6 * (BITS[p.brief.style] ?? 0.04) * (chip ? FINER_CHIP : FINER)[o.quality]
   return [0.65, 1.45].map((k) => ((bits * k + audio) * seconds) / 8) as [number, number]
 }
 export interface ExportState {
@@ -166,13 +168,15 @@ export interface Calls {
   'export.reveal': [void, void]
   'export.play': [void, void]
   'export.pickDir': [{ dir: string }, { dir: string }]
+  /** What would encode this film now, and whether that is a video chip or the processor. */
+  'export.encoder': [{ id: string; options: ExportOptions }, { place: string; chip: boolean }]
 }
 export const CALLS = [
   'window.full', 'app.info', 'app.diagnostics', 'settings.get', 'settings.set', 'settings.reset', 'settings.pick', 'storage.places', 'storage.choose', 'storage.use', 'storage.stop', 'storage.open', 'storage.usage', 'storage.clean', 'claude.check', 'claude.login', 'claude.test',
   'projects.list', 'projects.create', 'projects.open', 'projects.rename', 'projects.duplicate', 'projects.delete', 'projects.import', 'projects.reveal',
   'project.op', 'project.undo', 'project.redo', 'project.act', 'project.stop', 'project.dismiss', 'project.attach', 'project.snapshot', 'project.versions', 'project.snapshots', 'project.restore',
   'audio.import', 'audio.use', 'audio.peaks', 'audio.treat', 'audio.speak', 'layer.image', 'library.list', 'library.import', 'library.delete', 'library.saveScene', 'library.useScene',
-  'export.start', 'export.cancel', 'export.reveal', 'export.play', 'export.pickDir'
+  'export.start', 'export.cancel', 'export.reveal', 'export.play', 'export.pickDir', 'export.encoder'
 ] as const satisfies readonly (keyof Calls)[]
 
 export interface Events {

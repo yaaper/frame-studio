@@ -33,6 +33,14 @@ impl Picture {
         jpeg_encoder::Encoder::new(&mut out, quality).encode(&self.px, self.w as u16, self.h as u16, jpeg_encoder::ColorType::Bgra).map_err(|e| e.to_string())?;
         crate::files::write(file, out)
     }
+    /// Whether the first `h` lines are as good as black, looked at in every eighth point.
+    pub fn is_black(&self, h: usize) -> bool {
+        let (mut dark, mut all) = (0u32, 0u32);
+        for line in self.px.chunks_exact(self.w * 4).take(h).step_by(8) {
+            for p in line.chunks_exact(4).step_by(8) { all += 1; dark += u32::from(u32::from(p[0]) * 11 + u32::from(p[1]) * 59 + u32::from(p[2]) * 30 < 2550) }
+        }
+        f64::from(dark) >= f64::from(all) * 0.995
+    }
     /// A tiny grey copy, to tell whether a frame is empty and whether anything moves.
     pub fn grey(&self) -> Vec<f32> { self.shrink(48).px.chunks_exact(4).map(|p| f32::from(p[0]) * 0.11 + f32::from(p[1]) * 0.59 + f32::from(p[2]) * 0.3).collect() }
 }
@@ -47,5 +55,12 @@ mod tests {
         let s = p.shrink(2);
         assert_eq!((s.w, s.h, s.px[0], s.px[4]), (2, 1, 50, 150));
         assert!(spread(&p.grey()) > 10.0);
+    }
+    #[test]
+    fn knows_a_black_picture_without_the_strip_under_it() {
+        let mut p = Picture { w: 320, h: 96, px: [20u8, 20, 20, 255].repeat(320 * 80).into_iter().chain([255u8; 320 * 16 * 4]).collect() };
+        assert!(p.is_black(80) && !p.is_black(96));
+        p.px[320 * 4 * 16..320 * 4 * 24].fill(200);
+        assert!(!p.is_black(80));
     }
 }

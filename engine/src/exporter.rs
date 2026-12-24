@@ -2,8 +2,9 @@
 use crate::bus;
 use crate::checks::{Helper, end};
 use crate::draw::Job;
+use crate::encoder::{self, Encoder};
 use crate::fail::{Fail, Res, no};
-use crate::files::{inside, log, now, remove, text, write};
+use crate::files::{free_at, inside, log, now, remove, text, write};
 use crate::film::{mix_list, origin, page};
 use crate::js::{fixed, head, num, round, tail};
 use crate::mix::{arguments, out_size};
@@ -79,7 +80,7 @@ fn strings(a: &[&str]) -> Vec<String> { a.iter().map(|s| s.to_string()).collect(
 /// The last number a pattern finds.
 fn reading(re: &str, s: &str) -> Option<f64> { Regex::new(re).ok()?.captures_iter(s).last()?.get(1)?.as_str().parse().ok() }
 
-struct Work { id: String, frames: u32, began: Instant, drawing: Mutex<Option<Instant>>, drawn: Vec<AtomicU32> }
+struct Work { id: String, frames: u32, began: Instant, drawing: Mutex<Option<Instant>>, drawn: Vec<AtomicU32>, dark: Mutex<Vec<u32>> }
 impl Work {
     fn push(&self, f: impl FnOnce(&mut State)) {
         let mut l = LAST.lock().unwrap_or_else(|e| e.into_inner());
@@ -106,7 +107,7 @@ pub fn begin(id: &str, o: &Options) -> Res<Project> {
 pub fn export(p: Project, o: Options) {
     let frames = round(total(&p) * o.fps) as u32;
     let parts = (settings().workers as u32).min(frames.div_ceil(60)).max(1);
-    let w = Work { id: p.id.clone(), frames, began: Instant::now(), drawing: Mutex::new(None), drawn: (0..parts).map(|_| AtomicU32::new(0)).collect() };
+    let w = Work { id: p.id.clone(), frames, began: Instant::now(), drawing: Mutex::new(None), drawn: (0..parts).map(|_| AtomicU32::new(0)).collect(), dark: Mutex::default() };
     *LAST.lock().unwrap_or_else(|e| e.into_inner()) = Some(State { project_id: p.id.clone(), stage: "preparing".into(), frame: 0, frames, elapsed: 0.0, eta: None, file: None, bytes: None, seconds: None, checks: vec![], error: None });
     w.push(|_| {});
     clear_abandoned();
@@ -135,49 +136,103 @@ pub fn export(p: Project, o: Options) {
 }
 /// A finished file, and what was measured in it.
 struct Done { file: String, bytes: f64, seconds: Option<f64>, checks: Vec<String> }
-fn draw_part(job: &Job, i: usize, w: &Work) -> Res {
+fn draw_part(job: &Job, i: usize, w: &Work, halt: &AtomicBool) -> Res {
+    let Job::Export { first, .. } = job else { return no("Only films are drawn in parts") };
     let mut h = Helper::start()?;
     kid(h.pid(), true);
     h.give(job)?;
     let r = loop {
         match h.hear(Duration::from_secs(60)) {
-            None => break if CANCEL.load(SeqCst) { Err(Fail::Stop) } else { no("Drawing stopped early.") },
+            // Silent but still there: a chip that hangs holds up the drawing as well.
+            None => break if CANCEL.load(SeqCst) { Err(Fail::Stop) } else if h.runs() { Err(Fail::Encoder("Drawing stopped early.".into())) } else { no("Drawing stopped early.") },
+            Some(_) if halt.load(SeqCst) => break Err(Fail::Stop),
             Some(v) => {
-                if let Some(n) = v["frame"].as_u64() { w.drawn[i].store(n as u32, SeqCst) }
+                if let Some(n) = v["frame"].as_u64() {
+                    w.drawn[i].store(n as u32, SeqCst);
+                    if v["dark"] == true { w.dark.lock().unwrap_or_else(|e| e.into_inner()).push(first + n as u32 - 1) }
+                }
                 if v["done"] == true { break Ok(()) }
-                if let Some(e) = v["error"].as_str() { break if CANCEL.load(SeqCst) { Err(Fail::Stop) } else { no(e) } }
+                if let Some(e) = v["error"].as_str() { break if CANCEL.load(SeqCst) { Err(Fail::Stop) } else if v["encoder"] == true { Err(Fail::Encoder(e.into())) } else { no(e) } }
             }
         }
     };
     kid(h.pid(), false);
     r
 }
+/// Draws the film in parts, several at once, and encodes them. The first part that fails stops the others.
+#[allow(clippy::too_many_arguments)]
+fn draw(p: &Project, o: &Options, w: &Work, url: &str, size: (f64, f64), files: &[PathBuf], e: &Encoder, together: usize) -> Res {
+    let n = files.len() as u64;
+    let jobs: Vec<(Job, u32)> = files.iter().enumerate().map(|(i, file)| {
+        let first = (i as u64 * u64::from(w.frames) / n) as u32;
+        let count = ((i as u64 + 1) * u64::from(w.frames) / n) as u32 - first;
+        (Job::Export { url: url.into(), width: p.width, height: p.height, out: size, fps: o.fps, first, count, file: file.clone(), encoder: e.clone() }, count)
+    }).collect();
+    for (b, batch) in jobs.chunks(together).enumerate() {
+        let (halt, wrong) = (AtomicBool::new(false), Mutex::new(None));
+        std::thread::scope(|s| for (k, (job, _)) in batch.iter().enumerate() {
+            let (halt, wrong) = (&halt, &wrong);
+            s.spawn(move || if let Err(e) = draw_part(job, b * together + k, w, halt) { wrong.lock().unwrap_or_else(|e| e.into_inner()).get_or_insert(e); halt.store(true, SeqCst) });
+        });
+        ok()?;
+        if let Some(e) = wrong.into_inner().unwrap_or_else(|e| e.into_inner()) { return Err(e) }
+    }
+    // A chip can say that all went well and still leave frames out or write nonsense. All parts have to fit together, too.
+    let looks: Vec<Res<String>> = std::thread::scope(|s| files.iter().zip(&jobs).map(|(f, (_, n))| s.spawn(move || look(f, *n, e.is_chip()))).collect::<Vec<_>>().into_iter().map(|t| t.join().unwrap_or_else(|_| no("Checking stopped early."))).collect());
+    let looks = looks.into_iter().collect::<Res<Vec<_>>>()?;
+    if looks.windows(2).any(|p| p[0] != p[1]) { return Err(Fail::Encoder("The parts of the film do not fit together".into())) }
+    Ok(())
+}
+/// Counts the frames of a part. What a chip wrote is also opened at every key frame, about every two seconds. Says how the picture is packed.
+fn look(file: &Path, count: u32, chip: bool) -> Res<String> {
+    let r = run(ffprobe(), &["-v", "error", "-select_streams", "v:0", "-count_packets", "-show_data_hash", "md5", "-show_entries", "stream=nb_read_packets,extradata_hash", "-of", "json", &text(file)]);
+    let v = serde_json::from_slice::<Value>(&r.out).unwrap_or_default()["streams"][0].take();
+    let got = v["nb_read_packets"].as_str().and_then(|n| n.parse::<u32>().ok()).unwrap_or(0);
+    if got != count { return Err(Fail::Encoder(format!("A part has {got} frames and should have {count}"))) }
+    if chip {
+        let r = run(ffmpeg(), &["-v", "error", "-skip_frame", "nokey", "-i", &text(file), "-an", "-f", "null", "-"]);
+        if r.code != 0 || !r.err.trim().is_empty() { return Err(Fail::Encoder(format!("A part cannot be played. {}", head(r.err.trim(), 200)))) }
+    }
+    Ok(v["extradata_hash"].as_str().unwrap_or("").into())
+}
+/// Where nothing but black can be seen for a while, in seconds. Black at the very end is how many films close.
+fn gaps(dark: &[u32], fps: f64, length: f64) -> Vec<f64> {
+    let mut all = dark.to_vec();
+    all.sort_unstable();
+    all.chunk_by(|a, b| a + 1 == *b).filter(|c| c.len() as f64 / fps >= 0.8 && f64::from(c[c.len() - 1] + 1) / fps < length - 0.2).map(|c| f64::from(c[0]) / fps).collect()
+}
 fn make(p: &Project, o: &Options, w: &Work, tmp: &Path) -> Res<Done> {
     let length = total(p);
     // A page of its own, so edits made during the export cannot change the film halfway through.
     write(&at(&p.id, "film-export.html"), page(p, &sources(p), 1.0))?;
     let size = out_size(p.width, p.height, o.height, &o.shape);
-    let (crf, preset) = match o.quality.as_str() { "draft" => (27, "veryfast"), "best" => (15, "medium"), _ => (19, "veryfast") };
-    *w.drawing.lock().unwrap_or_else(|e| e.into_inner()) = Some(Instant::now());
-    w.push(|s| s.stage = "drawing".into());
-    let n = w.drawn.len() as u32;
-    let files: Vec<PathBuf> = (0..n).map(|i| tmp.join(format!("part-{i}.mp4"))).collect();
     let url = format!("{}/film-export.html?export&v={}", origin(&format!("p-{}", p.id)), num(now()));
-    std::thread::scope(|s| -> Res {
-        let all: Vec<_> = files.iter().enumerate().map(|(i, file)| {
-            let first = (i as u64 * u64::from(w.frames) / u64::from(n)) as u32;
-            let count = ((i as u64 + 1) * u64::from(w.frames) / u64::from(n)) as u32 - first;
-            let job = Job::Export { url: url.clone(), width: p.width, height: p.height, out: size, fps: o.fps, first, count, file: file.clone(), crf, preset: preset.into() };
-            s.spawn(move || draw_part(&job, i, w))
-        }).collect();
-        let mut r = Ok(());
-        for t in all { let one = t.join().unwrap_or_else(|_| no("Drawing stopped early.")); if r.is_ok() && one.is_err() { for k in KIDS.lock().unwrap_or_else(|e| e.into_inner()).iter() { end(*k) } r = one } }
-        r
-    })?;
-    ok()?;
+    let n = w.drawn.len();
+    let all = encoder::here(&o.quality, size, o.fps);
+    let (mut turn, mut together, mut go) = (encoder::pick(&all, 0, size, o.fps), n, 0);
+    let files = loop {
+        ok()?;
+        let e = &all[turn];
+        // Names of their own, because a stopped encoder may still be closing the file of the try before.
+        let files: Vec<PathBuf> = (0..n).map(|i| tmp.join(format!("part-{go}-{i}.mp4"))).collect();
+        for d in &w.drawn { d.store(0, SeqCst) }
+        w.dark.lock().unwrap_or_else(|e| e.into_inner()).clear();
+        *w.drawing.lock().unwrap_or_else(|e| e.into_inner()) = Some(Instant::now());
+        w.push(|s| s.stage = "drawing".into());
+        match draw(p, o, w, &url, size, &files, e, together) {
+            // Without room for the file, no other encoder can do it either.
+            Err(Fail::Encoder(why)) if e.is_chip() && free_at(tmp).is_none_or(|f| f > 5e7) => {
+                log(format!("The {} stopped encoding. {}", e.place, tail(&why, 300)));
+                go += 1;
+                // Old drivers only allow a few films at a time. After that it is the next one's turn.
+                if together > encoder::FEW { together = encoder::FEW } else { (turn, together) = (encoder::pick(&all, turn + 1, size, o.fps), n) }
+            }
+            r => { r?; break files }
+        }
+    };
     w.push(|s| { s.stage = "sound".into(); s.eta = None });
     let clips = if o.sound { mix_list(p) } else { vec![] };
-    let mut checks: Vec<String> = vec![];
+    let mut checks = vec![if all[turn].is_chip() { format!("Encoded by the {}", all[turn].place) } else { "Encoded by the processor, because no video chip answered".into() }];
     let mut sound: Vec<String> = vec![];
     if !clips.is_empty() {
         let wav = tmp.join("mix.wav");
@@ -208,7 +263,7 @@ fn make(p: &Project, o: &Options, w: &Work, tmp: &Path) -> Res<Done> {
     r
 }
 #[allow(clippy::too_many_arguments)]
-fn finish_file(p: &Project, _o: &Options, w: &Work, listing: &Path, sound: &[String], loud: bool, size: (f64, f64), length: f64, half: &Path, file: &Path, mut checks: Vec<String>) -> Res<Done> {
+fn finish_file(p: &Project, o: &Options, w: &Work, listing: &Path, sound: &[String], loud: bool, size: (f64, f64), length: f64, half: &Path, file: &Path, mut checks: Vec<String>) -> Res<Done> {
     let mut a = strings(&["-v", "error", "-y", "-f", "concat", "-safe", "0", "-i", &text(listing)]);
     a.extend_from_slice(sound);
     a.extend(strings(&["-c:v", "copy", "-movflags", "+faststart", "-metadata", &format!("title={}", p.name), "-f", "mp4", &text(half)]));
@@ -223,9 +278,7 @@ fn finish_file(p: &Project, _o: &Options, w: &Work, listing: &Path, sound: &[Str
     if real != size { return no(format!("The file is {} × {} and should be {} × {}", num(real.0), num(real.1), num(size.0), num(size.1))) }
     checks.insert(0, format!("{} × {}, {got} of {} frames", num(size.0), num(size.1), w.frames));
     if loud && !streams.iter().any(|s| s["codec_type"] == "audio") { return no("The sound is missing from the file") }
-    let black = encoder(&strings(&["-hide_banner", "-nostats", "-i", &text(half), "-vf", "scale=160:-2,blackdetect=d=0.8:pic_th=0.995", "-an", "-f", "null", "-"]), "Checking the picture")?;
-    static GAP: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"black_start:([\d.]+) black_end:([\d.]+)").unwrap());
-    let gaps: Vec<String> = GAP.captures_iter(&black).filter_map(|c| Some((c[1].parse::<f64>().ok()?, c[2].parse::<f64>().ok()?))).filter(|(_, b)| *b < length - 0.2).map(|(a, _)| clock(a)).collect();
+    let gaps: Vec<String> = gaps(&w.dark.lock().unwrap_or_else(|e| e.into_inner()), o.fps, length).into_iter().map(clock).collect();
     checks.push(if gaps.is_empty() { "No empty stretches in the picture".into() } else { format!("Black picture around {}. Worth a look.", gaps.join(", ")) });
     fs::rename(half, file)?;
     let bytes = fs::metadata(file).map_or(0.0, |m| m.len() as f64);
@@ -240,4 +293,17 @@ pub fn encoder_version() -> Result<String, String> {
     let r = finish(c, "", 20);
     if r.code != 0 { return Err("ffmpeg was not found. Install it to export films.".into()) }
     Ok(Regex::new(r"version (\S+)").ok().and_then(|re| re.captures(&r.text()).map(|c| c[1].to_string())).unwrap_or("found".into()))
+}
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn finds_black_stretches_but_not_a_black_ending() {
+        let black = |spans: &[(u32, u32)]| spans.iter().flat_map(|(a, b)| *a..*b).collect::<Vec<u32>>();
+        assert_eq!(gaps(&black(&[(60, 90), (120, 130)]), 30.0, 10.0), [2.0], "a second of black counts, a third of a second does not");
+        assert_eq!(gaps(&black(&[(270, 300)]), 30.0, 10.0), Vec::<f64>::new());
+        let mut mixed = black(&[(75, 90), (60, 75)]);
+        mixed.rotate_left(7);
+        assert_eq!(gaps(&mixed, 30.0, 10.0), [2.0], "parts are drawn side by side, so their frames arrive mixed");
+    }
 }

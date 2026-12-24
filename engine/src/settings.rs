@@ -59,13 +59,15 @@ pub fn resources(p: &str) -> PathBuf {
     });
     BASE.join(p)
 }
+/// How many parts of an export the computer draws with ease at the same time: about one for every three threads.
+fn side_by_side() -> f64 { std::thread::available_parallelism().map_or(3, |n| ((n.get() + 1) / 3).clamp(2, 4)) as f64 }
 pub fn usual() -> Settings {
     let root = std::env::var_os("REEL_HOME").map(PathBuf::from).unwrap_or_else(|| dirs::video_dir().unwrap_or_else(|| home().join("Videos")).join(DATA_NAME));
     let dir = |n: &str| root.join(n).to_string_lossy().into_owned();
     Settings {
         film: FilmDefaults { style: String::new(), aspect: "9:16".into(), seconds: 30.0, pacing: "balanced".into(), captions: "auto".into(), language: "English".into(), music: "auto".into(), sfx: true },
         export: ExportDefaults { height: 1080.0, fps: 0.0, quality: "good".into(), sound: true, after: "nothing".into() },
-        open_in: "director".into(), layout: "strip".into(), motion: "system".into(), claude_path: String::new(), model: "default".into(), projects_dir: dir("Projects"), export_dir: dir("Exports"), workers: 3.0, preview_quality: 0.6, review_pass: true, voice_command: String::new(),
+        open_in: "director".into(), layout: "strip".into(), motion: "system".into(), claude_path: String::new(), model: "default".into(), projects_dir: dir("Projects"), export_dir: dir("Exports"), workers: side_by_side(), preview_quality: 0.6, review_pass: true, voice_command: String::new(),
     }
 }
 static NOW: RwLock<Option<Settings>> = RwLock::new(None);
