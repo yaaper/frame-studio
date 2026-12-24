@@ -6,6 +6,8 @@ description: Reviewing rendered frames and fixing what is actually wrong. Load w
 
 Look at every sheet in `review/`. Each shows one scene at five moments, left to right. Judge what is in the picture, not what the code intends.
 
+First the opening. Look at the first picture of the first sheet as someone who is scrolling past: does it show something odd, large and clear, that makes them want to know more? If not, fix that before anything else.
+
 Ask of each scene:
 1. Covered with a hand for text, is it clear what is happening?
 2. Is anything cut off, overlapping by accident, floating off the ground, or outside the frame?

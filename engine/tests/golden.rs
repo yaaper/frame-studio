@@ -1,4 +1,5 @@
 //! The first engine's answers, recorded before the port (`main`, version 0.1.0). This one has to give the same.
+//! The recorded prompts were changed by hand once: every film needs a hook since 24 December 2026.
 use indexmap::IndexMap;
 use serde_json::{Value, json};
 use std::path::Path;

@@ -183,15 +183,15 @@ impl Job {
         set_stage(id, "story", None)?;
         working(id, "Reading your story", None);
         let mut r = self.turn(|_| Ok(say_to::story(&project(id)?)))?;
-        let mut plan = stage::read_plan(id);
+        let mut plan = stage::read_new_plan(id);
         for _ in 0..2 {
             let Err(errors) = &plan else { break };
             working(id, "Tidying the storyboard", None);
             let list = errors.iter().map(|e| format!("- {e}")).collect::<Vec<_>>().join("\n");
-            r = self.turn(|_| Ok(format!("The app could not read the plan:\n{list}\n\nFix those files. Then reply with one or two plain sentences about the film for the person who asked.")))?;
-            plan = stage::read_plan(id);
+            r = self.turn(|_| Ok(format!("The app cannot use this plan yet:\n{list}\n\nFix those files. Then reply with one or two plain sentences about the film for the person who asked.")))?;
+            plan = stage::read_new_plan(id);
         }
-        let (board, direction) = plan.map_err(|e| format!("The storyboard could not be read. {}", e.first().map_or("", String::as_str)))?;
+        let (board, direction) = plan.map_err(|e| format!("The storyboard could not be used. {}", e.first().map_or("", String::as_str)))?;
         let p = project(id)?;
         let lengths = fit_durations(&board.scenes.iter().map(|s| s.duration).collect::<Vec<_>>(), p.brief.seconds, p.fps);
         let scale: HashMap<String, f64> = board.scenes.iter().zip(&lengths).map(|(s, l)| (s.id.clone(), l / s.duration)).collect();
@@ -258,7 +258,11 @@ impl Job {
                 Ok((board, _)) => merge_board(id, &board, &shaped(&BOARD, &serde_json::from_str(before)?)?)?,
             }
         }
-        if let Some(d) = stage::read_direction(id) { if project(id)?.direction.as_ref() != Some(&d) { change(id, How::default(), |p| p.direction = Some(d))? } }
+        if let Some(mut d) = stage::read_direction(id) {
+            // An edit that rewrites the direction does not lose the hook.
+            if !d.contains_key("hook") { if let Some(h) = project(id)?.direction.as_ref().and_then(|x| x.get("hook")) { d.insert("hook".into(), h.clone()); } }
+            if project(id)?.direction.as_ref() != Some(&d) { change(id, How::default(), |p| p.direction = Some(d))? }
+        }
         Ok(())
     }
 }

@@ -43,13 +43,15 @@ pub fn story(p: &Project) -> String {
     let style = &p.brief.style;
     format!(r#"You are the director and animator inside {NAME}, a studio that turns a written story into a short animated film. You work only with the files in this folder.
 
-First load these skills with the Skill tool: reel:storytelling, reel:short-form-video, reel:creative-direction, reel:sound-design, reel:style-{style}.
+First load these skills with the Skill tool: reel:storytelling, reel:hook, reel:short-form-video, reel:creative-direction, reel:sound-design, reel:style-{style}.
 
 {brief}
 
 THIS STEP: story and storyboard only. Write two files and no scenes.
 
-1. creative-direction.json with title, logline, format, tone, palette (names to hex), cast (id to kit cast fields, see the Figures part of reference/kit.md{cast}), environment, motion, sound.
+The film must open on a hook, and scene-001 is that hook. The app checks it and sends the plan back without one.
+
+1. creative-direction.json with title, logline, format, tone, palette (names to hex), cast (id to kit cast fields, see the Figures part of reference/kit.md{cast}), environment, motion, sound, and hook: {{ "kind": "…", "picture": "what frame 0 shows", "line": "the first words, or empty", "question": "what the viewer now wants to know", "answered": "scene-00N, the later scene that pays it off" }}.{spoken}
 
 2. storyboard.json:
 {{
@@ -74,7 +76,7 @@ THIS STEP: story and storyboard only. Write two files and no scenes.
 }}
 Ids run scene-001, scene-002 and so on in story order. Durations add up to {seconds}. transition is how the scene arrives: cut, crossfade, dip, blur, wipe-left, wipe-up, iris or push. The first scene is a cut.
 
-{FINISH}"#, brief = brief_text(p), cast = when(style == "kinetic-type", "; an empty object is fine for this look"), seconds = num(p.brief.seconds))
+{FINISH}"#, brief = brief_text(p), cast = when(style == "kinetic-type", "; an empty object is fine for this look"), spoken = when(p.brief.narration, " The narration of scene-001 begins with hook.line, word for word."), seconds = num(p.brief.seconds))
 }
 pub fn scenes(p: &Project, todo: &[Scene], fresh: bool) -> String {
     let opening = when(fresh, format!("You are the director and animator inside {NAME}. You work only with the files in this folder. This film is already planned: read creative-direction.json and storyboard.json first, and load reel:style-{}.\n\n{}\n\n", p.brief.style, brief_text(p)));
@@ -92,9 +94,9 @@ Make each scene in that order. For each: write scenes/<id>/scene.html, then scen
 
 Frame size is {w}×{h}. {band}
 
-Hold yourself to the example's level: a composed first frame, a clear subject, real acting, light or line that belongs to the look, and something happening in the last third of every scene. Do not repeat a composition from one scene to the next.
+{hook}Hold yourself to the example's level: a composed first frame, a clear subject, real acting, light or line that belongs to the look, and something happening in the last third of every scene. Do not repeat a composition from one scene to the next.
 
-{FINISH}", list = bullets(todo, |s| format!("{} “{}”: {} s", s.id, s.name, fixed(s.duration, 3))), w = num(p.width), h = num(p.height))
+{FINISH}", hook = when(todo.iter().any(|s| opens(p, s)), hook_text(p)), list = bullets(todo, |s| format!("{} “{}”: {} s", s.id, s.name, fixed(s.duration, 3))), w = num(p.width), h = num(p.height))
 }
 pub fn review(p: &Project, problems: &[(String, Vec<String>)]) -> String {
     let drawn: Vec<&Scene> = p.scenes.iter().filter(|s| s.rev > 0).collect();
@@ -103,9 +105,17 @@ pub fn review(p: &Project, problems: &[(String, Vec<String>)]) -> String {
 Look at each sheet with Read. Each shows one scene at five moments from left to right:
 {}
 {}
-Fix what is really wrong, worst first, at most three scenes unless something is broken. Edit scene files in place. Leave good scenes alone. Keep durations and element ids.
+{}Fix what is really wrong, worst first, at most three scenes unless something is broken. Edit scene files in place. Leave good scenes alone. Keep durations and element ids.
 
-{FINISH}", bullets(&drawn, |s| format!("review/{}.jpg “{}”", s.id, s.name)), when(!problems.is_empty(), format!("\nAutomatic checks found:\n{}\n", bullets(problems, |(id, l)| format!("{id}: {}", l.join(". "))))))
+{FINISH}", bullets(&drawn, |s| format!("review/{}.jpg “{}”", s.id, s.name)), when(!problems.is_empty(), format!("\nAutomatic checks found:\n{}\n", bullets(problems, |(id, l)| format!("{id}: {}", l.join(". "))))),
+        when(p.scenes.first().is_some_and(|s| s.rev > 0), hook_text(p)))
+}
+fn opens(p: &Project, s: &Scene) -> bool { p.scenes.first().is_some_and(|f| f.id == s.id) }
+/// What the opening has to do. Films made before hooks were required have none written down.
+fn hook_text(p: &Project) -> String {
+    let Some(h) = p.direction.as_ref().and_then(|d| d.get("hook")) else { return String::new() };
+    let of = |k: &str| h.get(k).and_then(|v| v.as_str()).unwrap_or("").trim();
+    format!("The first scene is the hook of the film; reel:hook has the rules. Its very first frame shows: {}. {}It has to make the viewer ask: {}. If that frame does not do it, that is the worst problem a film can have.\n\n", of("picture"), when(!of("line").is_empty(), format!("Its first words: “{}”. ", of("line"))), of("question"))
 }
 pub fn repair(id: &str, errors: &[String]) -> String {
     format!("scenes/{id}/scene.html does not work yet. The app reported:
@@ -120,6 +130,7 @@ const RULES: &str = r#"Rules:
 - Touch as little as possible. Do not rewrite scenes that are not affected.
 - Keep element ids. The person's own adjustments are stored against them.
 - Order, lengths, transitions, captions, music, sounds and narration live in storyboard.json. Pictures and motion live in the scene files. If a scene's length changes, its scene.json and motion change too.
+- The film keeps its hook: the first scene still opens on it, and a later scene still pays it off. If the request changes the opening, give it a new hook and write that into creative-direction.json. Load reel:hook for this.
 - A new scene gets the next free id and its own folder, and is listed in storyboard.json where it belongs.
 - Palette or cast changes go in creative-direction.json, then into the scenes that use them.
 - If the request cannot be done with these files, change nothing and say so plainly.
@@ -171,7 +182,7 @@ Draw {id} “{}” again from nothing, {} s long, for this description:
 
 {}Write scenes/{id}/scene.html and scenes/{id}/scene.json. Keep the same cast and palette. Change nothing else.
 
-{FINISH}", context(p, fresh), s.name, fixed(s.duration, 3), quote(&s.description), when(s.rev > 0, "The person wants a different take, so choose another composition and another way to play the moment. "))
+{}{FINISH}", context(p, fresh), s.name, fixed(s.duration, 3), quote(&s.description), when(s.rev > 0, "The person wants a different take, so choose another composition and another way to play the moment. "), when(opens(p, s), hook_text(p)))
 }
 pub fn add_scene(p: &Project, s: &Scene, before: Option<&Scene>, after: Option<&Scene>, fresh: bool) -> String {
     let id = &s.id;

@@ -11,6 +11,9 @@ use serde_json::{Value, json};
 use std::fs;
 use std::path::PathBuf;
 
+/// About four seconds of speech.
+const HOOK_WORDS: usize = 12;
+
 pub fn path(id: &str, rel: &str) -> PathBuf { if rel.is_empty() { at(id, "stage") } else { at(id, "stage").join(rel) } }
 fn copy(from: &str, id: &str, to: &str) -> Res { fs::copy(resources(from), path(id, to)).map_err(|e| format!("{from}: {e}"))?; Ok(()) }
 
@@ -66,6 +69,32 @@ pub fn read_plan(id: &str) -> Result<(Board, Direction), Vec<String>> {
     if let Some(b) = &board { if b.scenes.iter().enumerate().any(|(i, s)| b.scenes[..i].iter().any(|x| x.id == s.id)) { errors.push("storyboard.json: scene ids repeat".into()) } }
     match (board, direction) { (Some(b), Some(d)) if errors.is_empty() => Ok((b, d)), _ => Err(errors) }
 }
+/// Every new film opens on a hook. What is missing from it, in words Claude can act on.
+pub fn hook_problems(board: &Board, direction: &Direction, narrated: bool) -> Vec<String> {
+    let Some(h) = direction.get("hook").and_then(|h| h.as_object()) else { return vec!["creative-direction.json: “hook” is missing. Every film opens on a hook. Load reel:hook and write one".into()] };
+    let of = |k: &str| h.get(k).and_then(|v| v.as_str()).unwrap_or("").trim();
+    let mut out = vec![];
+    for (k, what) in [("picture", "what the very first frame shows"), ("question", "what the viewer wants to know after it")] { if of(k).is_empty() { out.push(format!("creative-direction.json: hook.{k} is empty. Write {what}")) } }
+    let at = board.scenes.iter().position(|s| s.id == of("answered"));
+    if board.scenes.len() > 1 && at.is_none_or(|i| i == 0) { out.push("creative-direction.json: hook.answered must be the id of a later scene, the one that pays the hook off".into()) }
+    let line = of("line");
+    let first = line.split_inclusive(['.', '!', '?', '…']).find(|s| s.chars().any(char::is_alphanumeric)).unwrap_or("").split_whitespace().count();
+    if first > HOOK_WORDS { out.push(format!("creative-direction.json: the first sentence of hook.line has {first} words. Say it in {HOOK_WORDS} or fewer")) }
+    if narrated {
+        let words = |s: &str| s.split(|c: char| !c.is_alphanumeric()).filter(|w| !w.is_empty()).map(str::to_lowercase).collect::<Vec<_>>();
+        let said = board.scenes.first().map(|s| words(&s.narration)).unwrap_or_default();
+        if line.is_empty() { out.push("creative-direction.json: hook.line is empty. This film has a voice, so the hook is also its first words".into()) }
+        else if !said.starts_with(&words(line)) { out.push("storyboard.json: the narration of the first scene must begin with hook.line, word for word".into()) }
+    }
+    out
+}
+/// The plan of a new film: readable, and with a hook.
+pub fn read_new_plan(id: &str) -> Result<(Board, Direction), Vec<String>> {
+    let (board, direction) = read_plan(id)?;
+    let narrated = project(id).map_err(|e| vec![e.to_string()])?.brief.narration;
+    let missing = hook_problems(&board, &direction, narrated);
+    if missing.is_empty() { Ok((board, direction)) } else { Err(missing) }
+}
 pub fn read_direction(id: &str) -> Option<Direction> { shaped(&DIRECTION, &read_json(&path(id, "creative-direction.json")).ok()?).ok() }
 pub fn question(id: &str) -> Option<Question> { shaped(&QUESTION, &read_json(&path(id, "question.json")).ok()?).ok() }
 /// Puts attached files next to Claude's work. Only files that were attached through the app are taken.
@@ -113,4 +142,34 @@ pub fn take_in(id: &str, scene_id: &str, html: &str, meta: &str, why: &str) -> R
     set(store::How::default(), &|s| { s.rev = rev; s.authored = authored; s.elements = meta.elements.clone(); s.state = if warnings.is_empty() { "ready" } else { "review" }.into(); s.problems = warnings.clone() })?;
     if !lost.is_empty() { store::studio_says(id, Some(scene_id), format!("Your own changes to {} no longer apply, because the new drawing does not have {}. The earlier version is still under Versions.", lost.join(", "), if lost.len() > 1 { "them" } else { "it" })) }
     Ok(Ok(scene.name))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    fn plan(line: &str, said: &str, answered: &str) -> (Board, Direction) {
+        let scene = |id: &str, words: &str| json!({"id": id, "name": "A", "description": "B", "duration": 4, "narration": words});
+        let board = shaped(&BOARD, &json!({"scenes": [scene("scene-001", said), scene("scene-002", "")]})).unwrap();
+        (board, shaped(&DIRECTION, &json!({"title": "T", "logline": "L", "hook": {"kind": "missing thing", "picture": "An empty frame", "line": line, "question": "Who took it?", "answered": answered}})).unwrap())
+    }
+    #[test]
+    fn a_film_needs_a_hook() {
+        let (b, d) = plan("Nobody found me. But somebody found this.", "Nobody found me... But somebody found this! It was cold.", "scene-002");
+        assert_eq!(hook_problems(&b, &d, true), Vec::<String>::new());
+        let mut none = d.clone();
+        none.remove("hook");
+        assert!(hook_problems(&b, &none, false)[0].contains("“hook” is missing"));
+        for odd in [json!("a text"), json!(null), json!({})] { let mut x = d.clone(); x.insert("hook".into(), odd); assert!(!hook_problems(&b, &x, false).is_empty()) }
+    }
+    #[test]
+    fn a_hook_is_short_first_and_paid_off() {
+        let wrong = |line: &str, said: &str, answered: &str, voice: bool| { let (b, d) = plan(line, said, answered); hook_problems(&b, &d, voice).join(" | ") };
+        assert!(wrong("", "Hello", "scene-002", true).contains("hook.line is empty"));
+        assert_eq!(wrong("", "", "scene-002", false), "", "a picture can do it alone");
+        assert!(wrong("Nobody found me.", "It was a cold day. Nobody found me.", "scene-002", true).contains("must begin with hook.line"));
+        for at in ["", "scene-001", "scene-009"] { assert!(wrong("", "", at, false).contains("hook.answered"), "{at}") }
+        let long = "one two three four five six seven eight nine ten eleven twelve thirteen.";
+        assert!(wrong(long, long, "scene-002", true).contains("has 13 words"));
+        assert_eq!(wrong("...so. That was it, and then a few more words than twelve came after it, slowly.", "", "scene-002", false).contains("words. Say it"), false, "only the first sentence is counted");
+    }
 }

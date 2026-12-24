@@ -10,6 +10,7 @@
 - [x] Captions that light up the word being said, and date chips
 - [x] Looks told by a voice switch narration on by themselves
 - [x] Storyboard first, then scenes appearing one by one
+- [x] Every new film opens on a hook, or it is not drawn
 - [x] Automatic checks, up to two repair rounds, a review of real frames
 - [x] Directions for one scene or the whole film, redraw, add a scene
 - [x] Stop, continue, and recovery after a crash or a killed app

@@ -20,4 +20,4 @@ Decide once, then obey it in every scene.
 
 **Type.** One family, the look's own. At most two sizes per scene. Smallest readable size is 44 px.
 
-`creative-direction.json` fields: `title`, `logline`, `format`, `tone`, `palette` (object of names to hex), `cast` (object of ids to kit cast fields), `environment`, `motion`, `sound`.
+`creative-direction.json` fields: `title`, `logline`, `format`, `tone`, `palette` (object of names to hex), `cast` (object of ids to kit cast fields), `environment`, `motion`, `sound`, and `hook`, which every film must have (see reel:hook).

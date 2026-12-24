@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Stands in for Claude Code in tests. Speaks the same stream format and writes real files.
-// FAKE_MODE: ok | broken-once | always-broken | slow | crash | limit | outside
+// FAKE_MODE: ok | broken-once | always-broken | slow | crash | limit | outside | no-hook | never-hook
 import fs from 'node:fs'
 import path from 'node:path'
 const args = process.argv.slice(2)
@@ -33,8 +33,13 @@ async function draw(id, seconds, broken) { const [h, j] = scene(id, seconds, col
 
 out({ type: 'system', subtype: 'init' })
 if (mode === 'limit') { out({ type: 'rate_limit_event', rate_limit_info: { status: 'rejected' } }); finish('usage limit reached', false) }
+const hook = { kind: 'contradiction', picture: 'A square where no square should be', line: 'This is what the voice says', question: 'Why is it there?', answered: 'scene-003' }
+if (/hook/.test(prompt) && /cannot use this plan yet/.test(prompt)) {
+  if (mode === 'no-hook') await write('creative-direction.json', JSON.stringify({ ...JSON.parse(fs.readFileSync('creative-direction.json', 'utf8')), hook }))
+  finish('A square crosses the frame.')
+}
 if (/THIS STEP: story and storyboard only/.test(prompt)) {
-  await write('creative-direction.json', JSON.stringify({ title: 'Test film', logline: 'A square crosses the frame.', format: { odd: true }, palette: { a: '#fff' }, cast: {} }))
+  await write('creative-direction.json', JSON.stringify({ title: 'Test film', logline: 'A square crosses the frame.', format: { odd: true }, palette: { a: '#fff' }, cast: {}, ...(/no-hook|never-hook/.test(mode) ? {} : { hook }) }))
   await write('storyboard.json', JSON.stringify({ title: 'Test film', music: { track: 'quiet-rooms', volume: 0.5 }, scenes: [1, 2, 3].map((k) => ({ id: `scene-00${k}`, name: `Part ${k}`, narration: /Narration: Yes/.test(prompt) ? `This is what the voice says in part ${k}, and no more.` : '', description: `Part ${k} of the test`, duration: k + 1, transition: { type: k === 2 ? 'crossfade' : 'cut', duration: 0 }, sound: [{ sound: 'pop', at: 0.5 }], captions: k === 2 ? [{ text: 'A caption', at: 0.2, duration: 1 }] : [] })) }))
   finish('A **square** crosses the frame.\n- Three scenes.')
 }

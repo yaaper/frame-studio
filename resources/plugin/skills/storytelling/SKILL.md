@@ -8,7 +8,7 @@ The person's story is the brief. Keep their events, their characters and their e
 
 **One change.** A short film shows one thing changing: a feeling, a belief, a debt repaid. Write that change in one sentence before you plan scenes. If a scene does not move it, cut the scene.
 
-**Open inside the situation.** The first frame already has the question in it. No establishing shot, no title card, no waking up. A stranger soaked at a bus stop is an opening. "Once there was a girl" is not.
+**Open on the hook.** Every film has one: load reel:hook. The first frame already has the question in it. No establishing shot, no title card, no waking up. A stranger soaked at a bus stop is an opening. "Once there was a girl" is not.
 
 **Show the decision.** The strongest second in most shorts is the pause before someone acts. Give it time: 0.5 to 1 second where nothing moves but the eyes.
 
@@ -22,8 +22,8 @@ The person's story is the brief. Keep their events, their characters and their e
 
 | Film | Scenes | Shape |
 |---|---|---|
-| 15 s | 3 to 4 | Situation, turn, result |
-| 30 s | 5 to 7 | Situation, complication, decision, consequence, echo |
+| 15 s | 3 to 4 | Hook, turn, result |
+| 30 s | 5 to 7 | Hook, complication, decision, consequence, echo |
 | 45 s | 6 to 9 | As above, with one quiet scene before the turn |
 | 60 to 90 s | 8 to 14 | Two movements, the second answers the first |
 

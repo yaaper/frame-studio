@@ -76,7 +76,8 @@ Moving or recolouring something in the Editor stores an *override* next to the s
 
 ## From story to film (`production.rs`)
 
-1. **Storyboard.** Claude writes a creative direction and a storyboard. Both are checked. Lengths are fitted to the exact number of frames
+1. **Storyboard.** Claude writes a creative direction and a storyboard. Both are checked. Lengths are fitted to the exact number of frames.
+   **Every film needs a hook**: what the first frame shows, the question it opens, and the later scene that pays it off. With narration, the hook is also the first words. A plan without one goes back to Claude with what is missing, at most twice, and no scene is drawn before it has one. The hook is kept in the creative direction (`stage.rs`, `hook_problems`), so later requests know it too
 2. **Scenes.** Claude draws them in order. Each finished file is checked at once, and appears in the filmstrip while the next is being drawn
 3. **Checks** (`lint.rs`, `checks.rs`). First the text: no network, timers, clock, randomness or outside code. Then the scene is really drawn at 12 moments, looking for errors, empty frames, things outside the picture, and motion longer than the scene. Exact errors go back to Claude, at most twice
 4. **Review.** Claude looks at sheets of the real frames and fixes what is wrong
