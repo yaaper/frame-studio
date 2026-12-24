@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Stands in for Claude Code in tests. Speaks the same stream format and writes real files.
-// FAKE_MODE: ok | broken-once | always-broken | slow | crash | limit | outside | no-hook | never-hook
+// FAKE_MODE: ok | no-post | broken-once | always-broken | slow | crash | limit | outside | no-hook | never-hook
 import fs from 'node:fs'
 import path from 'node:path'
 const args = process.argv.slice(2)
@@ -34,13 +34,30 @@ async function draw(id, seconds, broken) { const [h, j] = scene(id, seconds, col
 out({ type: 'system', subtype: 'init' })
 if (mode === 'limit') { out({ type: 'rate_limit_event', rate_limit_info: { status: 'rejected' } }); finish('usage limit reached', false) }
 const hook = { kind: 'contradiction', picture: 'A square where no square should be', line: 'This is what the voice says', question: 'Why is it there?', answered: 'scene-003' }
-if (/hook/.test(prompt) && /cannot use this plan yet/.test(prompt)) {
+if (/“hook” is missing/.test(prompt) && /cannot use this plan yet/.test(prompt)) {
   if (mode === 'no-hook') await write('creative-direction.json', JSON.stringify({ ...JSON.parse(fs.readFileSync('creative-direction.json', 'utf8')), hook }))
   finish('A square crosses the frame.')
 }
+const post = { title: 'A square went for a walk', description: 'A yellow square crosses an empty frame.', tags: ['#square', 'short film', 'yellow'], question: 'Where would you have gone?' }
+if (/cannot use this plan yet/.test(prompt)) {
+  if (/recent film|ends like/.test(prompt)) {
+    const [d, b] = ['creative-direction.json', 'storyboard.json'].map((f) => JSON.parse(fs.readFileSync(f, 'utf8')))
+    if (!/stubborn/i.test(fs.readFileSync('../project.json', 'utf8'))) {
+      await write('creative-direction.json', JSON.stringify({ ...d, title: 'Yellow, on foot', hook: { ...d.hook, kind: 'missing thing', line: 'Something yellow is gone' }, arc: { kind: 'search', ending: 'open' } }))
+      await write('storyboard.json', JSON.stringify({ ...b, title: 'Yellow, on foot' }))
+    }
+  }
+  if (/publish\.json is missing/.test(prompt)) await write('publish.json', JSON.stringify(post))
+  finish('A square crosses the frame.')
+}
+if (/^(You work inside .*)?Write publish\.json/.test(prompt)) {
+  if (mode !== 'no-post') await write('publish.json', JSON.stringify({ ...post, title: 'The square that left' }))
+  finish('New words are ready.')
+}
 if (/THIS STEP: story and storyboard only/.test(prompt)) {
-  await write('creative-direction.json', JSON.stringify({ title: 'Test film', logline: 'A square crosses the frame.', format: { odd: true }, palette: { a: '#fff' }, cast: {}, ...(/no-hook|never-hook/.test(mode) ? {} : { hook }) }))
+  await write('creative-direction.json', JSON.stringify({ title: 'Test film', logline: 'A square crosses the frame.', format: { odd: true }, palette: { a: '#fff' }, cast: {}, arc: { kind: 'reversal', ending: 'answer' }, ...(/no-hook|never-hook/.test(mode) ? {} : { hook }) }))
   await write('storyboard.json', JSON.stringify({ title: 'Test film', music: { track: 'quiet-rooms', volume: 0.5 }, scenes: [1, 2, 3].map((k) => ({ id: `scene-00${k}`, name: `Part ${k}`, narration: /Narration: Yes/.test(prompt) ? `This is what the voice says in part ${k}, and no more.` : '', description: `Part ${k} of the test`, duration: k + 1, transition: { type: k === 2 ? 'crossfade' : 'cut', duration: 0 }, sound: [{ sound: 'pop', at: 0.5 }], captions: k === 2 ? [{ text: 'A caption', at: 0.2, duration: 1 }] : [] })) }))
+  if (mode !== 'no-post') await write('publish.json', JSON.stringify(post))
   finish('A **square** crosses the frame.\n- Three scenes.')
 }
 if (/Which square/.test(prompt) && !/The answer: /.test(prompt)) {

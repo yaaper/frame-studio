@@ -14,7 +14,7 @@ pub static OP: LazyLock<Shape> = LazyLock::new(|| {
     let kind = |k: &str| ("type", Is(Value::from(k)));
     let less = |f: Fields, gone: &[&str]| obj(part(f.into_iter().filter(|(k, _)| !gone.contains(k)).collect()));
     By("type", vec![
-        ("project.patch", obj(vec![kind("project.patch"), ("patch", obj(part(vec![("name", Text(1, 100)), ("fps", Of(FPS)), ("normalize", Bool)])))])),
+        ("project.patch", obj(vec![kind("project.patch"), ("patch", obj(part(vec![("name", Text(1, 100)), ("fps", Of(FPS)), ("normalize", Bool), ("publish", publish())])))])),
         ("scene.patch", obj(vec![kind("scene.patch"), id(), ("patch", obj(part(vec![("name", Text(1, 80)), ("description", text(1200)), ("duration", Num(0.5, 120.0)), ("fit", one(&["stretch", "hold"])), ("transition", transition())])))])),
         ("scene.move", obj(vec![kind("scene.move"), id(), ("to", Int(0.0, 100.0))])),
         ("scene.delete", obj(vec![kind("scene.delete"), id()])),

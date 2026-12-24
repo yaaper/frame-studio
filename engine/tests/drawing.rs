@@ -22,7 +22,7 @@ fn short_film() -> String {
     for s in ["scene-003", "scene-004"] { store::edit(&id, ops::Op::read(&serde_json::json!({"type": "scene.delete", "id": s})).unwrap(), false, None).unwrap(); }
     id
 }
-fn options(dir: &Path, name: &str) -> exporter::Options { exporter::Options { height: 720.0, fps: 24.0, quality: "draft".into(), shape: "film".into(), sound: true, dir: files::text(dir), name: name.into() } }
+fn options(dir: &Path, name: &str) -> exporter::Options { exporter::Options { height: 720.0, fps: 24.0, quality: "draft".into(), shape: "film".into(), sound: true, kit: true, dir: files::text(dir), name: name.into() } }
 
 #[test]
 fn checks_a_scene_and_keeps_its_stills() {

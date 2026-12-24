@@ -9,6 +9,8 @@ export interface ExportDefaults {
   fps: 0 | 24 | 25 | 30 | 50 | 60
   quality: 'draft' | 'good' | 'best'
   sound: boolean
+  /** Save the cover and the words for the post next to the video. */
+  kit: boolean
   after: 'nothing' | 'folder' | 'play'
 }
 export interface Settings {
@@ -69,7 +71,7 @@ export interface Snapshot { file: string; at: number; label: string }
 /** film keeps the shape the scenes were drawn for. Other shapes show the whole picture on a soft copy of itself. */
 export const SHAPES = { film: null, '9:16': [9, 16], '4:5': [4, 5], '1:1': [1, 1], '16:9': [16, 9] } as const
 export type Shape = keyof typeof SHAPES
-export interface ExportOptions { height: 720 | 1080; fps: 24 | 25 | 30 | 50 | 60; quality: 'draft' | 'good' | 'best'; shape: Shape; sound: boolean; dir: string; name: string }
+export interface ExportOptions { height: 720 | 1080; fps: 24 | 25 | 30 | 50 | 60; quality: 'draft' | 'good' | 'best'; shape: Shape; sound: boolean; kit?: boolean; dir: string; name: string }
 /** “1080p” is the short side, whichever way the picture is turned. */
 export function outSize(p: { width: number; height: number }, o: Pick<ExportOptions, 'height' | 'shape'>) {
   const [a, b] = SHAPES[o.shape] ?? [p.width, p.height]
@@ -109,6 +111,8 @@ export type SceneAction =
   | { kind: 'answer'; text: string }
   | { kind: 'regenerate'; sceneId: string }
   | { kind: 'add'; after: string | null; text: string; seconds: number }
+  /** The words for the post. */
+  | { kind: 'publish' }
   | { kind: 'resume' }
 
 /** Everything the window may ask for. Each name is checked against this list in the preload and again in main. */
@@ -170,13 +174,15 @@ export interface Calls {
   'export.pickDir': [{ dir: string }, { dir: string }]
   /** What would encode this film now, and whether that is a video chip or the processor. */
   'export.encoder': [{ id: string; options: ExportOptions }, { place: string; chip: boolean }]
+  /** Brings the cover and the words beside the last video up to date, and says whether the film needs the AI label. */
+  'export.kit': [{ id: string }, { label: { needed: boolean; text: string }; files: string[] }]
 }
 export const CALLS = [
   'window.full', 'app.info', 'app.diagnostics', 'settings.get', 'settings.set', 'settings.reset', 'settings.pick', 'storage.places', 'storage.choose', 'storage.use', 'storage.stop', 'storage.open', 'storage.usage', 'storage.clean', 'claude.check', 'claude.login', 'claude.test',
   'projects.list', 'projects.create', 'projects.open', 'projects.rename', 'projects.duplicate', 'projects.delete', 'projects.import', 'projects.reveal',
   'project.op', 'project.undo', 'project.redo', 'project.act', 'project.stop', 'project.dismiss', 'project.attach', 'project.snapshot', 'project.versions', 'project.snapshots', 'project.restore',
   'audio.import', 'audio.use', 'audio.peaks', 'audio.treat', 'audio.speak', 'layer.image', 'library.list', 'library.import', 'library.delete', 'library.saveScene', 'library.useScene',
-  'export.start', 'export.cancel', 'export.reveal', 'export.play', 'export.pickDir', 'export.encoder'
+  'export.start', 'export.cancel', 'export.reveal', 'export.play', 'export.pickDir', 'export.encoder', 'export.kit'
 ] as const satisfies readonly (keyof Calls)[]
 
 export interface Events {

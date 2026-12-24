@@ -14,6 +14,7 @@ use crate::settings::settings;
 use crate::stage::{self, spoken};
 use crate::store::{self, Activity, How, at, change, project, quiet, studio_says};
 use crate::timing::{fit_durations, snap, total};
+use crate::variety;
 use crate::words::plain;
 use indexmap::IndexMap;
 use serde::Deserialize;
@@ -33,6 +34,8 @@ pub enum Action {
     Answer { text: String },
     Regenerate { #[serde(rename = "sceneId")] scene: String },
     Add { after: Option<String>, text: String, seconds: f64 },
+    /// The words for the post.
+    Publish,
     Resume,
 }
 #[derive(Default)]
@@ -94,6 +97,7 @@ impl Job {
         }
         if writes && rel.contains("creative-direction") { return working(id, "Choosing the palette and the cast", None) }
         if writes && rel.contains("storyboard") { return working(id, "Drawing up the storyboard", None) }
+        if writes && rel.contains("publish.json") { return working(id, "Writing the words for the post", None) }
         let Some(s) = scene else { return };
         if writes {
             if self.notes().only.as_ref().is_some_and(|o| *o != s.id) && s.rev > 0 || !rel.ends_with("scene.html") { return }
@@ -182,16 +186,32 @@ impl Job {
         let id = &self.id;
         set_stage(id, "story", None)?;
         working(id, "Reading your story", None);
-        let mut r = self.turn(|_| Ok(say_to::story(&project(id)?)))?;
+        let before = variety::recent(id);
+        let mut r = self.turn(|_| Ok(say_to::story(&project(id)?, &before)))?;
+        let brief = project(id)?.brief;
         let mut plan = stage::read_new_plan(id);
         for _ in 0..2 {
-            let Err(errors) = &plan else { break };
-            working(id, "Tidying the storyboard", None);
+            // A plan that cannot be used comes first. One that works is still compared with the films before it.
+            let (errors, words) = match &plan {
+                Err(e) => (e.clone(), "Tidying the storyboard"),
+                Ok((b, d)) => {
+                    let close: Vec<String> = variety::alike(&brief, b, d, &before).into_iter().map(|a| a.fix).collect();
+                    let words = if close.is_empty() { "Tidying the storyboard" } else { "Setting it apart from your other films" };
+                    let mut all = close;
+                    all.extend(variety::unnamed(d));
+                    if stage::read_publish(id).is_none() { all.push("publish.json is missing, or has no title and description. Load reel:publish and write it".into()) }
+                    (all, words)
+                }
+            };
+            if errors.is_empty() { break }
+            working(id, words, None);
             let list = errors.iter().map(|e| format!("- {e}")).collect::<Vec<_>>().join("\n");
             r = self.turn(|_| Ok(format!("The app cannot use this plan yet:\n{list}\n\nFix those files. Then reply with one or two plain sentences about the film for the person who asked.")))?;
             plan = stage::read_new_plan(id);
         }
         let (board, direction) = plan.map_err(|e| format!("The storyboard could not be used. {}", e.first().map_or("", String::as_str)))?;
+        let close = variety::alike(&brief, &board, &direction, &before);
+        let post = stage::read_publish(id);
         let p = project(id)?;
         let lengths = fit_durations(&board.scenes.iter().map(|s| s.duration).collect::<Vec<_>>(), p.brief.seconds, p.fps);
         let scale: HashMap<String, f64> = board.scenes.iter().zip(&lengths).map(|(s, l)| (s.id.clone(), l / s.duration)).collect();
@@ -206,7 +226,7 @@ impl Job {
         let captions: Vec<Caption> = if p.brief.captions == "off" { vec![] } else {
             board.scenes.iter().filter(|s| !(p.brief.narration && !s.narration.trim().is_empty())).flat_map(|s| s.captions.iter().map(|c| Caption { id: format!("sb-{}", uid(4)), text: c.text.clone(), scene_id: Some(s.id.clone()), start: c.at * scale[&s.id], duration: c.duration * scale[&s.id] })).collect()
         };
-        change(id, How::default(), |p| { p.scenes = scenes; p.direction = Some(direction); p.name = name; p.caption_style = captions_like; p.captions = captions; p.audio = vec![] })?;
+        change(id, How::default(), |p| { p.scenes = scenes; p.direction = Some(direction); p.name = name; p.caption_style = captions_like; p.captions = captions; p.audio = vec![]; p.publish = post })?;
         let mut audio = sound_for(id, &board, &project(id)?, &scale);
         change(id, quiet(), |p| p.audio = audio.clone())?;
         if p.brief.narration {
@@ -217,6 +237,8 @@ impl Job {
             if silent { studio_says(id, None, "No voice is set up, so the narration is shown as captions. Add a voice in Settings, or import a recording in Editor View.") }
         }
         if !r.text.is_empty() { studio_says(id, None, plain(&r.text)) }
+        // Being close to another film is no reason to refuse this one. The person decides.
+        if !close.is_empty() { studio_says(id, None, variety::note(&close)) }
         Ok(())
     }
     fn draw_all(&self) -> Res {
@@ -259,12 +281,18 @@ impl Job {
             }
         }
         if let Some(mut d) = stage::read_direction(id) {
-            // An edit that rewrites the direction does not lose the hook.
-            if !d.contains_key("hook") { if let Some(h) = project(id)?.direction.as_ref().and_then(|x| x.get("hook")) { d.insert("hook".into(), h.clone()); } }
+            // An edit that rewrites the direction does not lose the hook or the shape of the story.
+            for k in ["hook", "arc"] { if !d.contains_key(k) { if let Some(h) = project(id)?.direction.as_ref().and_then(|x| x.get(k)) { d.insert(k.into(), h.clone()); } } }
             if project(id)?.direction.as_ref() != Some(&d) { change(id, How::default(), |p| p.direction = Some(d))? }
         }
         Ok(())
     }
+}
+/// Takes the words for the post when Claude wrote new ones. The cover is the person's choice and stays.
+fn take_words(id: &str, before: Option<&Publish>) -> Res<bool> {
+    let Some(k) = stage::read_publish(id).filter(|k| Some(k) != before) else { return Ok(false) };
+    change(id, quiet(), |p| p.publish = Some(Publish { cover: p.publish.as_ref().and_then(|x| x.cover.clone()), ..k }))?;
+    Ok(true)
 }
 fn merge_board(id: &str, board: &Board, was: &Board) -> Res {
     let p = project(id)?;
@@ -422,11 +450,34 @@ pub fn act(id: &str, a: Action) -> Res {
     let wish = |words: String, text: String| Wish { words, text, scene: None, element: None, files: vec![], add: None, again: false };
     match a {
         Action::Resume => produce(id),
+        Action::Publish => write_words(id),
         Action::Answer { text } => answer(id, &text),
         Action::Direct { scene, element, text, files } => { let t = text.trim().to_string(); if t.is_empty() { return Ok(()) } request(id, Wish { scene, element, files, ..wish(t, text) }) }
         Action::Regenerate { scene } => { let Some(s) = project(id)?.scene(&scene).cloned() else { return no("That scene is not in this film") }; request(id, Wish { scene: Some(scene), again: true, ..wish(format!("Draw “{}” again", s.name), String::new()) }) }
         Action::Add { after, text, seconds } => request(id, Wish { add: Some((after, seconds)), ..wish(format!("Add a scene: {}", text.trim()), text) }),
     }
+}
+/// Only the words for the post. Nothing in the film changes.
+fn write_words(id: &str) -> Res {
+    let p = project(id)?;
+    if p.scenes.is_empty() { return no("There is no film to write about yet") }
+    let back = p.work.stage.clone();
+    let was = back.clone();
+    work(id, "Words for the post", |job| {
+        set_stage(id, "edit", None)?;
+        // No scene has this name, so none of them can be drawn over.
+        job.notes().only = Some(String::new());
+        working(id, "Writing the words for the post", None);
+        let before = stage::read_publish(id);
+        job.turn(|fresh| Ok(say_to::publish(&project(id)?, fresh)))?;
+        if !take_words(id, before.as_ref())? { return no("Claude wrote no new words. Try again.") }
+        set_stage(id, &back, None)?;
+        say(id, "Done", None, "done");
+        Ok(())
+    }, |e| {
+        let _ = set_stage(id, &was, None);
+        if !matches!(e, Fail::Stop) { bus::toast(format!("{e} Your film is unchanged."), true) }
+    })
 }
 fn request(id: &str, w: Wish) -> Res {
     if is_running(id) { return no(WAIT) }
@@ -454,6 +505,7 @@ fn request(id: &str, w: Wish) -> Res {
         working(id, scene.as_ref().map_or("Thinking about your note".to_string(), |s| format!("Thinking about “{}”", s.name)), sid.as_deref());
         let given = stage::hand_over(id, &w.files)?;
         let board = fs::read_to_string(stage::path(id, "storyboard.json"))?;
+        let post = stage::read_publish(id);
         let r = job.turn(|fresh| {
             let p = project(id)?;
             if let Some(i) = added.as_ref().and_then(|a| p.scenes.iter().position(|s| s.id == *a)) { return Ok(say_to::add_scene(&p, &p.scenes[i], i.checked_sub(1).map(|b| &p.scenes[b]), p.scenes.get(i + 1), fresh)) }
@@ -472,6 +524,7 @@ fn request(id: &str, w: Wish) -> Res {
         if target.is_none() && !broken.is_empty() && changed == 0 { return no("The new drawings did not work, so they were not used.") }
         let p = project(id)?;
         let changes = p.scenes.iter().filter_map(|s| { let from = undo_point.scene(&s.id).map_or(0, |x| x.rev); (from > 0 && from != s.rev).then(|| Change { scene_id: s.id.clone(), from: from.into(), to: s.rev.into() }) }).collect();
+        take_words(id, post.as_ref())?;
         store::push_undo(id, undo_point.clone());
         set_stage(id, if p.drawn() || back == "idle" { "done" } else { &back }, None)?;
         store::note_status(id, &note, "done")?;
@@ -487,7 +540,7 @@ fn request(id: &str, w: Wish) -> Res {
             let u = undo_point.clone();
             let audio = u.audio.iter().map(|c| p.audio.iter().find(|x| x.id == c.id).unwrap_or(c).clone()).collect();
             let work = Gen { stage: if back == "edit" { "done".into() } else { back.clone() }, error: None, ask: question.as_ref().map(|q| Ask { text: q.text.clone(), options: q.options.clone(), note_id: note.clone(), scene_id: sid.clone(), element: element.clone() }), session: p.work.session.clone() };
-            *p = Project { name: p.name.clone(), fps: p.fps, normalize: p.normalize, muted_tracks: p.muted_tracks.clone(), hidden_tracks: p.hidden_tracks.clone(), caption_style: p.caption_style.clone(), notes: p.notes.clone(), audio, work, version: p.version, ..u };
+            *p = Project { name: p.name.clone(), fps: p.fps, normalize: p.normalize, muted_tracks: p.muted_tracks.clone(), hidden_tracks: p.hidden_tracks.clone(), caption_style: p.caption_style.clone(), publish: p.publish.clone(), notes: p.notes.clone(), audio, work, version: p.version, ..u };
         });
         let _ = store::note_status(id, &note, if question.is_some() { "queued" } else if stopped { "cancelled" } else { "failed" });
         if let Some(q) = question { return studio_says(id, sid.as_deref(), q.text) }

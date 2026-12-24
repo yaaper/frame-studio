@@ -20,6 +20,7 @@ The window uses the page engine that comes with the system (WebKitGTK on Linux),
 | `store`, `storage`, `files`, `settings` | saving, undo, versions, moving films to another disk |
 | `film`, `serve` | the film page, and what a page may load |
 | `production`, `stage`, `prompts`, `agent`, `claude` | working with Claude Code |
+| `variety`, `publish` | keeping a new film apart from the last ones; the words, cover and AI label for a post |
 | `lint`, `checks`, `draw`, `canvas_linux`, `picture` | trying scenes out and drawing exact frames |
 | `exporter`, `encoder`, `mix`, `media` | MP4, the video chip, sound, voice, pictures, the library |
 | `calls`, `app`, `bus` | the requests of the window, the window itself, news for it |
@@ -78,6 +79,8 @@ Moving or recolouring something in the Editor stores an *override* next to the s
 
 1. **Storyboard.** Claude writes a creative direction and a storyboard. Both are checked. Lengths are fitted to the exact number of frames.
    **Every film needs a hook**: what the first frame shows, the question it opens, and the later scene that pays it off. With narration, the hook is also the first words. A plan without one goes back to Claude with what is missing, at most twice, and no scene is drawn before it has one. The hook is kept in the creative direction (`stage.rs`, `hook_problems`), so later requests know it too
+   **No two films alike** (`variety.rs`). Claude gets the titles, first words and story shapes of the last eight films, and names the shape and ending of this one (`arc`). The engine then compares: a title of the same form, the same first words, the same opening, story and ending together, or one kind of opening three times in a row. What is too close goes back, at most twice. After that the film is made anyway, with a note. The look is never compared, and what the person wrote themselves is never held against them. Films made before `arc` existed are compared by title, and by their hook if they have one
+   **The words for the post** are written in the same step, into `publish.json`, so they cost no extra run
 2. **Scenes.** Claude draws them in order. Each finished file is checked at once, and appears in the filmstrip while the next is being drawn
 3. **Checks** (`lint.rs`, `checks.rs`). First the text: no network, timers, clock, randomness or outside code. Then the scene is really drawn at 12 moments, looking for errors, empty frames, things outside the picture, and motion longer than the scene. Exact errors go back to Claude, at most twice
 4. **Review.** Claude looks at sheets of the real frames and fixes what is wrong
@@ -87,6 +90,12 @@ A change to one scene only hands over that scene, and only that scene is taken b
 ## Moving the films (`storage.rs`)
 
 On the same disk a film folder is renamed, and all go back if one cannot. To another disk everything is first copied into `.arriving` and compared, then the setting changes, then the originals go. At every moment one complete set exists and the setting points at it. No film can be changed while this runs.
+
+## What goes with a video (`publish.rs`)
+
+An export also saves a cover and a text file with title, description, tags, first comment and the AI label reminder, named like the video. The cover is a frame of that very video, the first one unless another was picked. Changes in the export window are saved in the film (`publish` in `project.json`) and written again beside the last video. A file that was there before is never overwritten: the video, the cover and the words take the next free name together.
+
+The reminder is based on what the app knows: a voice it made itself needs the label. It cannot know where an imported recording came from, and says so.
 
 ## Export (`exporter.rs`, `draw.rs`, `encoder.rs`)
 

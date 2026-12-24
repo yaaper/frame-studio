@@ -1,4 +1,4 @@
-//! The folder Claude works in. It holds the plan, the scenes and the reference sheets of one film, and nothing else.
+//! The folder Claude works in. It holds the plan, the scenes, the words for the post and the reference sheets of one film, and nothing else.
 use crate::checks::{Seen, inspect};
 use crate::fail::{Fail, Res, no};
 use crate::files::{hash, inside, log, names, read_json, remove, write, write_json};
@@ -27,6 +27,8 @@ pub fn lay_out(id: &str) -> Res {
     write_json(&path(id, "reference/sounds.json"), &sounds().iter().map(|s| json!({"id": s.id, "kind": s.kind, "name": s.name, "note": s.note, "seconds": s.duration})).collect::<Vec<_>>())?;
     if let Some(d) = &p.direction { write_json(&path(id, "creative-direction.json"), d)? }
     if !p.scenes.is_empty() { write_json(&path(id, "storyboard.json"), &board_of(&p))? }
+    // The cover is the person's choice, so Claude does not see it.
+    match p.publish.as_ref().filter(|k| k.has_words()) { Some(k) => write_json(&path(id, "publish.json"), &Publish { cover: None, ..k.clone() })?, None => remove(&path(id, "publish.json")) }
     for f in names(&path(id, "scenes")) { if p.scene(&f).is_none() { remove(&path(id, &format!("scenes/{f}"))) } }
     for s in p.scenes.iter().filter(|s| s.rev > 0) {
         let Some(html) = rev_source(id, &s.id, s.rev) else { continue };
@@ -95,6 +97,7 @@ pub fn read_new_plan(id: &str) -> Result<(Board, Direction), Vec<String>> {
     let missing = hook_problems(&board, &direction, narrated);
     if missing.is_empty() { Ok((board, direction)) } else { Err(missing) }
 }
+pub fn read_publish(id: &str) -> Option<Publish> { crate::publish::tidy(&read_json(&path(id, "publish.json")).ok()?) }
 pub fn read_direction(id: &str) -> Option<Direction> { shaped(&DIRECTION, &read_json(&path(id, "creative-direction.json")).ok()?).ok() }
 pub fn question(id: &str) -> Option<Question> { shaped(&QUESTION, &read_json(&path(id, "question.json")).ok()?).ok() }
 /// Puts attached files next to Claude's work. Only files that were attached through the app are taken.

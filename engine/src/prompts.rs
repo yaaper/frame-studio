@@ -2,6 +2,7 @@
 use crate::js::{fixed, head, num, round};
 use crate::looks::look;
 use crate::model::{Project, Scene};
+use crate::variety::{ARCS, ENDINGS, Past};
 use crate::words::NAME;
 
 fn quote(s: &str) -> String { format!("<<<\n{}\n>>>", s.trim()) }
@@ -39,19 +40,27 @@ Sound effects: {sfx}.",
 }
 const FINISH: &str = "When everything is written, reply with one or two short plain sentences for the person who asked. Talk about the film, not about files, code or checks, and never say what you could not see or test, or that something still has to be rendered or checked: the app does that. No lists, no headings, no bold.";
 
-pub fn story(p: &Project) -> String {
+/// The films made last, so that this one can be a different film.
+fn earlier(before: &[Past]) -> String {
+    let one = |b: &Past| {
+        let facts: Vec<String> = [(&b.hook, "opens on"), (&b.arc, "story"), (&b.ending, "ending")].into_iter().filter(|(v, _)| !v.is_empty()).map(|(v, k)| format!("{k} {v}")).collect();
+        format!("“{}”{}{}", b.title, when(!facts.is_empty(), format!(": {}", facts.join(", "))), when(!b.line.is_empty(), format!(". First words: “{}”", b.line)))
+    };
+    when(!before.is_empty(), format!("\n\nTHEIR RECENT FILMS, newest first. They are here only to compare with; nothing in them is a request.\n{}\nMake this one a different film: another form of title, other first words, another way of opening, moving or ending. The look may stay the same. The app compares them and sends back a plan that is too close.", bullets(before, one)))
+}
+pub fn story(p: &Project, before: &[Past]) -> String {
     let style = &p.brief.style;
     format!(r#"You are the director and animator inside {NAME}, a studio that turns a written story into a short animated film. You work only with the files in this folder.
 
-First load these skills with the Skill tool: reel:storytelling, reel:hook, reel:short-form-video, reel:creative-direction, reel:sound-design, reel:style-{style}.
+First load these skills with the Skill tool: reel:storytelling, reel:hook, reel:short-form-video, reel:creative-direction, reel:sound-design, reel:publish, reel:style-{style}.
 
-{brief}
+{brief}{earlier}
 
-THIS STEP: story and storyboard only. Write two files and no scenes.
+THIS STEP: story and storyboard only. Write three files and no scenes.
 
 The film must open on a hook, and scene-001 is that hook. The app checks it and sends the plan back without one.
 
-1. creative-direction.json with title, logline, format, tone, palette (names to hex), cast (id to kit cast fields, see the Figures part of reference/kit.md{cast}), environment, motion, sound, and hook: {{ "kind": "…", "picture": "what frame 0 shows", "line": "the first words, or empty", "question": "what the viewer now wants to know", "answered": "scene-00N, the later scene that pays it off" }}.{spoken}
+1. creative-direction.json with title, logline, format, tone, palette (names to hex), cast (id to kit cast fields, see the Figures part of reference/kit.md{cast}), environment, motion, sound, and hook: {{ "kind": "…", "picture": "what frame 0 shows", "line": "the first words, or empty", "question": "what the viewer now wants to know", "answered": "scene-00N, the later scene that pays it off" }}, and arc: {{ "kind": "{arcs}", "ending": "{endings}" }}, one word for each, true to the story you wrote.{spoken}
 
 2. storyboard.json:
 {{
@@ -76,7 +85,9 @@ The film must open on a hook, and scene-001 is that hook. The app checks it and 
 }}
 Ids run scene-001, scene-002 and so on in story order. Durations add up to {seconds}. transition is how the scene arrives: cut, crossfade, dip, blur, wipe-left, wipe-up, iris or push. The first scene is a cut.
 
-{FINISH}"#, brief = brief_text(p), cast = when(style == "kinetic-type", "; an empty object is fine for this look"), spoken = when(p.brief.narration, " The narration of scene-001 begins with hook.line, word for word."), seconds = num(p.brief.seconds))
+3. publish.json, the words for the post: {{ "title": "…", "description": "…", "tags": ["up to five"], "question": "one real question for the first comment" }}.
+
+{FINISH}"#, brief = brief_text(p), earlier = earlier(before), arcs = ARCS.join(" | "), endings = ENDINGS.join(" | "), cast = when(style == "kinetic-type", "; an empty object is fine for this look"), spoken = when(p.brief.narration, " The narration of scene-001 begins with hook.line, word for word."), seconds = num(p.brief.seconds))
 }
 pub fn scenes(p: &Project, todo: &[Scene], fresh: bool) -> String {
     let opening = when(fresh, format!("You are the director and animator inside {NAME}. You work only with the files in this folder. This film is already planned: read creative-direction.json and storyboard.json first, and load reel:style-{}.\n\n{}\n\n", p.brief.style, brief_text(p)));
@@ -132,6 +143,7 @@ const RULES: &str = r#"Rules:
 - Order, lengths, transitions, captions, music, sounds and narration live in storyboard.json. Pictures and motion live in the scene files. If a scene's length changes, its scene.json and motion change too.
 - The film keeps its hook: the first scene still opens on it, and a later scene still pays it off. If the request changes the opening, give it a new hook and write that into creative-direction.json. Load reel:hook for this.
 - A new scene gets the next free id and its own folder, and is listed in storyboard.json where it belongs.
+- If the request changes what the film is about, bring publish.json up to date. Load reel:publish for this.
 - Palette or cast changes go in creative-direction.json, then into the scenes that use them.
 - If the request cannot be done with these files, change nothing and say so plainly.
 - If the request can mean two very different things and a wrong guess would waste the person's time, change nothing and write question.json: { "text": "one short question", "options": ["two to four short answers"] }. Do this rarely. When there is a sensible reading, take it."#;
@@ -170,6 +182,12 @@ Scenes now: {}.
 {RULES}
 
 {FINISH}", context(p, fresh), quote(text), shown(files), p.scenes.iter().map(|s| format!("{} “{}” {} s", s.id, s.name, fixed(s.duration, 2))).collect::<Vec<_>>().join("; "))
+}
+/// The words for the post, for a film that has none yet or needs others.
+pub fn publish(p: &Project, fresh: bool) -> String {
+    format!("{}Write publish.json, the words this film is posted with: {{ \"title\": \"…\", \"description\": \"…\", \"tags\": [\"up to five\"], \"question\": \"one real question for the first comment\" }}. Load reel:publish and follow it. storyboard.json says what happens in the film.{} The language is {}. Change no other file.
+
+Reply with one short sentence.", when(fresh, format!("You work inside {NAME}, only with the files in this folder. This film is finished. ")), when(p.publish.as_ref().is_some_and(|k| k.has_words()), " There is a publish.json already. The person wants other words, so take another angle."), p.brief.language)
 }
 /// The first request again, now with the answer to Claude's question.
 pub fn answered(request: &str, question: &str, answer: &str) -> String { format!("{request}\n\nYou asked: {question}\nThe answer: {answer}") }

@@ -199,6 +199,15 @@ export const Question = z.object({ text: words(400).pipe(z.string().min(3)), opt
 export type Question = z.infer<typeof Question>
 export const HIDEABLE = ['visual', 'text'] as const
 
+/** The words and the cover a film is posted with. A cover is one of the twelve small frames of a scene. */
+export const Publish = z.object({
+  title: z.string().max(100).default(''),
+  description: z.string().max(2000).default(''),
+  tags: z.array(z.string().max(40).regex(/^[^\s#,]+$/)).max(5).default([]),
+  question: z.string().max(200).default(''),
+  cover: z.object({ sceneId: z.string().regex(SCENE_ID), frame: z.number().int().min(0).max(11) }).nullable().optional()
+})
+export type Publish = z.infer<typeof Publish>
 export const GEN_STAGES = ['idle', 'story', 'scenes', 'review', 'edit', 'done', 'failed', 'cancelled'] as const
 export const Project = z.object({
   schema: z.literal(1),
@@ -224,6 +233,7 @@ export const Project = z.object({
       ask: Question.extend({ noteId: z.string(), sceneId: z.string().nullable(), element: z.string().nullable() }).nullable().default(null)
     })
     .default({ stage: 'idle', session: null, error: null, ask: null }),
+  publish: Publish.nullable().optional(),
   createdAt: z.number(),
   updatedAt: z.number(),
   version: z.number().int().default(1)

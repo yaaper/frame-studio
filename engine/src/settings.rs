@@ -13,7 +13,7 @@ use std::sync::{LazyLock, RwLock};
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct FilmDefaults { pub style: String, pub aspect: String, pub seconds: f64, pub pacing: String, pub captions: String, pub language: String, pub music: String, pub sfx: bool }
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-pub struct ExportDefaults { pub height: f64, pub fps: f64, pub quality: String, pub sound: bool, pub after: String }
+pub struct ExportDefaults { pub height: f64, pub fps: f64, pub quality: String, pub sound: bool, pub kit: bool, pub after: String }
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Settings {
@@ -26,7 +26,7 @@ fn film() -> Fields {
     styles.extend(looks().iter().map(|s| s.id.clone()));
     vec![("style", One(styles)), ("aspect", aspects()), ("seconds", Num(MIN_SECONDS, MAX_SECONDS)), ("pacing", pacing()), ("captions", captions()), ("language", Text(1, 60)), ("music", one(&["auto", "off"])), ("sfx", Bool)]
 }
-fn export() -> Fields { vec![("height", Of(&[1080.0, 720.0])), ("fps", Of(&[0.0, 24.0, 25.0, 30.0, 50.0, 60.0])), ("quality", one(&["draft", "good", "best"])), ("sound", Bool), ("after", one(&["nothing", "folder", "play"]))] }
+fn export() -> Fields { vec![("height", Of(&[1080.0, 720.0])), ("fps", Of(&[0.0, 24.0, 25.0, 30.0, 50.0, 60.0])), ("quality", one(&["draft", "good", "best"])), ("sound", Bool), ("kit", Bool), ("after", one(&["nothing", "folder", "play"]))] }
 fn plain() -> Fields { vec![("openIn", one(&["director", "editor"])), ("layout", one(&["strip", "desk"])), ("motion", one(&["system", "less"]))] }
 fn tail() -> Fields { vec![("workers", Int(1.0, 8.0)), ("previewQuality", Num(0.25, 1.0)), ("reviewPass", Bool), ("voiceCommand", text(1000))] }
 fn model() -> Shape { one(&["default", "sonnet", "opus", "haiku"]) }
@@ -66,7 +66,7 @@ pub fn usual() -> Settings {
     let dir = |n: &str| root.join(n).to_string_lossy().into_owned();
     Settings {
         film: FilmDefaults { style: String::new(), aspect: "9:16".into(), seconds: 30.0, pacing: "balanced".into(), captions: "auto".into(), language: "English".into(), music: "auto".into(), sfx: true },
-        export: ExportDefaults { height: 1080.0, fps: 0.0, quality: "good".into(), sound: true, after: "nothing".into() },
+        export: ExportDefaults { height: 1080.0, fps: 0.0, quality: "good".into(), sound: true, kit: true, after: "nothing".into() },
         open_in: "director".into(), layout: "strip".into(), motion: "system".into(), claude_path: String::new(), model: "default".into(), projects_dir: dir("Projects"), export_dir: dir("Exports"), workers: side_by_side(), preview_quality: 0.6, review_pass: true, voice_command: String::new(),
     }
 }

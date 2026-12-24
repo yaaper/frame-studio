@@ -9,6 +9,7 @@ use crate::film::{mix_list, origin, page};
 use crate::js::{fixed, head, num, round, tail};
 use crate::mix::{arguments, out_size};
 use crate::model::Project;
+use crate::publish;
 use crate::run::{command, ffmpeg, ffprobe, finish, run};
 use crate::settings::settings;
 use crate::store::{self, at, sources};
@@ -25,11 +26,13 @@ use std::sync::{LazyLock, Mutex};
 use std::time::{Duration, Instant, SystemTime};
 
 #[derive(Clone, Debug, Deserialize)]
-pub struct Options { pub height: f64, pub fps: f64, pub quality: String, pub shape: String, pub sound: bool, pub dir: String, pub name: String }
+pub struct Options { pub height: f64, pub fps: f64, pub quality: String, pub shape: String, pub sound: bool, #[serde(default)] pub kit: bool, pub dir: String, pub name: String }
 #[derive(Clone, Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct State { pub project_id: String, pub stage: String, pub frame: u32, pub frames: u32, pub elapsed: f64, pub eta: Option<f64>, pub file: Option<String>, pub bytes: Option<f64>, pub seconds: Option<f64>, pub checks: Vec<String>, pub error: Option<String> }
 static LAST: Mutex<Option<State>> = Mutex::new(None);
+/// The film as it was when it was exported last, if its cover and words were saved too.
+static MADE: Mutex<Option<Project>> = Mutex::new(None);
 static ON: AtomicBool = AtomicBool::new(false);
 static CANCEL: AtomicBool = AtomicBool::new(false);
 static KIDS: LazyLock<Mutex<HashSet<u32>>> = LazyLock::new(Mutex::default);
@@ -39,6 +42,16 @@ pub fn cancel() { if is_exporting() { CANCEL.store(true, SeqCst); for k in KIDS.
 fn kid(pid: u32, on: bool) { let mut k = KIDS.lock().unwrap_or_else(|e| e.into_inner()); if on { k.insert(pid); } else { k.remove(&pid); } }
 fn ok() -> Res { if CANCEL.load(SeqCst) { Err(Fail::Stop) } else { Ok(()) } }
 
+/// Brings the cover and the words beside the last video up to date. Says which files there are.
+pub fn refresh_kit(id: &str) -> Res<Vec<String>> {
+    // One at a time, and always with the newest words, so quick changes cannot overtake each other.
+    let made = MADE.lock().unwrap_or_else(|e| e.into_inner());
+    let Some(p) = made.as_ref().filter(|p| p.id == id && !is_exporting()) else { return Ok(vec![]) };
+    let Some(video) = last().filter(|s| s.project_id == id && s.stage == "done").and_then(|s| s.file).map(PathBuf::from).filter(|f| f.exists()) else { return Ok(vec![]) };
+    let now = store::project(id)?;
+    // The cover is looked up in the film as it was exported. Later edits move scenes, but not in that file.
+    publish::save(&Project { publish: now.publish, name: now.name, ..p.clone() }, &video)
+}
 /// Everything that would make a finished file wrong, found before a single frame is drawn.
 pub fn preflight(p: &Project) -> Vec<String> {
     let mut out = vec![];
@@ -256,11 +269,23 @@ fn make(p: &Project, o: &Options, w: &Work, tmp: &Path) -> Res<Done> {
     let clean = if clean.is_empty() { "film".to_string() } else { clean };
     let mut file = dir.join(format!("{clean}.mp4"));
     let mut k = 2;
-    while file.exists() { file = dir.join(format!("{clean} {k}.mp4")); k += 1 }
+    // The cover and the words carry the name of the video, and never write over another file either.
+    let taken = |f: &Path| f.exists() || (o.kit && { let (cover, words) = publish::beside(f); cover.exists() || words.exists() });
+    while taken(&file) { file = dir.join(format!("{clean} {k}.mp4")); k += 1 }
     let half = dir.join(format!(".{}.part", crate::files::base_name(&text(&file))));
     let r = finish_file(p, o, w, &listing, &sound, !clips.is_empty(), size, length, &half, &file, checks);
     if half.exists() { remove(&half) }
-    r
+    let mut d = r?;
+    let mut made = MADE.lock().unwrap_or_else(|e| e.into_inner());
+    *made = None;
+    if o.kit {
+        // The film itself is finished. A cover that fails does not take it away.
+        match publish::save(p, &file) {
+            Ok(l) => { d.checks.push(if l.len() > 1 { "Cover and words saved next to it".into() } else { "Cover saved next to it".into() }); *made = Some(p.clone()) }
+            Err(e) => { log(format!("Cover and words: {e}")); d.checks.push("The cover and the words could not be saved. Worth a look.".into()) }
+        }
+    }
+    Ok(d)
 }
 #[allow(clippy::too_many_arguments)]
 fn finish_file(p: &Project, o: &Options, w: &Work, listing: &Path, sound: &[String], loud: bool, size: (f64, f64), length: f64, half: &Path, file: &Path, mut checks: Vec<String>) -> Res<Done> {

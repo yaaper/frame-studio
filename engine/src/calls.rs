@@ -48,9 +48,9 @@ static SHAPES: LazyLock<HashMap<&'static str, Option<Shape>>> = LazyLock::new(||
         ("answer", obj(vec![("kind", words(20)), ("text", Text(1, 1000))])),
         ("regenerate", obj(vec![("kind", words(20)), ("sceneId", scene_id())])),
         ("add", obj(vec![("kind", words(20)), ("after", or_null(scene_id())), ("text", Text(1, 1200)), ("seconds", Num(1.0, 60.0))])),
-        ("resume", obj(vec![("kind", words(20))])),
+        ("publish", obj(vec![("kind", words(20))])), ("resume", obj(vec![("kind", words(20))])),
     ]);
-    let options = || obj(vec![("height", Of(&[720.0, 1080.0])), ("fps", Of(FPS)), ("quality", one(&["draft", "good", "best"])), ("shape", one(&["film", "9:16", "4:5", "1:1", "16:9"])), ("sound", Bool), ("dir", Text(1, 500)), ("name", Text(1, 120))]);
+    let options = || obj(vec![("height", Of(&[720.0, 1080.0])), ("fps", Of(FPS)), ("quality", one(&["draft", "good", "best"])), ("shape", one(&["film", "9:16", "4:5", "1:1", "16:9"])), ("sound", Bool), ("kit", crate::shape::otherwise(Bool, json!(false))), ("dir", Text(1, 500)), ("name", Text(1, 120))]);
     HashMap::from([
         ("window.full", Some(obj(vec![("on", Bool)]))), ("app.info", None), ("app.diagnostics", Some(obj(vec![("projectId", maybe(pid()))]))),
         ("settings.get", None), ("settings.set", Some(S::patch_shape())), ("settings.reset", None), ("settings.pick", Some(obj(vec![("what", one(&["claudePath"]))]))),
@@ -62,12 +62,12 @@ static SHAPES: LazyLock<HashMap<&'static str, Option<Shape>>> = LazyLock::new(||
         ("audio.import", with(vec![("kind", one(AUDIO_KINDS)), ("at", seconds())])), ("audio.use", with(vec![("item", item()), ("at", seconds())])), ("audio.peaks", with(vec![("file", words(240))])), ("audio.speak", with(vec![("text", Text(1, 3000)), ("at", seconds())])),
         ("audio.treat", with(vec![("clip", item()), ("patch", obj(part(vec![("speed", Num(0.5, 2.0)), ("level", Bool), ("clean", Bool)])))])), ("layer.image", with(vec![("at", seconds()), ("item", maybe(item()))])),
         ("library.list", None), ("library.import", Some(obj(vec![("kind", one(KINDS))]))), ("library.delete", Some(obj(vec![("item", item())]))), ("library.saveScene", with(vec![("sceneId", scene_id())])), ("library.useScene", with(vec![("item", item())])),
-        ("export.start", with(vec![("options", options())])), ("export.cancel", None), ("export.reveal", None), ("export.play", None), ("export.pickDir", Some(obj(vec![("dir", words(500))]))), ("export.encoder", with(vec![("options", options())])),
+        ("export.start", with(vec![("options", options())])), ("export.cancel", None), ("export.reveal", None), ("export.play", None), ("export.pickDir", Some(obj(vec![("dir", words(500))]))), ("export.encoder", with(vec![("options", options())])), ("export.kit", id()),
     ])
 });
 /// Requests that can take a while. They must not hold up the quick ones, which keep their order.
 pub fn is_slow(name: &str) -> bool {
-    ["claude.", "storage.", "library."].iter().any(|p| name.starts_with(p) && name != "storage.stop") || matches!(name, "app.diagnostics" | "settings.pick" | "projects.list" | "projects.import" | "projects.duplicate" | "project.attach" | "audio.import" | "audio.use" | "audio.peaks" | "audio.treat" | "audio.speak" | "layer.image" | "export.pickDir" | "export.encoder")
+    ["claude.", "storage.", "library."].iter().any(|p| name.starts_with(p) && name != "storage.stop") || matches!(name, "app.diagnostics" | "settings.pick" | "projects.list" | "projects.import" | "projects.duplicate" | "project.attach" | "audio.import" | "audio.use" | "audio.peaks" | "audio.treat" | "audio.speak" | "layer.image" | "export.pickDir" | "export.encoder" | "export.kit")
 }
 /// Folders an export may go to: the usual one, and those picked in the system's own window.
 static PICKED: Mutex<Vec<String>> = Mutex::new(Vec::new());
@@ -268,6 +268,7 @@ pub fn call(desk: &dyn Desk, name: &str, payload: Option<Value>) -> Res<Value> {
             let e = encoder_here(&o.quality, out_size(p.width, p.height, o.height, &o.shape), o.fps);
             Ok(json!({"place": capital(&e.place), "chip": e.is_chip()}))
         }
+        "export.kit" => { let files = X::refresh_kit(id)?; Ok(json!({"label": crate::publish::label(&store::project(id)?), "files": files})) }
         "export.cancel" => { X::cancel(); Ok(Value::Null) }
         "export.reveal" | "export.play" => { if let Some(f) = X::last().and_then(|x| x.file).map(PathBuf::from).filter(|f| f.exists()) { if name == "export.play" { let _ = desk.open(&f); } else { desk.reveal(&f) } } Ok(Value::Null) }
         "export.pickDir" => { let Some(d) = desk.pick_folder(Path::new(s("dir")), None) else { return Ok(json!({"dir": s("dir")})) }; PICKED.lock().unwrap_or_else(|e| e.into_inner()).push(text(&d)); Ok(json!({"dir": text(&d)})) }

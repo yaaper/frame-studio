@@ -1,5 +1,6 @@
 //! The first engine's answers, recorded before the port (`main`, version 0.1.0). This one has to give the same.
-//! The recorded prompts were changed by hand once: every film needs a hook since 24 December 2026.
+//! The recorded prompts were changed by hand: every film needs a hook since 24 December 2026,
+//! and names the shape of its story and the words for its post.
 use indexmap::IndexMap;
 use serde_json::{Value, json};
 use std::path::Path;
@@ -106,7 +107,7 @@ fn words_for_claude() {
         let (a, b) = (&p.scenes[0], &p.scenes[1]);
         let l = |x: &[&str]| x.iter().map(|t| t.to_string()).collect::<Vec<_>>();
         let out = [
-            prompts::story(&p), prompts::scenes(&p, &p.scenes, true), prompts::scenes(&p, &p.scenes[1..3.min(p.scenes.len())], false), prompts::review(&p, &[]), prompts::review(&p, &[("scene-001".into(), l(&["a", "b"]))]), prompts::repair("scene-002", &["x".into(), "y".repeat(500)]),
+            prompts::story(&p, &[]), prompts::scenes(&p, &p.scenes, true), prompts::scenes(&p, &p.scenes[1..3.min(p.scenes.len())], false), prompts::review(&p, &[]), prompts::review(&p, &[("scene-001".into(), l(&["a", "b"]))]), prompts::repair("scene-002", &["x".into(), "y".repeat(500)]),
             prompts::direct_scene(&p, a, "make it red", true, Some("hero"), &l(&["attachments/a.png"])), prompts::direct_scene(&p, b, "slower", false, Some(&el), &[]), prompts::direct_film(&p, "all of it", true, &[]), prompts::direct_film(&p, "all of it", false, &l(&["attachments/a.md", "attachments/b.png"])), prompts::answered("a", "b", "c"),
             prompts::redraw(&p, b, false), prompts::redraw(&p, &Scene { rev: 0, ..b.clone() }, true), prompts::add_scene(&p, b, p.scenes.first(), p.scenes.get(2), true), prompts::add_scene(&p, a, None, None, false),
         ];

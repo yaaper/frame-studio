@@ -112,6 +112,7 @@ function Export() {
       <Pick name="Frames a second" value={String(x.fps)} list={[['0', 'As the film was made'], ...['24', '25', '30', '50', '60'].map((f): [string, string] => [f, f])]} onChange={(v) => out({ fps: Number(v) as typeof x.fps })} />
       <Row name="Quality"><Segments label="Quality" value={x.quality} onChange={(quality) => void out({ quality })} options={[{ value: 'draft', label: 'Quick draft' }, { value: 'good', label: 'Good' }, { value: 'best', label: 'Best' }]} /></Row>
       <Toggle name="Include sound" on={x.sound} onChange={(sound) => void out({ sound })} />
+      <Toggle name="Cover and words for the post" hint="Saved next to the video, with its name" on={x.kit} onChange={(kit) => void out({ kit })} />
       <Pick name="When an export is done" value={x.after} list={[['nothing', 'Just say so'], ['folder', 'Show it in its folder'], ['play', 'Play the video']]} onChange={(after) => out({ after })} />
     </Part>
   )

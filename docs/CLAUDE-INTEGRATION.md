@@ -35,7 +35,7 @@ It does not read, copy or store tokens or credential files. Signing in is Claude
 
 ## What leaves the computer
 
-What Claude Code sends when it works: the story, the directions, the files in `stage/`, and small sheets of rendered frames during review. The app itself contacts nothing.
+What Claude Code sends when it works: the story, the directions, the files in `stage/`, and small sheets of rendered frames during review. When a new film is planned, also the titles, first words and story shapes of your last eight films, so that the new one can be different. The app itself contacts nothing.
 
 ## Following the work
 
@@ -48,7 +48,7 @@ What Claude Code sends when it works: the story, the directions, the files in `s
 
 ## Skills
 
-`resources/plugin/` holds short guides that Claude reads as it needs them: storytelling, the hook, short-form pacing, creative direction, the rules for scene files, motion, sound, review, and one for each look.
+`resources/plugin/` holds short guides that Claude reads as it needs them: storytelling, the hook, short-form pacing, the words for a post, creative direction, the rules for scene files, motion, sound, review, and one for each look.
 
 ## Cost
 

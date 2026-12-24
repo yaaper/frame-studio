@@ -6,13 +6,14 @@ Measured on 23 and 24 December 2026: Ubuntu 24.04, 13th Gen i5-13420H (12 thread
 
 | | Result |
 |---|---|
-| Engine: film model, edits, checks and mixing against recorded answers; files, pictures, addresses, Claude's messages; choosing an encoder, black stretches | 20 of 20 |
+| Engine: film model, edits, checks and mixing against recorded answers; files, pictures, addresses, Claude's messages; choosing an encoder, black stretches, hooks, films that are alike, words for a post | 32 of 32 |
 | Engine: scenes tried out and exported in the real page engine, also with stand-ins for a video chip that dies halfway, shows a wrong picture, or has room for three films only, and with a full disk | 6 of 6 |
 | Window: timing, edits, captions, looks, moving parts | 23 of 23 |
 | Director: filmstrip, smooth movement, storyboard, reordering, adding and deleting scenes, playing in a card | 13 of 13 |
 | Directing: right scene, right part, attachments, questions, broken drawings, going back | 8 of 8 |
 | Editor: play, scrub, drag, trim, split, undo, move, turn, lock, inspector, sound, titles | 16 of 16 |
-| Story to film, single-scene changes, repair, stop and continue, plan limit, films told by a voice | 6 of 6 |
+| Story to film, single-scene changes, repair, stop and continue, plan limit, films told by a voice, hooks | 8 of 8 |
+| Films that are too much alike, the words and cover for a post, changing them after the export | 3 of 3 |
 | The five newest looks: open, move, draw any moment the same twice, spoken captions, narration switch, leaving Looks quickly | 8 of 8 |
 | Import, voice, library, versions, rename and delete, crash and kill recovery | 8 of 8 |
 | Recolour, resize, reword, hide, every transition, pictures, clean-up, whole-film direction | 6 of 6 |
@@ -83,7 +84,7 @@ Whole exports, from pressing the button to the checked file, 1080p, 30 frames a 
 
 - **Video chips other than NVIDIA and Intel.** Those of AMD, Apple, Windows devices and small ARM boards are called the way their documentation says. What happens when one fails was tested with stand-ins
 - **Windows and macOS.** Only Linux works. The part that draws exact frames has to be written for each system
-- **Making a film with the real Claude Code since 0.2.0.** Tested with the stand-in
+- **Making a film with the real Claude Code since 0.2.0.** Tested with the stand-in. That includes the hook, the comparison with earlier films and the words for a post
 - **The new package, installed.** It was unpacked and run, not installed
 - **How it sounds.** Levels, lengths and peaks were measured. Nobody has listened to the music, the effects or a mix yet
 

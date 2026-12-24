@@ -11,6 +11,7 @@
 - [x] Looks told by a voice switch narration on by themselves
 - [x] Storyboard first, then scenes appearing one by one
 - [x] Every new film opens on a hook, or it is not drawn
+- [~] A new film is compared with the last eight: title, first words, opening, story and ending. Too close goes back to Claude twice, then the film is made with a note. Tested with the stand-in, not with the real Claude
 - [x] Automatic checks, up to two repair rounds, a review of real frames
 - [x] Directions for one scene or the whole film, redraw, add a scene
 - [x] Stop, continue, and recovery after a crash or a killed app
@@ -40,6 +41,8 @@
 - [x] 1080p and 720p, 24, 30 and 60 frames a second, tall, wide and square, or another shape than the film was made in
 - [x] A size estimate for each look, checked against the five example films
 - [x] Real progress, cancel, clean-up, never overwrites
+- [x] Cover and words for the post next to the video, changed in the export window, with a reminder about the AI label
+- [~] The words themselves: written by the stand-in so far, not by the real Claude
 - [x] Frame count, length and picture checked after every export
 - [x] Encoding with the device's video chip, tried before every export, with a way on when it fails: NVIDIA and Intel on Linux
 - [~] Other chips: AMD, small ARM boards, Windows and Mac. Written from the documentation, none of them tried

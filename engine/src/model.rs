@@ -90,12 +90,22 @@ pub struct Ask { pub text: String, pub options: Vec<String>, pub note_id: String
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Gen { pub stage: String, pub session: Option<String>, pub error: Option<String>, pub ask: Option<Ask> }
 pub type Direction = Map<String, Value>;
+/// One of the twelve small frames of a scene.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Cover { pub scene_id: String, pub frame: u32 }
+/// The words and the cover a film is posted with.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct Publish { pub title: String, pub description: String, pub tags: Vec<String>, pub question: String, #[serde(default, skip_serializing_if = "Option::is_none")] pub cover: Option<Cover> }
+/// Someone may choose a cover before there are any words.
+impl Publish { pub fn has_words(&self) -> bool { !(self.title.is_empty() && self.description.is_empty()) } }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Project {
     pub schema: u32, pub id: String, pub name: String, pub brief: Brief, pub direction: Option<Direction>, pub width: f64, pub height: f64, pub fps: f64, pub scenes: Vec<Scene>, pub audio: Vec<Audio>, pub captions: Vec<Caption>,
     pub caption_style: CaptionStyle, pub layers: Vec<Layer>, pub muted_tracks: Vec<String>, pub hidden_tracks: Vec<String>, pub normalize: bool, pub notes: Vec<Note>, #[serde(rename = "gen")] pub work: Gen,
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub publish: Option<Publish>,
     pub created_at: f64, pub updated_at: f64, pub version: f64,
 }
 impl Project {
@@ -180,6 +190,12 @@ fn note() -> Shape {
 }
 fn question_fields() -> Fields { vec![("text", Words(3, 400)), ("options", otherwise(list(Words(0, 90), 0, 4), json!([])))] }
 
+pub fn publish() -> Shape {
+    obj(vec![
+        ("title", otherwise(text(100), json!(""))), ("description", otherwise(text(2000), json!(""))), ("tags", otherwise(list(like(40, r"\A[^\s#,]+\z"), 0, 5), json!([]))), ("question", otherwise(text(200), json!(""))),
+        ("cover", maybe(or_null(obj(vec![("sceneId", scene_id()), ("frame", Int(0.0, 11.0))])))),
+    ])
+}
 pub static DIRECTION: LazyLock<Shape> = LazyLock::new(direction);
 fn direction() -> Shape {
     Obj(vec![
@@ -196,7 +212,7 @@ pub static PROJECT: LazyLock<Shape> = LazyLock::new(|| {
         ("captionStyle", otherwise(obj(caption_style_fields()), json!({"look": "plain", "size": 58, "y": 0.68, "color": "#ffffff", "accent": "#ffd84a", "font": null, "weight": null, "align": "center"}))), ("layers", otherwise(list(obj(layer_fields()), 0, 100), json!([]))),
         ("mutedTracks", otherwise(list(one(AUDIO_KINDS), 0, usize::MAX), json!([]))), ("hiddenTracks", otherwise(list(one(HIDEABLE), 0, usize::MAX), json!([]))), ("normalize", otherwise(Bool, json!(true))), ("notes", otherwise(list(note(), 0, usize::MAX), json!([]))),
         ("gen", otherwise(obj(vec![("stage", one(&["idle", "story", "scenes", "review", "edit", "done", "failed", "cancelled"])), ("session", or_null(text(usize::MAX))), ("error", or_null(text(usize::MAX))), ("ask", otherwise(or_null(ask()), Value::Null))]), json!({"stage": "idle", "session": null, "error": null, "ask": null}))),
-        ("createdAt", Num(f64::MIN, f64::MAX)), ("updatedAt", Num(f64::MIN, f64::MAX)), ("version", otherwise(Int(-9e15, 9e15), json!(1))),
+        ("publish", maybe(or_null(publish()))), ("createdAt", Num(f64::MIN, f64::MAX)), ("updatedAt", Num(f64::MIN, f64::MAX)), ("version", otherwise(Int(-9e15, 9e15), json!(1))),
     ])
 });
 /// What Claude writes for the storyboard step.

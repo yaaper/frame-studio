@@ -18,6 +18,30 @@ The person's story is the brief. Keep their events, their characters and their e
 
 **Words are expensive.** With no narration, aim for under 25 words across the whole film, outside kinetic type. Never caption what the picture already shows.
 
+## The shape
+
+Name the shape of the story once it stands. Write it into `creative-direction.json` as `"arc": { "kind": "…", "ending": "…" }`. The app compares it with the films this person made before, so name what is really there.
+
+| kind | How it moves |
+|---|---|
+| reversal | What we believed at the start turns out to be wrong |
+| escalation | The same trouble, each time worse |
+| search | Someone looks for a thing, a person or a reason |
+| choice | Someone has to decide, and it costs them |
+| return | Someone comes back to a place or a person, changed |
+| collision | Two lives or two plans meet |
+| unsolved | We follow the traces, and they do not close |
+
+| ending | What the last scene does |
+|---|---|
+| answer | It gives what the hook asked for |
+| twist | It gives something else, and that explains more |
+| echo | The opening picture comes back and means something new |
+| consequence | It shows what the deed cost or gave |
+| open | It shows honestly why nobody knows |
+
+If you were shown recent films, choose another way through this story than theirs. Never bend the person's events to get there: change where you start, what you hold back, and what you end on.
+
 ## Lengths
 
 | Film | Scenes | Shape |

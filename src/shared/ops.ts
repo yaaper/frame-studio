@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { AudioClip, Caption, CaptionStyle, Layer, Override, SCENE_ID, Transition, AUDIO_KINDS, HIDEABLE, type Project, type Scene } from './model.ts'
+import { AudioClip, Caption, CaptionStyle, Layer, Override, Publish, SCENE_ID, Transition, AUDIO_KINDS, HIDEABLE, type Project, type Scene } from './model.ts'
 import { absStart, snap } from './timing.ts'
 
 const id = z.string().regex(SCENE_ID)
@@ -11,7 +11,7 @@ const ScenePatch = z.object({ name: z.string().min(1).max(80), description: z.st
 
 /** Every manual edit is one of these. Both views send them, and one reducer applies them. */
 export const Op = z.discriminatedUnion('type', [
-  z.object({ type: z.literal('project.patch'), patch: z.object({ name: z.string().min(1).max(100), fps: z.union([z.literal(24), z.literal(25), z.literal(30), z.literal(50), z.literal(60)]), normalize: z.boolean() }).partial() }),
+  z.object({ type: z.literal('project.patch'), patch: z.object({ name: z.string().min(1).max(100), fps: z.union([z.literal(24), z.literal(25), z.literal(30), z.literal(50), z.literal(60)]), normalize: z.boolean(), publish: Publish }).partial() }),
   z.object({ type: z.literal('scene.patch'), id, patch: ScenePatch }),
   z.object({ type: z.literal('scene.move'), id, to: z.number().int().min(0).max(100) }),
   z.object({ type: z.literal('scene.delete'), id }),

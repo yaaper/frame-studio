@@ -64,7 +64,7 @@ npm run dev          # live reload
 npm run typecheck
 npm test             # window and engine, a few seconds after building
 npm run test:draw    # scenes and exports in the real page engine
-npm run test:app     # 88 tests that drive the real app
+npm run test:app     # 93 tests that drive the real app
 node test/ui-check.ts     # layout, names, target sizes and contrast on every screen
 node test/examples.ts     # opens the examples and compares export with preview
 node test/smoke.ts        # one full trip, and whether the pages are really locked in

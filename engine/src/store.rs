@@ -232,6 +232,11 @@ pub fn list() -> Vec<Value> {
     l.sort_by(|a, b| b["updatedAt"].as_f64().unwrap_or(0.0).total_cmp(&a["updatedAt"].as_f64().unwrap_or(0.0)));
     l
 }
+/// Every film but this one. Damaged ones are left out.
+pub fn others(id: &str) -> Vec<Project> {
+    let open: HashMap<String, Project> = docs().iter().map(|(k, d)| (k.clone(), d.project.clone())).collect();
+    names(&root()).into_iter().filter(|n| n != id && is_project_id(n) && dir(n).is_dir()).filter_map(|n| open.get(&n).cloned().or_else(|| read(&n).ok())).collect()
+}
 pub fn rename(id: &str, name: &str) -> Res { change(id, How { undo: true, quiet: true, merge: None }, |p| { let n = head(name.trim(), 100); if !n.is_empty() { p.name = n } }) }
 pub fn duplicate(id: &str) -> Res<String> {
     let p = project(id)?;
