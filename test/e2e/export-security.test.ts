@@ -72,6 +72,19 @@ test('exports another shape without cutting the picture, and leaves the sound ou
   assert.ok(gap < 5, `differs by ${gap.toFixed(1)}`)
   fs.rmSync(r.file)
 })
+test('the window says how the export went, and what encoded it', async () => {
+  await s.page.getByRole('button', { name: 'Back to projects' }).click()
+  await openFilm(s.page, 'silhouette')
+  await s.page.getByRole('button', { name: 'Export', exact: true }).click()
+  await until(async () => /Encoded by(Graphics|Video|Processor)/.test((await s.page.evaluate(() => document.querySelector('.export-facts')?.textContent)) ?? ''), 'the encoder', 20000)
+  await s.page.getByRole('button', { name: 'Export the film' }).click()
+  await until(() => s.page.evaluate(() => document.querySelector('.export-run')?.getAttribute('data-stage') === 'done'), 'the result', 60000)
+  assert.match(await s.page.evaluate(() => document.querySelector('.export-run')?.textContent ?? ''), /180 of 180 frames.*Encoded by the .*No empty stretches/)
+  await s.page.keyboard.press('Escape')
+  // The tests after this one expect the first film to be open.
+  await s.page.getByRole('button', { name: 'Back to projects' }).click()
+  await openFilm(s.page, 'kinetic-type')
+})
 test('can be stopped, and leaves nothing behind', async () => {
   const before = fs.readdirSync(dir)
   await start('demo-silhouette', { quality: 'best' })

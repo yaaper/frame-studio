@@ -12,7 +12,8 @@ const heard = new Map<string, Set<(what: never) => void>>()
 const bridge: StudioBridge = {
   async call(name, ...args) {
     if (!calls.has(name)) throw new Error('Unknown request')
-    try { return await invoke('studio', { name, payload: args[0] ?? null }) } catch (e) { throw new Error(typeof e === 'string' ? e : (e as Error).message) }
+    // The engine says null when it is done and has nothing to tell. In the window, null means that a request failed.
+    try { return (await invoke('studio', { name, payload: args[0] ?? null })) ?? undefined } catch (e) { throw new Error(typeof e === 'string' ? e : (e as Error).message) }
   },
   on(name, fn) {
     if (!events.has(name)) throw new Error('Unknown event')
