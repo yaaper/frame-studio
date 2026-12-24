@@ -2,7 +2,7 @@
 
 Write a story. Claude draws it as a short vertical film, scene by scene, on your own computer. Then direct it in plain words, or edit it by hand on a timeline, and export an MP4.
 
-- **Eight looks:** Living scrapbook, Cartoon world, Stickman, Ink line, Pencil sketch, Chalkboard, Silhouette, Kinetic type
+- **Eight looks:** Living scrapbook, Paper theatre, Stickman, Ink line, Pencil sketch, Chalkboard, Silhouette, Kinetic type
 - **Director:** watch the film as a living filmstrip, or lay the whole of it out on a storyboard, and say what should change
 - **Editor:** the same film with layers, an inspector, a six-track timeline and handles on everything in the picture
 - **Light:** the engine is written in Rust and uses the page engine your system already has

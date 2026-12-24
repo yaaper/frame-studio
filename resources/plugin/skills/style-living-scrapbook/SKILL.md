@@ -22,7 +22,7 @@ description: The Living scrapbook look. A grey evidence page with pinned photogr
 
 **More than one explanation.** One last scene with equal prints side by side, `data-at="-262 0"` and `"262 0"`, both with the same `data-in`, one junction and a dotted line to each. Write THEORY 1 and THEORY 2 inside the prints. Same size, same strength of colour. Go back over the junction between them, never straight from one to the other. End with all of them in view and hold for the question. For psychology, show what happened apart from what it may mean.
 
-**Captions.** A dark strip with mixed-case words near 81% of the height. Keep faces, hands and lettering above 76%.
+**Captions.** A dark strip with mixed-case words near 74% of the height. Keep faces, hands and lettering above 68%.
 
 **Accuracy.** Use only facts you are sure of. Say what is a reconstruction or a theory.
 

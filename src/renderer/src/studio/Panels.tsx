@@ -11,7 +11,7 @@ import { useListen } from '../pages/Library'
 import { Button, IconButton, Menu, Select, Switch, TextField } from '../ui/controls'
 import { frameUrl, StateWord, Still } from '../ui/frame'
 import { Icon, type IconName } from '../ui/icons'
-import { Speak, useSceneMenu } from './Dialogs'
+import { NewSound, Speak, useSceneMenu } from './Dialogs'
 import { reel } from '../lib/host'
 
 const now = () => usePlayer.getState().t
@@ -121,6 +121,7 @@ function AudioTab() {
   const sel = useStudio((s) => s.sel)
   const voice = useStudio((s) => !!s.settings?.voiceCommand)
   const [speak, setSpeak] = useState(false)
+  const [anew, setAnew] = useState<'music' | 'sounds' | null>(null)
   const { on, listen } = useListen()
   return <>
     {SOUND.map((k) => {
@@ -135,6 +136,9 @@ function AudioTab() {
       </section>
     })}
     <Switch on={p.normalize} onChange={(normalize) => void edit({ type: 'project.patch', patch: { normalize } })} hint="Exports at the loudness phones expect">Even out the loudness</Switch>
+    <section><h3>Made for this film</h3><div className="btn-row"><Button icon="music" disabled={busy || !p.scenes.length} onClick={() => setAnew('music')}>New music</Button><Button icon="wave" disabled={busy || !p.scenes.length} onClick={() => setAnew('sounds')}>New sounds</Button></div>
+      {p.audio.some((a) => a.id.startsWith('mu-') || a.id.startsWith('fx-')) && <><Button kind="quiet" icon="loop" disabled={busy} onClick={() => void attempt('project.act', { id: p.id, action: { kind: 'fit' } })}>Fit them to the cut again</Button><p className="quiet">After you moved or trimmed scenes by hand. Quick, and without Claude.</p></>}</section>
+    {anew && <NewSound what={anew} onClose={() => setAnew(null)} />}
     {speak && <Speak onClose={() => setSpeak(false)} />}
   </>
 }
@@ -145,6 +149,7 @@ function AssetsTab() {
   const saved = items.filter((i) => i.kind === 'scene' && i.style === p.brief.style)
   return <>
     <section><h3>Text</h3><div className="text-assets"><button type="button" disabled={busy} onClick={addTitle}><b>Title</b><small>Over the film</small></button><button type="button" disabled={busy} onClick={addCaption}><span>Caption</span><small>In the caption style</small></button></div></section>
+    {!!p.pictures?.length && <section><h3>Reference pictures</h3><ul className="tiles">{p.pictures.map((r) => <li key={r.id} title={r.prompt}><img src={reel(`p-${p.id}`, encodeURI(r.drawing ?? r.file))} alt={r.name} draggable={false} /><span>{r.name}</span></li>)}</ul><p className="quiet">Claude looks at these while it draws. They are not in the film.</p></section>}
     <section><h3>Saved scenes</h3>{saved.length ? <ul className="tiles">{saved.map((i) => <li key={i.id}><img src={i.url} alt="" /><span>{i.name}</span><IconButton icon="plus" size={16} label={`Add ${i.name} to the end`} disabled={busy} onClick={() => void attempt('library.useScene', { id: p.id, item: i.id }).then((r) => { if (r !== null) toast(`“${i.name}” added to the end`); load() })} /></li>)}</ul> : <p className="quiet">Save a scene from its menu to use it again in another film with this look.</p>}</section>
   </>
 }

@@ -1,7 +1,6 @@
 //! What the person has chosen, and where things are kept on this computer.
 use crate::fail::Res;
 use crate::files::write_json;
-use crate::looks::looks;
 use crate::model::{MAX_SECONDS, MIN_SECONDS, aspects, captions, pacing};
 use crate::shape::{Extra, Shape, Shape::*, one, part, text};
 use crate::words::{DATA_NAME, NAME};
@@ -11,24 +10,24 @@ use std::path::{Path, PathBuf};
 use std::sync::{LazyLock, RwLock};
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-pub struct FilmDefaults { pub style: String, pub aspect: String, pub seconds: f64, pub pacing: String, pub captions: String, pub language: String, pub music: String, pub sfx: bool }
+pub struct FilmDefaults { pub style: String, pub aspect: String, pub seconds: f64, pub pacing: String, pub captions: String, pub language: String, pub music: String, pub sfx: bool, pub pictures: bool }
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct ExportDefaults { pub height: f64, pub fps: f64, pub quality: String, pub sound: bool, pub kit: bool, pub after: String }
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Settings {
     pub film: FilmDefaults, pub export: ExportDefaults, pub open_in: String, pub layout: String, pub motion: String, pub claude_path: String, pub model: String, pub projects_dir: String, pub export_dir: String,
-    pub workers: f64, pub preview_quality: f64, pub review_pass: bool, pub voice_command: String,
+    pub workers: f64, pub preview_quality: f64, pub review_pass: bool, pub voice_command: String, pub picture_command: String,
 }
 type Fields = Vec<(&'static str, Shape)>;
 fn film() -> Fields {
     let mut styles = vec![String::new()];
-    styles.extend(looks().iter().map(|s| s.id.clone()));
-    vec![("style", One(styles)), ("aspect", aspects()), ("seconds", Num(MIN_SECONDS, MAX_SECONDS)), ("pacing", pacing()), ("captions", captions()), ("language", Text(1, 60)), ("music", one(&["auto", "off"])), ("sfx", Bool)]
+    styles.extend(crate::looks::on_offer());
+    vec![("style", One(styles)), ("aspect", aspects()), ("seconds", Num(MIN_SECONDS, MAX_SECONDS)), ("pacing", pacing()), ("captions", captions()), ("language", Text(1, 60)), ("music", one(&["auto", "off"])), ("sfx", Bool), ("pictures", Bool)]
 }
 fn export() -> Fields { vec![("height", Of(&[1080.0, 720.0])), ("fps", Of(&[0.0, 24.0, 25.0, 30.0, 50.0, 60.0])), ("quality", one(&["draft", "good", "best"])), ("sound", Bool), ("kit", Bool), ("after", one(&["nothing", "folder", "play"]))] }
 fn plain() -> Fields { vec![("openIn", one(&["director", "editor"])), ("layout", one(&["strip", "desk"])), ("motion", one(&["system", "less"]))] }
-fn tail() -> Fields { vec![("workers", Int(1.0, 8.0)), ("previewQuality", Num(0.25, 1.0)), ("reviewPass", Bool), ("voiceCommand", text(1000))] }
+fn tail() -> Fields { vec![("workers", Int(1.0, 8.0)), ("previewQuality", Num(0.25, 1.0)), ("reviewPass", Bool), ("voiceCommand", text(1000)), ("pictureCommand", text(1000))] }
 fn model() -> Shape { one(&["default", "sonnet", "opus", "haiku"]) }
 
 /// What the window may change directly. Folders and programs are only ever picked in the system's own window.
@@ -65,9 +64,9 @@ pub fn usual() -> Settings {
     let root = std::env::var_os("REEL_HOME").map(PathBuf::from).unwrap_or_else(|| dirs::video_dir().unwrap_or_else(|| home().join("Videos")).join(DATA_NAME));
     let dir = |n: &str| root.join(n).to_string_lossy().into_owned();
     Settings {
-        film: FilmDefaults { style: String::new(), aspect: "9:16".into(), seconds: 30.0, pacing: "balanced".into(), captions: "auto".into(), language: "English".into(), music: "auto".into(), sfx: true },
+        film: FilmDefaults { style: String::new(), aspect: "9:16".into(), seconds: 30.0, pacing: "balanced".into(), captions: "auto".into(), language: "English".into(), music: "auto".into(), sfx: true, pictures: false },
         export: ExportDefaults { height: 1080.0, fps: 0.0, quality: "good".into(), sound: true, kit: true, after: "nothing".into() },
-        open_in: "director".into(), layout: "strip".into(), motion: "system".into(), claude_path: String::new(), model: "default".into(), projects_dir: dir("Projects"), export_dir: dir("Exports"), workers: side_by_side(), preview_quality: 0.6, review_pass: true, voice_command: String::new(),
+        open_in: "director".into(), layout: "strip".into(), motion: "system".into(), claude_path: String::new(), model: "default".into(), projects_dir: dir("Projects"), export_dir: dir("Exports"), workers: side_by_side(), preview_quality: 0.6, review_pass: true, voice_command: String::new(), picture_command: String::new(),
     }
 }
 static NOW: RwLock<Option<Settings>> = RwLock::new(None);
@@ -105,9 +104,9 @@ pub fn save(patch: &Map<String, Value>) -> Res<Settings> {
     Ok(s)
 }
 pub fn save_one(k: &str, v: impl Into<Value>) -> Res<Settings> { let mut m = Map::new(); m.insert(k.into(), v.into()); save(&m) }
-/// Everything back to usual, except folders, the voice and the Claude program.
+/// Everything back to usual, except folders, the Claude program, and the programs for the voice and for pictures.
 pub fn reset() -> Res<Settings> {
     let mut m = json!(usual()).as_object().cloned().unwrap_or_default();
-    for k in ["projectsDir", "exportDir", "claudePath", "voiceCommand"] { m.remove(k); }
+    for k in ["projectsDir", "exportDir", "claudePath", "voiceCommand", "pictureCommand"] { m.remove(k); }
     save(&m)
 }

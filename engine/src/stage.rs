@@ -3,9 +3,9 @@ use crate::checks::{Seen, inspect};
 use crate::fail::{Fail, Res, no};
 use crate::files::{hash, inside, log, names, read_json, remove, write, write_json};
 use crate::js::trim;
-use crate::media::{sound_of, sounds};
 use crate::model::*;
 use crate::settings::resources;
+use crate::sound::{self, Kind};
 use crate::store::{self, at, project, rev_source, save_rev};
 use serde_json::{Value, json};
 use std::fs;
@@ -24,9 +24,12 @@ pub fn lay_out(id: &str) -> Res {
     copy("reference/kit.md", id, "reference/kit.md")?;
     copy(&format!("styles/{}/scene.html", p.brief.style), id, "reference/example.html")?;
     copy(&format!("styles/{}/cast.json", p.brief.style), id, "reference/example-cast.json")?;
-    write_json(&path(id, "reference/sounds.json"), &sounds().iter().map(|s| json!({"id": s.id, "kind": s.kind, "name": s.name, "note": s.note, "seconds": s.duration})).collect::<Vec<_>>())?;
+    for f in ["band.md", "foley.md"] { copy(&format!("reference/{f}"), id, &format!("reference/{f}"))? }
+    copy("takes/takes.json", id, "reference/takes.json")?;
+    for k in [Kind::Music, Kind::Sounds] { match sound::script(id, k) { Some(t) => write(&path(id, k.file()), t)?, None => remove(&path(id, k.file())) } }
     if let Some(d) = &p.direction { write_json(&path(id, "creative-direction.json"), d)? }
     if !p.scenes.is_empty() { write_json(&path(id, "storyboard.json"), &board_of(&p))? }
+    show_pictures(&p)?;
     // The cover is the person's choice, so Claude does not see it.
     match p.publish.as_ref().filter(|k| k.has_words()) { Some(k) => write_json(&path(id, "publish.json"), &Publish { cover: None, ..k.clone() })?, None => remove(&path(id, "publish.json")) }
     for f in names(&path(id, "scenes")) { if p.scene(&f).is_none() { remove(&path(id, &format!("scenes/{f}"))) } }
@@ -37,6 +40,15 @@ pub fn lay_out(id: &str) -> Res {
     }
     Ok(())
 }
+/// Puts the reference pictures where Claude can look at them.
+pub fn show_pictures(p: &Project) -> Res {
+    if p.pictures.is_empty() { return Ok(()) }
+    fs::create_dir_all(path(&p.id, "pictures"))?;
+    for f in p.pictures.iter().flat_map(|r| [Some(&r.file), r.drawing.as_ref()]).flatten() {
+        if let Some(from) = inside(&at(&p.id, ""), f).filter(|x| x.exists()) { fs::copy(from, path(&p.id, &format!("pictures/{}", crate::files::base_name(f))))?; }
+    }
+    Ok(())
+}
 /// Captions made from the narration carry their own mark, so they can be made again when the words change.
 pub fn spoken(c: &Caption) -> bool { c.id.starts_with("vo-") }
 /// The film written back as a storyboard, so edits made by hand are what Claude reads.
@@ -44,7 +56,7 @@ fn board_of(p: &Project) -> Board {
     let three = |v: f64| trim(v, 3);
     Board {
         title: Some(p.name.clone()),
-        music: p.audio.iter().find(|a| a.kind == "music").and_then(|m| sound_of(m).map(|s| BoardMusic { track: s.id.clone(), volume: m.volume })),
+        music: None,
         scenes: p.scenes.iter().map(|s| {
             let here = |x: &Option<String>| x.as_deref() == Some(&s.id);
             let mut said: Vec<&Caption> = p.captions.iter().filter(|c| here(&c.scene_id) && spoken(c)).collect();
@@ -53,7 +65,7 @@ fn board_of(p: &Project) -> Board {
             if narration.is_empty() { narration = p.audio.iter().find(|a| a.kind == "narration" && here(&a.scene_id)).map(|a| a.name.strip_prefix("Voice: ").unwrap_or(&a.name).to_string()).unwrap_or_default() }
             BoardScene {
                 id: s.id.clone(), name: s.name.clone(), description: s.description.clone(), purpose: s.purpose.clone(), duration: three(s.duration), camera: s.camera.clone(), narration, transition: s.transition.clone(),
-                sound: p.audio.iter().filter(|a| here(&a.scene_id) && a.kind == "sfx").filter_map(|a| sound_of(a).map(|x| BoardSound { sound: x.id.clone(), at: three(a.start), volume: a.volume, duration: Some(three(a.duration)) })).collect(),
+                sound: vec![],
                 captions: p.captions.iter().filter(|c| here(&c.scene_id) && !spoken(c)).map(|c| BoardCaption { text: c.text.clone(), at: three(c.start), duration: three(c.duration) }).collect(),
             }
         }).collect(),
@@ -125,12 +137,14 @@ pub fn take_in(id: &str, scene_id: &str, html: &str, meta: &str, why: &str) -> R
         Err(e @ Fail::Shape(_)) => return Ok(Err(vec![format!("scene.json: {e}")])),
         Err(e) => return Ok(Err(vec![e.to_string()])),
     };
+    let odd = if scene.rev == 0 { crate::lint::borrowed(html) } else { vec![] };
+    if !odd.is_empty() { return Ok(Err(odd)) }
     // A redrawn scene that matches its slot plays straight, with no stretching.
     let authored = if scene.rev == 0 { scene.duration } else { meta.duration };
     let trial = Scene { authored, elements: meta.elements.clone(), overrides: Default::default(), ..scene.clone() };
     let tmp = at(id, &format!("previews/{scene_id}/incoming"));
     remove(&tmp);
-    let Seen { errors, warnings } = inspect(&p, &trial, html, &tmp);
+    let Seen { errors, warnings, hits } = inspect(&p, &trial, html, &tmp);
     let set = |how: store::How, f: &dyn Fn(&mut Scene)| store::change(id, how, |p| if let Some(s) = p.scenes.iter_mut().find(|s| s.id == scene_id) { f(s) });
     if !errors.is_empty() {
         log(format!("{scene_id} has problems: {}", errors.join(" | ")));
@@ -142,7 +156,7 @@ pub fn take_in(id: &str, scene_id: &str, html: &str, meta: &str, why: &str) -> R
     remove(&stills);
     fs::rename(&tmp, &stills)?;
     let lost: Vec<String> = project(id)?.scene(scene_id).map(|s| s.overrides.keys().filter(|k| !meta.elements.iter().any(|e| e.id == **k) && !html.contains(&format!("data-el=\"{k}\"")) && !html.contains(&format!("'{k}'"))).map(|k| format!("“{k}”")).collect()).unwrap_or_default();
-    set(store::How::default(), &|s| { s.rev = rev; s.authored = authored; s.elements = meta.elements.clone(); s.state = if warnings.is_empty() { "ready" } else { "review" }.into(); s.problems = warnings.clone() })?;
+    set(store::How::default(), &|s| { s.rev = rev; s.authored = authored; s.elements = meta.elements.clone(); s.hits = hits.clone(); s.state = if warnings.is_empty() { "ready" } else { "review" }.into(); s.problems = warnings.clone() })?;
     if !lost.is_empty() { store::studio_says(id, Some(scene_id), format!("Your own changes to {} no longer apply, because the new drawing does not have {}. The earlier version is still under Versions.", lost.join(", "), if lost.len() > 1 { "them" } else { "it" })) }
     Ok(Ok(scene.name))
 }

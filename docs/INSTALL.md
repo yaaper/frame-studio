@@ -55,7 +55,15 @@ Change the first two in **Settings → Storage**. An external drive works.
 
 ## Voice (optional)
 
-Any speech program on your computer works. In **Settings → Voice** enter its command, with `{out}` where the WAV file goes. The words arrive on standard input and are never run through a shell.
+Any speech program on your computer works. In **Settings → Voice and pictures** enter its command, with `{out}` where the WAV file goes. The words arrive on standard input and are never run through a shell.
+
+Captions, music and the drawings follow the pauses of the recording, so nothing else has to be set up for that.
+
+## Reference pictures (optional)
+
+Any program that can draw a picture from a description works. In **Settings → Voice and pictures** enter its command, with `{out}` where the PNG goes. The description arrives on standard input. If the program can also redraw a picture as SVG, add `{from}`: it is then called a second time for people and props, with `{out}` ending in `.svg` and `{from}` naming the PNG. Then switch on **Reference pictures** when you create a film, or for every new film under **Settings → New films**.
+
+A program that uses an online service sends the descriptions there.
 
 ## Develop
 

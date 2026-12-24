@@ -1,5 +1,6 @@
 //! Everything the app says to Claude.
 use crate::js::{fixed, head, num, round};
+use crate::film::{moments, said};
 use crate::looks::look;
 use crate::model::{Project, Scene};
 use crate::variety::{ARCS, ENDINGS, Past};
@@ -21,7 +22,7 @@ pub fn brief_text(p: &Project) -> String {
         _ => "Write short captions where words help.",
     };
     let pace = match b.pacing.as_str() { "calm" => "Calm. Longer holds, fewer cuts.", "quick" => "Quick. Short scenes, tight holds.", _ => "Balanced." };
-    let music = match b.music.as_str() { "off" => "none, set `music` to null".to_string(), "auto" => "choose the track that fits".into(), m => format!("the person asked for: {m}") };
+    let music = match b.music.as_str() { "off" => "none".to_string(), m if m.starts_with("item:") => "a track of the person's own".into(), "auto" => "written for this film in a later step".into(), m => format!("written for this film in a later step. The person asked for: {m}") };
     format!("THE BRIEF
 What the person wants (their words, follow them):
 {story}
@@ -33,10 +34,10 @@ Pacing: {pace}
 {colours}Narration: {narration}
 Captions: {captions}
 Music: {music}.
-Sound effects: {sfx}.",
+Sounds: {sfx}.",
         story = quote(&b.story), message = when(!b.message.is_empty(), format!("Core message:\n{}\n", quote(&b.message))), title = if b.title.is_empty() { "Title: suggest one, under six words.\n".to_string() } else { format!("Title: {}\n", b.title) },
         seconds = num(b.seconds), w = num(p.width), h = num(p.height), fps = num(p.fps), name = s.name, style = s.id, kind = b.format.as_deref().unwrap_or("choose what fits the brief"), spoken = when(b.narration, " and of the narration"), language = b.language,
-        colours = when(!b.colors.is_empty(), format!("Colour wishes: {}\n", b.colors)), narration = if b.narration { format!("{voice}.") } else { "None. Leave `narration` empty.".into() }, sfx = if b.sfx { "yes, sparingly" } else { "none" })
+        colours = when(!b.colors.is_empty(), format!("Colour wishes: {}\n", b.colors)), narration = if b.narration { format!("{voice}.") } else { "None. Leave `narration` empty.".into() }, sfx = if b.sfx { "made for this film in a later step" } else { "none" })
 }
 const FINISH: &str = "When everything is written, reply with one or two short plain sentences for the person who asked. Talk about the film, not about files, code or checks, and never say what you could not see or test, or that something still has to be rendered or checked: the app does that. No lists, no headings, no bold.";
 
@@ -50,22 +51,22 @@ fn earlier(before: &[Past]) -> String {
 }
 pub fn story(p: &Project, before: &[Past]) -> String {
     let style = &p.brief.style;
+    let pictures = p.brief.pictures;
     format!(r#"You are the director and animator inside {NAME}, a studio that turns a written story into a short animated film. You work only with the files in this folder.
 
-First load these skills with the Skill tool: reel:storytelling, reel:hook, reel:short-form-video, reel:creative-direction, reel:sound-design, reel:publish, reel:style-{style}.
+First load these skills with the Skill tool: reel:storytelling, reel:hook, reel:short-form-video, reel:creative-direction, reel:publish, {also}reel:style-{style}.
 
 {brief}{earlier}
 
-THIS STEP: story and storyboard only. Write three files and no scenes.
+THIS STEP: story and storyboard only. Write {files} files and no scenes.
 
 The film must open on a hook, and scene-001 is that hook. The app checks it and sends the plan back without one.
 
-1. creative-direction.json with title, logline, format, tone, palette (names to hex), cast (id to kit cast fields, see the Figures part of reference/kit.md{cast}), environment, motion, sound, and hook: {{ "kind": "…", "picture": "what frame 0 shows", "line": "the first words, or empty", "question": "what the viewer now wants to know", "answered": "scene-00N, the later scene that pays it off" }}, and arc: {{ "kind": "{arcs}", "ending": "{endings}" }}, one word for each, true to the story you wrote.{spoken}
+1. creative-direction.json with title, logline, format, tone, palette (names to hex), cast (id to kit cast fields, see the Figures part of reference/kit.md{cast}), environment, motion, sound (what this story sounds like: the places, the things that make a noise, and a music that could belong to no other story), and hook: {{ "kind": "…", "picture": "what frame 0 shows", "line": "the first words, or empty", "question": "what the viewer now wants to know", "answered": "scene-00N, the later scene that pays it off" }}, and arc: {{ "kind": "{arcs}", "ending": "{endings}" }}, one word for each, true to the story you wrote.{spoken}
 
 2. storyboard.json:
 {{
   "title": "…",
-  "music": {{ "track": "<id from reference/sounds.json>", "volume": 0.5 }} or null,
   "scenes": [
     {{
       "id": "scene-001",
@@ -76,7 +77,6 @@ The film must open on a hook, and scene-001 is that hook. The app checks it and 
       "elements": ["what has to be drawn"],
       "action": "who does what, in order, with rough times",
       "camera": "framing and movement, or still",
-      "sound": [{{ "sound": "<id>", "at": 0.4, "volume": 0.6 }}],
       "captions": [{{ "text": "…", "at": 0.5, "duration": 2 }}],
       "narration": "",
       "transition": {{ "type": "cut", "duration": 0.4 }}
@@ -85,15 +85,15 @@ The film must open on a hook, and scene-001 is that hook. The app checks it and 
 }}
 Ids run scene-001, scene-002 and so on in story order. Durations add up to {seconds}. transition is how the scene arrives: cut, crossfade, dip, blur, wipe-left, wipe-up, iris or push. The first scene is a cut.
 
-3. publish.json, the words for the post: {{ "title": "…", "description": "…", "tags": ["up to five"], "question": "one real question for the first comment" }}.
+3. publish.json, the words for the post: {{ "title": "…", "description": "…", "tags": ["up to five"], "question": "one real question for the first comment" }}.{asked}
 
-{FINISH}"#, brief = brief_text(p), earlier = earlier(before), arcs = ARCS.join(" | "), endings = ENDINGS.join(" | "), cast = when(style == "kinetic-type", "; an empty object is fine for this look"), spoken = when(p.brief.narration, " The narration of scene-001 begins with hook.line, word for word."), seconds = num(p.brief.seconds))
+{FINISH}"#, also = when(pictures, "reel:reference-pictures, "), files = if pictures { "four" } else { "three" }, asked = when(pictures, "\n\n4. pictures.json, the reference pictures you want to look at while you draw. The app has them made before the scenes begin."), brief = brief_text(p), earlier = earlier(before), arcs = ARCS.join(" | "), endings = ENDINGS.join(" | "), cast = when(style == "kinetic-type", "; an empty object is fine for this look"), spoken = when(p.brief.narration, " The narration of scene-001 begins with hook.line, word for word."), seconds = num(p.brief.seconds))
 }
 pub fn scenes(p: &Project, todo: &[Scene], fresh: bool) -> String {
     let opening = when(fresh, format!("You are the director and animator inside {NAME}. You work only with the files in this folder. This film is already planned: read creative-direction.json and storyboard.json first, and load reel:style-{}.\n\n{}\n\n", p.brief.style, brief_text(p)));
     let y = p.caption_style.y;
     let band = when(!p.captions.is_empty(), format!("This film has captions. The app draws them across the band from {}% to {}% of the height. {}", num(round((y - 0.06) * 100.0)), num(round((y + 0.06) * 100.0)),
-        if p.caption_style.look == "spoken" { "They are large and outlined, so legs, ground and furniture may pass behind them. Keep faces, hands that act, key props and lettering out of that band." } else { "Compose every captioned scene so that band holds nothing but background: no faces, bodies, props or lettering." }));
+        if p.caption_style.look == "spoken" || p.caption_style.look == "paper" { "They are large and outlined, so legs, ground and furniture may pass behind them. Keep faces, hands that act, key props and lettering out of that band." } else { "Compose every captioned scene so that band holds nothing but background: no faces, bodies, props or lettering." }));
     format!("{opening}Now draw the film.
 
 Load the skills reel:scene-contract and reel:motion-design. Read reference/kit.md and reference/example.html.
@@ -105,9 +105,9 @@ Make each scene in that order. For each: write scenes/<id>/scene.html, then scen
 
 Frame size is {w}×{h}. {band}
 
-{hook}Hold yourself to the example's level: a composed first frame, a clear subject, real acting, light or line that belongs to the look, and something happening in the last third of every scene. Do not repeat a composition from one scene to the next.
+{seen}{voice}{hook}Hold yourself to the example's level: a composed first frame, a clear subject, real acting, light or line that belongs to the look, and something happening in the last third of every scene. Do not repeat a composition from one scene to the next.
 
-{FINISH}", hook = when(todo.iter().any(|s| opens(p, s)), hook_text(p)), list = bullets(todo, |s| format!("{} “{}”: {} s", s.id, s.name, fixed(s.duration, 3))), w = num(p.width), h = num(p.height))
+{FINISH}", seen = pictures_text(p), voice = voice_text(p, todo), hook = when(todo.iter().any(|s| opens(p, s)), hook_text(p)), list = bullets(todo, |s| format!("{} “{}”: {} s", s.id, s.name, fixed(s.duration, 3))), w = num(p.width), h = num(p.height))
 }
 pub fn review(p: &Project, problems: &[(String, Vec<String>)]) -> String {
     let drawn: Vec<&Scene> = p.scenes.iter().filter(|s| s.rev > 0).collect();
@@ -120,6 +120,16 @@ Look at each sheet with Read. Each shows one scene at five moments from left to 
 
 {FINISH}", bullets(&drawn, |s| format!("review/{}.jpg “{}”", s.id, s.name)), when(!problems.is_empty(), format!("\nAutomatic checks found:\n{}\n", bullets(problems, |(id, l)| format!("{id}: {}", l.join(". "))))),
         when(p.scenes.first().is_some_and(|s| s.rev > 0), hook_text(p)))
+}
+/// When each word is said, so that the picture can follow the voice.
+fn voice_text(p: &Project, scenes: &[Scene]) -> String {
+    let l: Vec<String> = scenes.iter().filter_map(|s| { let w = said(p, s); (!w.is_empty()).then(|| format!("- {}: {}", s.id, w.iter().map(|(w, t)| format!("{} {w}", fixed(*t, 2))).collect::<Vec<_>>().join(" "))) }).collect();
+    when(!l.is_empty(), format!("The voice is recorded. Each word with the second it begins, counted from the start of its scene:\n{}\nLet the picture follow it: what a sentence is about appears, moves or is looked at on its word, one or two times in a scene. Get that moment with s.said('word') instead of writing the number, so it stays right if the voice is recorded again.\n\n", l.join("\n")))
+}
+/// The reference pictures of this film. They are only there to look at.
+fn pictures_text(p: &Project) -> String {
+    let one = |r: &crate::model::Reference| format!("pictures/{}.png “{}”, a {}{}{}", r.id, r.name, r.kind, when(!r.scenes.is_empty(), format!(", for {}", r.scenes.join(", "))), when(r.drawing.is_some(), format!(". As shapes you may copy from: pictures/{}.svg", r.id)));
+    when(!p.pictures.is_empty(), format!("This film has reference pictures. Load the skill reel:reference-pictures, and read each picture before the first scene that uses it. Draw from them, in code. Never link to one.\n{}\n\n", bullets(&p.pictures, one)))
 }
 fn opens(p: &Project, s: &Scene) -> bool { p.scenes.first().is_some_and(|f| f.id == s.id) }
 /// What the opening has to do. Films made before hooks were required have none written down.
@@ -135,12 +145,12 @@ pub fn repair(id: &str, errors: &[String]) -> String {
 Find the cause and fix that file. Keep the picture, the duration and the element ids. Reply with one short sentence.", bullets(&errors[..errors.len().min(6)], |e| head(e, 400)))
 }
 fn context(p: &Project, fresh: bool) -> String {
-    format!("{}storyboard.json is up to date with the edits the person made by hand (order, lengths, captions, sounds).", when(fresh, format!("You are the director and animator inside {NAME}. You work only with the files in this folder. This is a finished film: read creative-direction.json and storyboard.json first. Load reel:scene-contract, reel:motion-design and reel:style-{}, and read reference/kit.md.\n\n", p.brief.style)))
+    format!("{}storyboard.json is up to date with the edits the person made by hand (order, lengths, captions, sounds).", when(fresh, format!("You are the director and animator inside {NAME}. You work only with the files in this folder. This is a finished film: read creative-direction.json and storyboard.json first. Load reel:scene-contract, reel:motion-design and reel:style-{}, and read reference/kit.md.\n\n", p.brief.style))) + &when(!p.pictures.is_empty(), format!("\n\n{}", pictures_text(p).trim_end()))
 }
 const RULES: &str = r#"Rules:
 - Touch as little as possible. Do not rewrite scenes that are not affected.
 - Keep element ids. The person's own adjustments are stored against them.
-- Order, lengths, transitions, captions, music, sounds and narration live in storyboard.json. Pictures and motion live in the scene files. If a scene's length changes, its scene.json and motion change too.
+- Order, lengths, transitions, captions and narration live in storyboard.json. Pictures and motion live in the scene files. Music is written in music.js and every noise in sounds.js. The app plays both again by itself when the cut or a moment changes, so touch them only if the request is about sound. Then load reel:score or reel:foley first. If a scene's length changes, its scene.json and motion change too.
 - The film keeps its hook: the first scene still opens on it, and a later scene still pays it off. If the request changes the opening, give it a new hook and write that into creative-direction.json. Load reel:hook for this.
 - A new scene gets the next free id and its own folder, and is listed in storyboard.json where it belongs.
 - If the request changes what the film is about, bring publish.json up to date. Load reel:publish for this.
@@ -167,7 +177,7 @@ The person selected {id} “{}” ({} s){} and said:
 {RULES}
 
 {FINISH}", context(p, fresh), s.name, fixed(s.duration, 3), element.map(|e| format!(", and in it {},", labelled(s, e))).unwrap_or_default(), quote(text), shown(files),
-        if element.is_some() { format!("Change only that element in scenes/{id}/scene.html: how it looks, moves or reads. Leave everything else in the scene exactly as it is.") } else { format!("Change only this scene: scenes/{id}/, and its entry in storyboard.json if needed. Files of other scenes will not be taken in.") },
+        if element.is_some() { format!("Change only that element in scenes/{id}/scene.html: how it looks, moves or reads. Leave everything else in the scene exactly as it is.") } else { format!("Change only this scene: scenes/{id}/, and its entry in storyboard.json if needed. Files of other scenes will not be taken in.{}", when(p.audio.iter().any(|a| !a.said.is_empty()), format!("\n\n{}", voice_text(p, std::slice::from_ref(s)).trim_end()))) },
         when(!locked.is_empty(), format!("They have locked these elements, so leave them alone: {}.\n", locked.join(", "))),
         when(!by_hand.is_empty(), format!("They have adjusted these elements by hand: {}. Those adjustments are added on top of your drawing, so keep the elements in place unless the request is about them.\n", by_hand.join(", "))))
 }
@@ -200,7 +210,7 @@ Draw {id} “{}” again from nothing, {} s long, for this description:
 
 {}Write scenes/{id}/scene.html and scenes/{id}/scene.json. Keep the same cast and palette. Change nothing else.
 
-{}{FINISH}", context(p, fresh), s.name, fixed(s.duration, 3), quote(&s.description), when(s.rev > 0, "The person wants a different take, so choose another composition and another way to play the moment. "), when(opens(p, s), hook_text(p)))
+{}{}{FINISH}", context(p, fresh), s.name, fixed(s.duration, 3), quote(&s.description), when(s.rev > 0, "The person wants a different take, so choose another composition and another way to play the moment. "), voice_text(p, std::slice::from_ref(s)), when(opens(p, s), hook_text(p)))
 }
 pub fn add_scene(p: &Project, s: &Scene, before: Option<&Scene>, after: Option<&Scene>, fresh: bool) -> String {
     let id = &s.id;
@@ -213,3 +223,34 @@ Write scenes/{id}/scene.html and scenes/{id}/scene.json, and improve this scene'
 
 {FINISH}", context(p, fresh), fixed(s.duration, 3), before.map_or("at the very start".into(), |b| format!("right after {} “{}”", b.id, b.name)), after.map(|a| format!(" and before {} “{}”", a.id, a.name)).unwrap_or_default(), quote(&s.description))
 }
+/// Where everything is in the film, for writing sound to it.
+fn timeline(p: &Project, hits: bool) -> String {
+    let mut at = 0.0;
+    let l: Vec<String> = p.scenes.iter().map(|s| {
+        let from = at;
+        at += s.duration;
+        let m = moments(p, s);
+        let list = |l: &[(String, f64)]| l.iter().map(|(w, t)| format!("{} {w}", fixed(from + t, 2))).collect::<Vec<_>>();
+        format!("{} “{}” {} to {} s: {}{}{}", s.id, s.name, fixed(from, 2), fixed(at, 2), s.description, when(!m.said.is_empty(), format!("\n  Voice: {}", list(&m.said).join(" "))), when(hits, format!("\n  Moments: {}", if m.hits.is_empty() { "none marked. Read the scene file".into() } else { list(&m.hits).join(", ") })))
+    }).collect();
+    format!("The film is {} s long. All times are seconds of the film.\n{}", fixed(at, 2), bullets(&l, |x| x.clone()))
+}
+fn alone(p: &Project, fresh: bool) -> String { when(fresh, format!("You make the sound of an animated film inside {NAME}. You work only with the files in this folder. creative-direction.json and storyboard.json say what the film is.\n\n{}\n\n", brief_text(p))) }
+fn wished(wish: &str) -> String { when(!wish.trim().is_empty(), format!("The person asked for:\n{}\n\n", quote(wish))) }
+pub fn music(p: &Project, wish: &str, fresh: bool) -> String {
+    format!("{}THIS STEP: the music. Write music.js and nothing else.
+
+Load the skill reel:score and read reference/band.md. {}
+
+{}{}It is written for this film alone: who plays, what they play, and where they are silent come from this story. If it could lie under another film, start again.
+
+Reply with one short plain sentence about the music for the person who asked.", alone(p, fresh), timeline(p, false), wished(wish), when(p.brief.music != "auto" && p.brief.music != "off" && !p.brief.music.starts_with("item:"), format!("What the person wants to hear: {}\n\n", quote(&p.brief.music))))
+}
+pub fn sounds(p: &Project, wish: &str, fresh: bool) -> String {
+    format!("{}THIS STEP: the sounds. The scenes are drawn and will not move any more. Write sounds.js and nothing else.
+
+Load the skill reel:foley, read reference/foley.md and look through reference/takes.json. {}
+
+{}Every sound is built for its moment in this story. Reply with one short plain sentence for the person who asked.", alone(p, fresh), timeline(p, true), wished(wish))
+}
+pub fn sound_again(file: &str, list: &[String]) -> String { format!("The app played {file} and says:\n{}\n\nChange {file} and keep what is good. Reply with one short sentence.", bullets(&list[..list.len().min(8)], |e| head(e, 500))) }

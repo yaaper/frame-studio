@@ -8,6 +8,8 @@ description: Timing, weight, acting and camera for animated scenes. Load before 
 
 **Order the moves.** One lead at a time. Eyes, then head, then body, then hands. Start the next move when the last is about two thirds done. All at once is noise, strictly one after another is a robot.
 
+**Hands arrive.** Whoever touches, takes, gives or knocks uses `fig.reach` to the exact point. The hand gets there, stops for a tenth of a second, and only then does the thing move. When something changes hands, both hold it for a moment.
+
 **Anticipate and settle.** A reach starts with a small lean back (0.15 s). A landing overshoots a little and settles. Big moves need both, small moves need neither.
 
 **Arrivals are slow, exits are quick.** Exits take about half as long as entrances.
@@ -15,6 +17,8 @@ description: Timing, weight, acting and camera for animated scenes. Load before 
 **Contrast in speed** is what reads as craft: a fast 0.25 s action after a held second beats four medium moves.
 
 **Camera.** At most one camera move per scene, and many scenes need none. It moves for a reason: toward a feeling, with a walk, or back to show scale. Total zoom between 1.0 and 1.25. Slow means 3 to 6 seconds. Never drift at random.
+
+**With a voice, the picture follows the words.** The task lists when each word is said. What is named appears, moves or is looked at on its word, at most 0.1 s before it. Ask for the moment in code, `s.said('ticket')`, never as a number. One or two such hits in a scene. If every word gets one, none of them counts.
 
 **Text lands and then stays still.** Time on screen: 0.5 s plus 0.3 s for each word.
 

@@ -1,7 +1,8 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import type { LibraryItem } from '../../../shared/api'
 import { FORMATS, MAX_SECONDS, MIN_SECONDS } from '../../../shared/model'
 import { STYLES, type VideoStyle } from '../../../shared/styles'
-import { call } from '../lib/bridge'
+import { attempt, call } from '../lib/bridge'
 import { calm } from '../lib/place'
 import { blankDraft, get, goSettings, openProject, pickLook, set, setDraft, toast, useStudio, type Draft } from '../lib/store'
 import { Button, Field, NumberField, Segments, Select, Switch } from '../ui/controls'
@@ -63,12 +64,27 @@ export const LookVideo = ({ id, name }: { id: string; name: string }) => (
   <figure className="look-video"><span className="cel"><Example id={id} name={name} moving={!calm()} /></span><figcaption>{name}</figcaption></figure>
 )
 export const SHAPE_NAMES: [Draft['aspect'], string][] = [['9:16', 'Tall, 9:16'], ['4:5', 'Portrait, 4:5'], ['1:1', 'Square, 1:1'], ['16:9', 'Wide, 16:9']]
-export const CAPTION_NAMES: [Draft['captions'], string][] = [['auto', 'Where they help'], ['off', 'None'], ['plain', 'Plain'], ['strip', 'On a strip'], ['words', 'Word by word'], ['spoken', 'Big, spoken word lit']]
+export const CAPTION_NAMES: [Draft['captions'], string][] = [['auto', 'Where they help'], ['off', 'None'], ['plain', 'Plain'], ['strip', 'On a strip'], ['words', 'Word by word'], ['spoken', 'Big, spoken word lit'], ['paper', 'On paper slips, word by word']]
 export const PACES: { value: Draft['pacing']; label: string }[] = [{ value: 'calm', label: 'Calm' }, { value: 'balanced', label: 'Balanced' }, { value: 'quick', label: 'Quick' }]
 export const options = (l: [string, string][]) => l.map(([v, n]) => <option key={v} value={v}>{n}</option>)
+/** Music is written for each film, unless the person brings a track of their own. */
+function MusicChoice() {
+  const music = useStudio((s) => s.draft.music)
+  const [own, setOwn] = useState<LibraryItem[]>([])
+  const load = () => attempt('library.list').then((l) => { const mine = (l ?? []).filter((i) => i.kind === 'music' && !i.builtIn); setOwn(mine); return mine })
+  useEffect(() => void load(), [])
+  const set = (v: string) => setDraft({ music: v })
+  const bring = async () => { const had = new Set(own.map((i) => i.id)); const r = await attempt('library.import', { kind: 'music' }); if (r?.added) { const fresh = (await load()).find((i) => !had.has(i.id)); if (fresh) set(`item:${fresh.id}`) } }
+  const kind = ['auto', 'off'].includes(music) || music.startsWith('item:') ? music : 'ask'
+  return <Field label="Music" hint={kind.startsWith('item:') ? 'Your track, made softer while the voice speaks' : kind === 'auto' ? 'Written for this film, on its cuts and words' : undefined}>
+    <Select label="Music" value={kind} onChange={(v) => (v === 'bring' ? void bring() : set(v === 'ask' ? 'something ' : v))}><option value="auto">Written for the film</option><option value="ask">Written, and I describe it</option>{own.map((i) => <option key={i.id} value={`item:${i.id}`}>Mine: {i.name}</option>)}<option value="bring">Bring my own track…</option><option value="off">None</option></Select>
+    {kind === 'ask' && <input className="input" aria-label="Describe the music" value={music} maxLength={120} onChange={(e) => set(e.target.value || ' ')} />}
+  </Field>
+}
 export function MoreSettings() {
   const d = useStudio((s) => s.draft)
   const voice = useStudio((s) => !!s.settings?.voiceCommand)
+  const pictures = useStudio((s) => !!s.settings?.pictureCommand)
   return (
     <div className="more-grid">
       <Field label="Title" hint="Left empty, Claude suggests one"><input className="input" value={d.title} maxLength={100} onChange={(e) => setDraft({ title: e.target.value })} /></Field>
@@ -79,11 +95,11 @@ export function MoreSettings() {
       <Field label="Captions"><Select label="Captions" value={d.captions} onChange={(v) => setDraft({ captions: v as never })}>{options(CAPTION_NAMES)}</Select></Field>
       <Field label="Language on screen"><input className="input" value={d.language} maxLength={60} onChange={(e) => setDraft({ language: e.target.value })} /></Field>
       <Field label="Colours" hint="For example: mostly grey, one warm yellow"><input className="input" value={d.colors} maxLength={200} onChange={(e) => setDraft({ colors: e.target.value })} /></Field>
-      <Field label="Music"><Select label="Music" value={['auto', 'off'].includes(d.music) ? d.music : 'ask'} onChange={(v) => setDraft({ music: v === 'ask' ? 'something ' : v })}><option value="auto">Let Claude choose</option><option value="off">None</option><option value="ask">Describe it</option></Select>
-        {!['auto', 'off'].includes(d.music) && <input className="input" aria-label="Describe the music" value={d.music} maxLength={120} onChange={(e) => setDraft({ music: e.target.value || ' ' })} />}</Field>
+      <MusicChoice />
       <div className="field switches">
         <Switch on={d.sfx} onChange={(sfx) => setDraft({ sfx })}>Sound effects</Switch>
         <Switch on={d.narration} onChange={(narration) => setDraft({ narration })} hint={d.narration && !voice ? 'No voice is set up, so the words will appear as captions' : undefined}>Narration</Switch>
+        <Switch on={!!d.pictures} onChange={(on) => setDraft({ pictures: on })} hint={!d.pictures ? undefined : pictures ? 'Drawn first, for Claude to look at. The film itself stays code' : 'No picture program is set up yet. Add one in Settings'}>Reference pictures</Switch>
       </div>
     </div>
   )

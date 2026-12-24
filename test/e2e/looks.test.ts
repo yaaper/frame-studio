@@ -6,7 +6,7 @@ import { styleById } from '../../src/shared/styles.ts'
 import { call, film, openFilm, plant, studio } from './helpers.ts'
 
 let s: Awaited<ReturnType<typeof studio>>
-const NEW = ['living-scrapbook', 'cartoon-world', 'stickman', 'pencil-sketch', 'chalkboard']
+const NEW = ['living-scrapbook', 'paper-theatre', 'cartoon-world', 'stickman', 'pencil-sketch', 'chalkboard']
 const line = 'Sailors loved almost any cargo. But never, ever bananas.'
 before(async () => { s = await studio((h) => { for (const k of NEW) plant(h, k, [6, 3], { captions: [{ id: 'c1', text: line, sceneId: null, start: 0.5, duration: 4 }] }) }) })
 after(() => s.close())
@@ -52,6 +52,27 @@ test('spoken captions show a few words, light the one being said, and say all of
   await at(1); assert.ok((await caption())!.words.some((w) => w[1] === 'rgb(0, 255, 136)'))
   await s.page.getByRole('button', { name: 'Back to projects' }).click()
 })
+test('paper captions lay down one slip for each word as it is said', async () => {
+  await openFilm(s.page, 'paper-theatre')
+  const slips = () => film(s.page).evaluate(() => { const p = [...document.querySelectorAll<HTMLElement>('.caption')].find((e) => getComputedStyle(e).display !== 'none')?.querySelector('p'); return [...(p?.querySelectorAll('span') ?? [])].map((e) => [e.textContent, Number(getComputedStyle(e).opacity) > 0, getComputedStyle(e).backgroundColor] as const) })
+  let most = 0; const said: string[] = []
+  for (let t = 0.52; t < 4.48; t += 0.06) {
+    await film(s.page).evaluate((t) => (window as any).RM.film.seek(t), t)
+    const l = await slips(); const on = l.filter((x) => x[2] === hex(styleById('paper-theatre').captionAccent))
+    assert.equal(on.length, 1, JSON.stringify(l)); assert.ok(on[0][1], 'the word being said is on the table')
+    most = Math.max(most, l.filter((x) => !x[1]).length)
+    if (said.at(-1) !== on[0][0]) said.push(on[0][0]!)
+  }
+  assert.equal(said.join(' '), line); assert.ok(most > 0, 'words that are not said yet wait')
+  await s.page.getByRole('button', { name: 'Back to projects' }).click()
+})
+test('a hand that reaches is where it should be, however the body moves', async () => {
+  await openFilm(s.page, 'paper-theatre')
+  // The point his hand goes to, and the joint that belongs to it, straight from the figure.
+  const off = await film(s.page).evaluate(() => { const RM = (window as any).RM; const g = RM.live.get('scene-001').host.querySelector('[data-el="keeper"]').__fig; return [3.0, 3.05, 3.1].map((t) => { RM.film.seek(t); const [x, y] = g.joints.handR; return Math.hypot(x - 634, y - 1086) }) })
+  for (const d of off) assert.ok(d < 3, `the hand is ${off.map((x: number) => x.toFixed(1))} px from the cup`)
+  await s.page.getByRole('button', { name: 'Back to projects' }).click()
+})
 test('picking a look told by a voice turns narration on, and never overrules the person', async () => {
   await s.page.getByRole('button', { name: 'New film' }).click()
   const voice = s.page.getByRole('switch', { name: /Narration/ })
@@ -60,7 +81,8 @@ test('picking a look told by a voice turns narration on, and never overrules the
   await look('Ink line'); assert.equal(await on(), false)
   await look('Stickman'); assert.equal(await on(), true)
   await voice.click({ force: true }); assert.equal(await on(), false)
-  await look('Cartoon world'); assert.equal(await on(), false)
+  await look('Paper theatre'); assert.equal(await on(), false)
+  assert.equal(await s.page.getByRole('radio', { name: 'Cartoon world', exact: true }).count(), 0, 'a retired look is not offered')
 })
 test('leaving the Looks page while its examples still load never freezes the window', async () => {
   const go = (n: string) => s.page.getByRole('navigation').getByRole('button', { name: n }).click()

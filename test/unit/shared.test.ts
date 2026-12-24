@@ -83,6 +83,15 @@ describe('cutting, locking and warnings', () => {
     expect(applyOp(p, { type: 'split', what: 'caption', id: 'c1', at: 4, as: 'c2' }).captions.map((c) => c.text)).toEqual(['one two', 'three four'])
     for (const at of [3, 3.05, 4.95, 5, 90]) { expect(canSplit(p, 'caption', 'c1', at)).toBe(false); expect(applyOp(p, { type: 'split', what: 'caption', id: 'c1', at, as: 'c2' })).toEqual(p) }
   })
+  it('keeps the moments of spoken words as long as they fit, like the engine does', () => {
+    const p = film({ captions: [{ id: 'vo-1', text: 'one two three four', sceneId: 'scene-001', start: 1, duration: 2, at: [0, 0.4, 1.2, 1.6] }] })
+    const after = (op: Op) => applyOp(p, op).captions.map((c) => [c.text, c.at?.map((t) => +t.toFixed(4)) ?? []])
+    expect(after({ type: 'split', what: 'caption', id: 'vo-1', at: 2, as: 'new' })).toEqual([['one two', [0, 0.4]], ['three four', [0.2, 0.6]]])
+    expect(after({ type: 'scene.patch', id: 'scene-001', patch: { duration: 6 } })).toEqual([['one two three four', [0, 0.8, 2.4, 3.2]]])
+    expect(after({ type: 'caption.patch', id: 'vo-1', patch: { start: 2 } })[0][1]).toHaveLength(4)
+    for (const patch of [{ text: 'one two three five' }, { duration: 1 }]) expect(after({ type: 'caption.patch', id: 'vo-1', patch })[0][1]).toEqual([])
+    expect(Op.parse({ type: 'audio.patch', id: 'a', patch: { dip: 0.4, said: [] } })).toEqual({ type: 'audio.patch', id: 'a', patch: { dip: 0.4 } })
+  })
   it('does the same once, even when a request arrives twice', () => {
     const op = { type: 'split', what: 'caption', id: 'c1', at: 4, as: 'c2' } as const
     const once = applyOp(film({ captions: [caption] }), op)

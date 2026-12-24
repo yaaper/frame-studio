@@ -32,24 +32,27 @@ fn drain(mut r: impl Read + Send + 'static) -> mpsc::Receiver<Vec<u8>> {
     std::thread::spawn(move || { let mut b = vec![]; let _ = r.read_to_end(&mut b); let _ = tx.send(b); });
     rx
 }
-pub fn wait(c: &mut Child, limit: Duration) -> Option<i32> {
+pub fn wait(c: &mut Child, limit: Duration) -> Option<i32> { wait_unless(c, limit, || false) }
+fn wait_unless(c: &mut Child, limit: Duration, stopped: impl Fn() -> bool) -> Option<i32> {
     let end = Instant::now() + limit;
     let mut nap = 1;
     loop {
         match c.try_wait() { Ok(Some(s)) => return Some(s.code().unwrap_or(1)), Err(_) => return Some(1), Ok(None) => {} }
-        if Instant::now() > end { return None }
+        if Instant::now() > end || stopped() { return None }
         std::thread::sleep(Duration::from_millis(nap));
         nap = (nap * 2).min(20);
     }
 }
 /// Runs a program to its end and keeps what it said.
-pub fn finish(mut c: Command, input: &str, seconds: u64) -> Done {
+pub fn finish(c: Command, input: &str, seconds: u64) -> Done { finish_unless(c, input, seconds, || false) }
+/// The same, for work that the person can stop.
+pub fn finish_unless(mut c: Command, input: &str, seconds: u64, stopped: impl Fn() -> bool) -> Done {
     c.stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped());
     let mut p = match c.spawn() { Ok(p) => p, Err(e) => return Done { code: 1, out: vec![], err: e.to_string() } };
     let (Some(out), Some(err)) = (p.stdout.take(), p.stderr.take()) else { return Done { code: 1, out: vec![], err: "No output".into() } };
     let (out, err) = (drain(out), drain(err));
     if let Some(mut i) = p.stdin.take() { let t = input.as_bytes().to_vec(); std::thread::spawn(move || { let _ = i.write_all(&t); }); }
-    let code = wait(&mut p, Duration::from_secs(seconds)).unwrap_or_else(|| { kill_tree(p.id()); let _ = p.wait(); 1 });
+    let code = wait_unless(&mut p, Duration::from_secs(seconds), stopped).unwrap_or_else(|| { kill_tree(p.id()); let _ = p.wait(); 1 });
     let grab = |r: mpsc::Receiver<Vec<u8>>| r.recv_timeout(Duration::from_secs(3)).unwrap_or_default();
     Done { code, out: grab(out), err: String::from_utf8_lossy(&grab(err)).into_owned() }
 }

@@ -20,7 +20,7 @@ const old = new Set(fs.readdirSync(os.tmpdir()))
 const leftovers = () => fs.readdirSync(os.tmpdir()).filter((f) => f.startsWith('reel-export-') && !old.has(f))
 
 test('exports every size and rate with the right number of frames', async () => {
-  await call(s.page, 'audio.use', { id, item: 'on-the-clock', at: 0 })
+  await call(s.page, 'audio.use', { id, item: 'bed-rain-1', at: 0 })
   for (const [o, w, h, frames] of [[{}, 1080, 1920, 120], [{ height: 720, fps: 24 }, 720, 1280, 96]] as const) {
     await start(id, o)
     const r = await done()

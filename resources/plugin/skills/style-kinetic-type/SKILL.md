@@ -8,7 +8,7 @@ description: The Kinetic type look. Words as actors, cut to a beat, in flat colo
 
 **Write first.** Short spoken sentences, second person, concrete. One idea per scene, 1 to 7 words on screen at a time. The script is the film, so make it argue: claim, cost, turn, instruction. About 45 to 70 words in 30 seconds.
 
-**Beat.** With `on-the-clock` the music is 112 BPM. Define `const beat = 60 / 112` and place every event on `beat * n`. Cuts land on whole beats. Scene lengths are multiples of 2 beats where possible (1.071 s).
+**Beat.** Choose one tempo for the film, 96 to 124 beats a minute, and write it into `sound` in creative-direction.json: the music is written to it afterwards. At 112, define `const beat = 60 / 112` and place every event on `beat * n`. Cuts land on whole beats. Scene lengths are multiples of 2 beats where possible (1.071 s).
 
 **Type.** Reel Wide. The loud word is 900 weight, uppercase, 220 to 620 px, tracking -.035em, line height .8 to .9, and it nearly touches the edges: use `s.fit(q, 940)`. The quiet line is 500 weight, sentence case, 54 to 72 px. Two sizes per scene, with a ratio of at least 4 to 1. Left aligned or filling the width. Avoid centring everything.
 

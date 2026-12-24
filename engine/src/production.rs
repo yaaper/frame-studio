@@ -5,14 +5,17 @@ use crate::checks::review_sheet;
 use crate::claude::{self, Handle, Outcome};
 use crate::fail::{Fail, Res, no};
 use crate::files::{log, now, remove, text, today, uid};
-use crate::js::head;
+use crate::js::{head, trim};
 use crate::looks::caption_style;
-use crate::media::{clip, sound_of, speak, take_sound};
+use crate::media::{clip, speak, take_sound, voice};
 use crate::model::*;
 use crate::prompts as say_to;
 use crate::settings::settings;
 use crate::stage::{self, spoken};
 use crate::store::{self, Activity, How, at, change, project, quiet, studio_says};
+use crate::sketch;
+use crate::sound::{self, Kind};
+use crate::speech;
 use crate::timing::{fit_durations, snap, total};
 use crate::variety;
 use crate::words::plain;
@@ -36,6 +39,10 @@ pub enum Action {
     Add { after: Option<String>, text: String, seconds: f64 },
     /// The words for the post.
     Publish,
+    /// New music or new sounds, with a wish or without one.
+    Score { what: String, #[serde(default)] text: String },
+    /// Plays music and sounds again for the cut as it is now.
+    Fit,
     Resume,
 }
 #[derive(Default)]
@@ -187,7 +194,9 @@ impl Job {
         set_stage(id, "story", None)?;
         working(id, "Reading your story", None);
         let before = variety::recent(id);
-        let mut r = self.turn(|_| Ok(say_to::story(&project(id)?, &before)))?;
+        let pictures = project(id)?.brief.pictures && sketch::ready();
+        if project(id)?.brief.pictures && !pictures { studio_says(id, None, "No picture program is set up, so this film is drawn without reference pictures. Add one in Settings.") }
+        let mut r = self.turn(|_| { let mut p = project(id)?; p.brief.pictures = pictures; Ok(say_to::story(&p, &before)) })?;
         let brief = project(id)?.brief;
         let mut plan = stage::read_new_plan(id);
         for _ in 0..2 {
@@ -200,6 +209,7 @@ impl Job {
                     let mut all = close;
                     all.extend(variety::unnamed(d));
                     if stage::read_publish(id).is_none() { all.push("publish.json is missing, or has no title and description. Load reel:publish and write it".into()) }
+                    if pictures { if let Err(e) = sketch::wanted(id) { all.push(e) } }
                     (all, words)
                 }
             };
@@ -224,21 +234,103 @@ impl Job {
         let mut captions_like = caption_style(&p.brief.style, p.width);
         if p.brief.captions != "auto" && p.brief.captions != "off" { captions_like.look = p.brief.captions.clone() }
         let captions: Vec<Caption> = if p.brief.captions == "off" { vec![] } else {
-            board.scenes.iter().filter(|s| !(p.brief.narration && !s.narration.trim().is_empty())).flat_map(|s| s.captions.iter().map(|c| Caption { id: format!("sb-{}", uid(4)), text: c.text.clone(), scene_id: Some(s.id.clone()), start: c.at * scale[&s.id], duration: c.duration * scale[&s.id] })).collect()
+            board.scenes.iter().filter(|s| !(p.brief.narration && !s.narration.trim().is_empty())).flat_map(|s| s.captions.iter().map(|c| Caption { id: format!("sb-{}", uid(4)), text: c.text.clone(), scene_id: Some(s.id.clone()), start: c.at * scale[&s.id], duration: c.duration * scale[&s.id], at: vec![] })).collect()
         };
         change(id, How::default(), |p| { p.scenes = scenes; p.direction = Some(direction); p.name = name; p.caption_style = captions_like; p.captions = captions; p.audio = vec![]; p.publish = post })?;
-        let mut audio = sound_for(id, &board, &project(id)?, &scale);
-        change(id, quiet(), |p| p.audio = audio.clone())?;
-        if p.brief.narration {
-            let (voice, captions) = voice_for(id, &board.scenes).unwrap_or_else(|e| { studio_says(id, None, e.to_string()); (vec![], vec![]) });
-            if !voice.is_empty() { for a in audio.iter_mut().filter(|a| a.kind == "music") { a.volume = a.volume.min(0.18) } }
-            let silent = voice.is_empty() && settings().voice_command.is_empty();
-            change(id, How::default(), |p| { p.audio = audio.into_iter().chain(voice).collect(); p.captions.extend(captions) })?;
-            if silent { studio_says(id, None, "No voice is set up, so the narration is shown as captions. Add a voice in Settings, or import a recording in Editor View.") }
-        }
+        // The pictures are made while the voice is recorded. Neither needs the other.
+        let drawn = std::thread::scope(|t| -> Res<Res> {
+            let art = t.spawn(|| self.sketch());
+            if p.brief.narration {
+                let (voice, captions) = voice_for(id, &board.scenes).unwrap_or_else(|e| { studio_says(id, None, e.to_string()); (vec![], vec![]) });
+                let silent = voice.is_empty() && settings().voice_command.is_empty();
+                change(id, How::default(), |p| { p.audio.extend(voice); p.captions.extend(captions) })?;
+                if silent { studio_says(id, None, "No voice is set up, so the narration is shown as captions. Add a voice in Settings, or import a recording in Editor View.") }
+            }
+            // The music is written while the pictures are being made. It needs the voice, but not the scenes.
+            self.compose()?;
+            Ok(art.join().unwrap_or_else(|_| no("The reference pictures stopped")))
+        })?;
+        drawn?;
         if !r.text.is_empty() { studio_says(id, None, plain(&r.text)) }
         // Being close to another film is no reason to refuse this one. The person decides.
         if !close.is_empty() { studio_says(id, None, variety::note(&close)) }
+        Ok(())
+    }
+    /// Has the reference pictures made that are still missing. Without them the film is drawn all the same.
+    fn sketch(&self) -> Res {
+        let id = &self.id;
+        let p = project(id)?;
+        if !p.brief.pictures || !sketch::ready() { return Ok(()) }
+        let todo: Vec<Reference> = sketch::wanted(id).unwrap_or_default().into_iter().filter(|r| !p.pictures.iter().any(|x| x.id == r.id)).collect();
+        if todo.is_empty() { return Ok(()) }
+        let told = |n: usize| if n < todo.len() { working(id, format!("Drawing reference pictures, {} of {}", n + 1, todo.len()), None) };
+        told(0);
+        let (made, lost) = sketch::draw(&p, &todo, &self.stop, told);
+        change(id, quiet(), |p| p.pictures.extend(made.iter().cloned()))?;
+        stage::show_pictures(&project(id)?)?;
+        if self.stop.is_cancelled() { return Err(Fail::Stop) }
+        if lost > 0 { studio_says(id, None, format!("{lost} of {} reference pictures could not be made. The film is drawn without {}.", todo.len(), if lost > 1 { "them" } else { "it" })) }
+        Ok(())
+    }
+    // ---- sound -----------------------------------------------------------------------------
+    /// The music of a film: written for it, or a track the person chose.
+    fn compose(&self) -> Res {
+        let id = &self.id;
+        let p = project(id)?;
+        if p.brief.music == "off" || p.audio.iter().any(|a| a.kind == "music") { return Ok(()) }
+        if let Some(item) = p.brief.music.strip_prefix(OWN) {
+            return match own_track(&p, item) { Ok(l) => change(id, How::default(), |p| p.audio.extend(l)), Err(e) => { studio_says(id, None, format!("Your track could not be used. {e}")); Ok(()) } };
+        }
+        self.score(Kind::Music, "")
+    }
+    fn noises(&self) -> Res {
+        let p = project(&self.id)?;
+        if !p.brief.sfx || p.audio.iter().any(|a| sound::made(a, Kind::Sounds)) || !p.scenes.iter().any(|s| s.rev > 0) { return Ok(()) }
+        self.score(Kind::Sounds, "")
+    }
+    /// Has Claude write music or sounds. A film without them is still a film, so giving up on them never stops it.
+    fn score(&self, k: Kind, wish: &str) -> Res {
+        let id = &self.id;
+        let what = if k == Kind::Music { "music" } else { "sounds" };
+        working(id, if k == Kind::Music { "Writing the music" } else { "Making the sounds" }, None);
+        remove(&stage::path(id, k.file()));
+        self.turn(|fresh| { let p = project(id)?; Ok(if k == Kind::Music { say_to::music(&p, wish, fresh) } else { say_to::sounds(&p, wish, fresh) }) })?;
+        if !self.play(k, true)? { studio_says(id, None, format!("The {what} for this film did not work out, so it has none yet. Ask for {} in Editor View, under Audio.", if k == Kind::Music { "it" } else { "them" })) }
+        Ok(())
+    }
+    /// Plays the script that lies on the stage. Claude hears what is wrong with it, twice at most. Says whether there is sound now.
+    fn play(&self, k: Kind, fussy: bool) -> Res<bool> {
+        let id = &self.id;
+        let mut good: Option<(String, Vec<Audio>)> = None;
+        for round in 0..3 {
+            let script = fs::read_to_string(stage::path(id, k.file())).unwrap_or_default();
+            if self.stop.is_cancelled() { return Err(Fail::Stop) }
+            working(id, if k == Kind::Music { "Playing the music" } else { "Making the sounds" }, None);
+            let r = if script.trim().is_empty() { Err(vec![format!("{} is missing", k.file())]) } else { sound::perform(&project(id)?, k, &script)? };
+            let list = match r {
+                Ok(m) => { good = Some((script, m.clips)); if m.advice.is_empty() || !fussy || round > 0 { break } m.advice }
+                Err(e) => { log(format!("{}: {}", k.file(), e.join(" | "))); if good.is_some() { break } e }
+            };
+            if round < 2 { self.turn(|_| Ok(say_to::sound_again(k.file(), &list)))?; }
+        }
+        let Some((script, clips)) = good else { return Ok(false) };
+        sound::keep_script(id, k, &script)?;
+        take_clips(id, k, clips, How::default())?;
+        Ok(true)
+    }
+    /// After an edit: new scripts are played, and old ones are played again when the film around them changed.
+    fn resound(&self) -> Res {
+        let id = &self.id;
+        for k in [Kind::Music, Kind::Sounds] {
+            let (old, new) = (sound::script(id, k), fs::read_to_string(stage::path(id, k.file())).ok());
+            if new.is_some() && new != old { self.play(k, false)?; continue }
+            match sound::again(&project(id)?, k) {
+                Ok(Some(clips)) => take_clips(id, k, clips, How::default())?,
+                Ok(None) => {}
+                // A moment or a word that the script waits for is gone.
+                Err(e) => { self.turn(|_| Ok(say_to::sound_again(k.file(), &[e.to_string()])))?; self.play(k, false)?; }
+            }
+        }
         Ok(())
     }
     fn draw_all(&self) -> Res {
@@ -309,18 +401,13 @@ fn merge_board(id: &str, board: &Board, was: &Board) -> Res {
     }).collect();
     if let Some(t) = board.title.as_ref().filter(|t| !t.is_empty() && Some(*t) != was.title.as_ref()) { next.name = t.clone() }
     let differs = |f: &dyn Fn(&BoardScene) -> serde_json::Value| { let l = |b: &Board| b.scenes.iter().map(|s| json!([s.id, f(s)])).collect::<Vec<_>>(); l(board) != l(was) };
-    if board.music != was.music || differs(&|s| json!(s.sound)) {
-        next.audio.retain(|a| !((a.kind == "music" || a.kind == "sfx") && sound_of(a).is_some()));
-        let fresh = sound_for(id, board, &next, &HashMap::new());
-        next.audio.extend(fresh);
-    }
     // New words are spoken and captioned again. The rest of the voice stays as it is.
     let resaid: Vec<BoardScene> = board.scenes.iter().filter(|s| s.narration.trim() != old_scene(&s.id).map_or("", |w| w.narration.trim())).cloned().collect();
     let stale = |k: &Option<String>| k.as_ref().is_some_and(|k| resaid.iter().any(|s| s.id == *k));
     next.audio.retain(|a| a.kind != "narration" || !stale(&a.scene_id));
     if differs(&|s| json!(s.captions)) {
         next.captions.retain(|c| c.scene_id.is_none() || spoken(c));
-        next.captions.extend(board.scenes.iter().flat_map(|s| s.captions.iter().map(|c| Caption { id: format!("sb-{}", uid(4)), text: c.text.clone(), scene_id: Some(s.id.clone()), start: c.at, duration: c.duration })));
+        next.captions.extend(board.scenes.iter().flat_map(|s| s.captions.iter().map(|c| Caption { id: format!("sb-{}", uid(4)), text: c.text.clone(), scene_id: Some(s.id.clone()), start: c.at, duration: c.duration, at: vec![] })));
     }
     next.captions.retain(|c| !spoken(c) || !stale(&c.scene_id));
     let gone = |k: &Option<String>| k.as_ref().is_some_and(|k| !board.scenes.iter().any(|s| s.id == *k));
@@ -334,31 +421,30 @@ fn merge_board(id: &str, board: &Board, was: &Board) -> Res {
 }
 
 // ---- sound and voice -------------------------------------------------------------------------
-fn sound_for(id: &str, board: &Board, p: &Project, scale: &HashMap<String, f64>) -> Vec<Audio> {
-    let mut out = vec![];
+/// A film's own track is named like this in the brief.
+const OWN: &str = "item:";
+/// The person's own track, as long as the film. A short one goes on from its beginning, without a hole.
+fn own_track(p: &Project, item: &str) -> Res<Vec<Audio>> {
+    let s = take_sound(&p.id, item)?;
     let end = total(p);
-    if let Some(m) = board.music.as_ref().filter(|_| p.brief.music != "off") {
-        match take_sound(id, &m.track) {
-            Err(_) => log(format!("No track called {}", m.track)),
-            Ok(s) => {
-                let mut at = 0.0;
-                while at < end - 0.5 {
-                    let last = at + s.duration >= end;
-                    out.push(Audio { id: format!("sb-{}", uid(4)), start: at, duration: s.duration.min(end - at), volume: m.volume, fade_in: if at > 0.0 { 3.0 } else { 0.0 }, fade_out: if last { (end / 6.0).min(2.0) } else { 3.0 }, ..clip("music", &s.name, &s.file, s.duration) });
-                    at += (s.duration - 3.0).max(1.0);
-                }
-            }
-        }
+    let mut first = clip("music", &s.name, &s.file, s.duration);
+    sound::balance(p, &mut first);
+    let (mut out, mut at) = (vec![], 0.0);
+    while at < end - 0.5 {
+        let last = at + s.duration >= end;
+        out.push(Audio { id: format!("sb-{}", uid(4)), start: at, duration: s.duration.min(end - at), fade_in: if at > 0.0 { 2.0 } else { 0.0 }, fade_out: if last { (end / 6.0).min(2.0) } else { 2.0 }, ..first.clone() });
+        at += (s.duration - 2.0).max(1.0);
     }
-    if !p.brief.sfx { return out }
-    for sc in &board.scenes { for f in &sc.sound {
-        let (Ok(s), Some(scene)) = (take_sound(id, &f.sound), p.scene(&sc.id)) else { log(format!("No sound called {}", f.sound)); continue };
-        let start = (f.at * scale.get(&sc.id).copied().unwrap_or(1.0)).min(scene.duration - 0.05);
-        let bed = s.duration > 6.0;
-        let duration = f.duration.unwrap_or(s.duration).min(s.duration).min(if bed { scene.duration - start } else { s.duration }).max(0.05);
-        out.push(Audio { id: format!("sb-{}", uid(4)), scene_id: Some(sc.id.clone()), start, duration, volume: f.volume, fade_in: if bed { 0.25 } else { 0.0 }, fade_out: if bed { 0.35 } else { 0.0 }, ..clip("sfx", &s.name, &s.file, s.duration) });
-    } }
-    out
+    Ok(out)
+}
+/// Puts new sound into the film and throws away recordings nobody needs any more.
+fn take_clips(id: &str, k: Kind, mut clips: Vec<Audio>, how: How) -> Res {
+    let p = project(id)?;
+    // New music has to find its level. After that, the level belongs to the person.
+    if k == Kind::Music && !p.audio.iter().any(|a| sound::made(a, k)) { for c in &mut clips { sound::balance(&p, c) } }
+    change(id, how, |p| { sound::exchange(p, k, clips); })?;
+    sound::tidy(id, &project(id)?);
+    Ok(())
 }
 /// Breaks words into pieces short enough to read, where a speaker would breathe.
 fn phrases(t: &str) -> Vec<String> {
@@ -368,11 +454,26 @@ fn phrases(t: &str) -> Vec<String> {
     if !cur.is_empty() { match out.last_mut().filter(|_| cur.len() < 3) { Some(l) => { l.push(' '); l.push_str(&cur.join(" ")) } None => out.push(cur.join(" ")) } }
     out
 }
+/// A scene is seen for a moment before its voice begins.
+const BREATH: f64 = 0.15;
+/// Every piece appears with its first word and goes when the next one comes, or shortly after its last word: text, start, length, words.
+fn on_the_words<'a>(parts: &'a [String], h: &speech::Heard) -> Vec<(&'a str, f64, f64, Vec<f64>)> {
+    let mut n = 0;
+    parts.iter().filter_map(|t| {
+        let k = t.split_whitespace().count();
+        let words = h.said.get(n..n + k).filter(|w| !w.is_empty())?;
+        let (from, end) = (words[0].at, h.ends[n + k - 1]);
+        n += k;
+        let gone = match h.said.get(n) { Some(w) if w.at - end < 0.5 => w.at, _ => end + 0.25 };
+        Some((t.as_str(), from, (gone - from).max(0.1), words.iter().map(|w| trim(w.at - from, 3)).collect()))
+    }).collect()
+}
 fn voice_for(id: &str, board: &[BoardScene]) -> Res<(Vec<Audio>, Vec<Caption>)> {
     let p = project(id)?;
     let (mut audio, mut captions) = (vec![], vec![]);
     for sc in board {
         let Some(scene) = p.scene(&sc.id).filter(|_| !sc.narration.trim().is_empty()) else { continue };
+        let mut heard = speech::Heard::default();
         let mut len = (scene.duration - 0.2).min(sc.narration.split_whitespace().count() as f64 / 2.3);
         if !settings().voice_command.is_empty() {
             working(id, format!("Recording the voice for “{}”", scene.name), Some(&scene.id));
@@ -381,13 +482,21 @@ fn voice_for(id: &str, board: &[BoardScene]) -> Res<(Vec<Audio>, Vec<Caption>)> 
             // The voice is never cut off: a scene that is too short for it waits.
             let need = snap(d + 0.35, p.fps);
             if need > scene.duration { set_scene(id, &scene.id, |s| { s.duration = need; s.authored = need })? }
-            audio.push(Audio { id: format!("sb-{}", uid(4)), scene_id: Some(scene.id.clone()), start: 0.15, ..clip("narration", &head(&format!("Voice: {}", sc.narration), 80), &file, d) });
+            let (said, h) = voice(id, &head(&format!("Voice: {}", sc.narration), 80), &file, d, &sc.narration);
+            heard = h;
+            audio.push(Audio { id: format!("sb-{}", uid(4)), scene_id: Some(scene.id.clone()), start: BREATH, ..said });
         }
         if p.brief.captions == "off" { continue }
         let parts = phrases(&sc.narration);
+        let caption = |text: &str, start: f64, duration: f64, at: Vec<f64>| Caption { id: format!("vo-{}", uid(4)), text: head(text, 240), scene_id: Some(scene.id.clone()), start, duration, at };
+        if !heard.said.is_empty() {
+            captions.extend(on_the_words(&parts, &heard).into_iter().map(|(t, from, long, at)| caption(t, BREATH + from, long, at)));
+            continue;
+        }
+        // Without a voice to listen to, longer pieces get more time.
         let chars: usize = parts.iter().map(|x| crate::js::len(x)).sum();
-        let mut at = 0.15;
-        for t in parts { let d = len * crate::js::len(&t) as f64 / chars as f64; captions.push(Caption { id: format!("vo-{}", uid(4)), text: head(&t, 240), scene_id: Some(scene.id.clone()), start: at, duration: d.max(0.4) }); at += d }
+        let mut at = BREATH;
+        for t in parts { let d = len * crate::js::len(&t) as f64 / chars as f64; captions.push(caption(&t, at, d.max(0.4), vec![])); at += d }
     }
     Ok((audio, captions))
 }
@@ -435,9 +544,11 @@ fn work(id: &str, why: &str, body: impl FnOnce(&Job) -> Res, on_fail: impl FnOnc
 /// Story, scenes, review. Picks up wherever the film was left.
 pub fn produce(id: &str) -> Res {
     work(id, "First drawing", |job| {
-        if project(id)?.scenes.is_empty() { job.develop()? }
+        if project(id)?.scenes.is_empty() { job.develop()? } else if project(id)?.scenes.iter().any(|s| s.rev == 0) { job.sketch()?; job.compose()? }
         job.draw_all()?;
         if settings().review_pass && project(id)?.scenes.iter().any(|s| s.rev > 0) { job.notes().why = "Review fixes".into(); job.review()? }
+        // Sounds come last, when every moment they belong to is final.
+        job.noises()?;
         let failed = project(id)?.scenes.iter().filter(|s| s.state == "failed").count();
         set_stage(id, "done", (failed > 0).then(|| format!("{failed} scene{} could not be drawn. Select it to try again.", if failed > 1 { "s" } else { "" })))?;
         say(id, "Your film is ready to watch", None, "done");
@@ -451,11 +562,44 @@ pub fn act(id: &str, a: Action) -> Res {
     match a {
         Action::Resume => produce(id),
         Action::Publish => write_words(id),
+        Action::Score { what, text } => write_sound(id, if what == "sounds" { Kind::Sounds } else { Kind::Music }, head(text.trim(), 1000)),
+        Action::Fit => fit_sound(id),
         Action::Answer { text } => answer(id, &text),
         Action::Direct { scene, element, text, files } => { let t = text.trim().to_string(); if t.is_empty() { return Ok(()) } request(id, Wish { scene, element, files, ..wish(t, text) }) }
         Action::Regenerate { scene } => { let Some(s) = project(id)?.scene(&scene).cloned() else { return no("That scene is not in this film") }; request(id, Wish { scene: Some(scene), again: true, ..wish(format!("Draw “{}” again", s.name), String::new()) }) }
         Action::Add { after, text, seconds } => request(id, Wish { add: Some((after, seconds)), ..wish(format!("Add a scene: {}", text.trim()), text) }),
     }
+}
+/// New music or new sounds. The picture stays as it is.
+fn write_sound(id: &str, k: Kind, wish: String) -> Res {
+    if is_running(id) { return no(WAIT) }
+    let p = project(id)?;
+    if p.scenes.is_empty() { return no("There is no film to make sound for yet") }
+    let (back, was) = (p.work.stage.clone(), p.work.stage.clone());
+    let before = p.clone();
+    work(id, "New sound", |job| {
+        set_stage(id, "edit", None)?;
+        job.notes().only = Some(String::new());
+        // Music of another kind gives way to the new one, and the new one finds its own level.
+        if k == Kind::Music { change(id, quiet(), |p| p.audio.retain(|a| a.kind != "music"))? }
+        job.score(k, &wish)?;
+        if !project(id)?.audio.iter().any(|a| sound::made(a, k)) { return no("The new sound did not work out.") }
+        store::push_undo(id, before.clone());
+        set_stage(id, &back, None)?;
+        say(id, "Done", None, "done");
+        Ok(())
+    }, |e| {
+        let _ = change(id, How::default(), |p| { p.audio = before.audio.clone(); p.work.stage = was; });
+        if !matches!(e, Fail::Stop) { bus::toast(format!("{e} Your film is unchanged."), true) }
+    })
+}
+/// The cut was changed by hand: music and sounds are played again for it. Claude is not needed.
+fn fit_sound(id: &str) -> Res {
+    if is_running(id) { return no(WAIT) }
+    let mut n = 0;
+    for k in [Kind::Music, Kind::Sounds] { if let Some(clips) = sound::again(&project(id)?, k)? { take_clips(id, k, clips, store::undoable())?; n += 1 } }
+    bus::toast(if n > 0 { "Music and sounds fit the film again" } else { "They already fit the film" }, false);
+    Ok(())
 }
 /// Only the words for the post. Nothing in the film changes.
 fn write_words(id: &str) -> Res {
@@ -518,6 +662,7 @@ fn request(id: &str, w: Wish) -> Res {
         // A redraw made for a new length should play at that length, not be stretched twice.
         let undrawn: Vec<Scene> = project(id)?.scenes.into_iter().filter(|s| s.rev == 0 && s.state != "failed").collect();
         if !undrawn.is_empty() { job.turn(|fresh| Ok(say_to::scenes(&project(id)?, &undrawn, fresh)))?; job.repair()? }
+        job.resound()?;
         // Done means the new drawing works. When it does not, the film goes back to how it was.
         let (broken, changed) = { let n = job.notes(); (n.broken.clone(), n.changed.len()) };
         if target.as_ref().is_some_and(|t| broken.contains_key(t)) { return no("The new drawing did not work, so it was not used.") }

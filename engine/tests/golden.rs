@@ -1,6 +1,7 @@
 //! The first engine's answers, recorded before the port (`main`, version 0.1.0). This one has to give the same.
 //! The recorded prompts were changed by hand: every film needs a hook since 24 December 2026,
-//! and names the shape of its story and the words for its post.
+//! and names the shape of its story and the words for its post. Captions of two looks moved up the same day, out of the part
+//! that phone apps cover.
 use indexmap::IndexMap;
 use serde_json::{Value, json};
 use std::path::Path;
@@ -111,6 +112,14 @@ fn words_for_claude() {
             prompts::direct_scene(&p, a, "make it red", true, Some("hero"), &l(&["attachments/a.png"])), prompts::direct_scene(&p, b, "slower", false, Some(&el), &[]), prompts::direct_film(&p, "all of it", true, &[]), prompts::direct_film(&p, "all of it", false, &l(&["attachments/a.md", "attachments/b.png"])), prompts::answered("a", "b", "c"),
             prompts::redraw(&p, b, false), prompts::redraw(&p, &Scene { rev: 0, ..b.clone() }, true), prompts::add_scene(&p, b, p.scenes.first(), p.scenes.get(2), true), prompts::add_scene(&p, a, None, None, false),
         ];
+        // GOLDEN_WRITE=1 takes the new words over, for a change that is meant. Read the difference before keeping it.
+        if std::env::var_os("GOLDEN_WRITE").is_some() {
+            let f = root().join("engine/tests/golden.json");
+            let mut t = std::fs::read_to_string(&f).unwrap();
+            for (x, y) in out.iter().zip(g["out"].as_array().unwrap()) { t = t.replace(&serde_json::to_string(y).unwrap(), &serde_json::to_string(x).unwrap()) }
+            std::fs::write(f, t).unwrap();
+            continue;
+        }
         for (i, (x, y)) in out.iter().zip(g["out"].as_array().unwrap()).enumerate() { same(x, s(y), &format!("{} prompt {i}", g["film"])) }
     }
 }

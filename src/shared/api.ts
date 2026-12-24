@@ -2,7 +2,7 @@ import type { AudioClip, Brief, Project } from './model.ts'
 import type { Op } from './ops.ts'
 
 /** What a new film starts with. The look can also be “the one used last”, which is an empty string. */
-export type FilmDefaults = Pick<Brief, 'aspect' | 'seconds' | 'pacing' | 'captions' | 'language' | 'music' | 'sfx'> & { style: string }
+export type FilmDefaults = Pick<Brief, 'aspect' | 'seconds' | 'pacing' | 'captions' | 'language' | 'music' | 'sfx'> & { style: string; pictures: boolean }
 export interface ExportDefaults {
   height: 720 | 1080
   /** Zero keeps the film's own frame rate. */
@@ -30,6 +30,8 @@ export interface Settings {
   reviewPass: boolean
   /** Command that reads text on stdin and writes a WAV to {out}. Empty means no voice. */
   voiceCommand: string
+  /** Command that reads a description on stdin and draws a picture to {out}. {from} is a picture to redraw as shapes. Empty means no pictures. */
+  pictureCommand: string
 }
 export type SettingsPatch = Partial<Omit<Settings, 'film' | 'export'>> & { film?: Partial<FilmDefaults>; export?: Partial<ExportDefaults> }
 export type FolderKind = 'projectsDir' | 'exportDir'
@@ -79,7 +81,7 @@ export function outSize(p: { width: number; height: number }, o: Pick<ExportOpti
   return { width: even((a * o.height) / Math.min(a, b)), height: even((b * o.height) / Math.min(a, b)) }
 }
 /** Bits per pixel measured on finished films: flat drawings sit at the low end, busy ones at the high end. */
-const BITS: Record<string, number> = { 'living-scrapbook': 0.068, 'cartoon-world': 0.059, stickman: 0.013, 'ink-line': 0.027, 'pencil-sketch': 0.11, chalkboard: 0.047, silhouette: 0.019, 'kinetic-type': 0.0066 }
+const BITS: Record<string, number> = { 'living-scrapbook': 0.068, 'cartoon-world': 0.059, 'paper-theatre': 0.075, stickman: 0.013, 'ink-line': 0.027, 'pencil-sketch': 0.11, chalkboard: 0.047, silhouette: 0.019, 'kinetic-type': 0.0066 }
 const FINER = { draft: 0.42, good: 1, best: 1.5 } as const
 /** The same for video chips. They are quick, not thrifty. */
 const FINER_CHIP = { draft: 0.65, good: 1.5, best: 3.4 } as const
@@ -113,6 +115,10 @@ export type SceneAction =
   | { kind: 'add'; after: string | null; text: string; seconds: number }
   /** The words for the post. */
   | { kind: 'publish' }
+  /** New music or new sounds, with a wish or without one. */
+  | { kind: 'score'; what: 'music' | 'sounds'; text: string }
+  /** Plays music and sounds again for the cut as it is now. No Claude needed. */
+  | { kind: 'fit' }
   | { kind: 'resume' }
 
 /** Everything the window may ask for. Each name is checked against this list in the preload and again in main. */

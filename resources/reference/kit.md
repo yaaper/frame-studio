@@ -10,6 +10,8 @@
 | `s.$(q)`, `s.$$(q)` | Query inside this scene |
 | `s.rand()`, `s.rnd(a,b)` | Seeded randomness. Same result every render |
 | `s.svg(tag, attrs, parent)` | Make an SVG node |
+| `s.said('ticket', { nth, or })` | The second at which the voice says that word, or those words in a row. `nth: 2` for the second time. `or` is used when nobody says it |
+| `s.hit('cup lands', t)` | Marks a moment that can be heard, and gives `t` back. The sound of the film is built for these moments |
 | `s.onFrame((t) => …)` | Runs for every frame with scene time. Draw from `t` alone, never from the last frame |
 
 ## Timeline
@@ -39,6 +41,7 @@ Second and later copies of the same person need `{ name: 'girl-2' }`.
 - `fig.pose({ head: -12, armR: [70, 30], lean: 8, mood: 0.6 }, { at, dur })`. Only the parts you name move. Angles are degrees. Limbs: 0 hangs down, positive swings forward. `armR: [shoulder, elbow]`, `legR: [hip, knee]`. `head` positive looks down. `lift` raises the whole body in px. `mood` runs from -1 (distress) to 1 (joy). `lookX`, `lookY` move the eyes. `alpha` fades.
 - `fig.walk({ to: 700, at, dur })`, or `run: true`. Steps match the distance, so feet do not slide. A comfortable walk covers about 0.45 of the figure's height per second. Give it time.
 - `fig.face(-1, { at, dur })` turns around. `fig.mood(v, { at })`.
+- `fig.reach('R', x, y, { at, dur })` puts the hand exactly on a point of the drawing and keeps it there while the body moves. A second `reach` carries it on, `fig.letGo('R', { at, dur })` gives the arm back to the pose. Use it for everything that is touched: a cup, a door, another hand. If the point is further away than the arm is long, let the person lean or step closer first.
 - `fig.hold('R', node, { angle, dx, dy, upright })` puts an SVG group in a hand. Draw it with the grip at 0,0.
 - Sitting: `sit` puts the hips about 0.235 of the height above the ground. Draw the seat there.
 
@@ -69,7 +72,6 @@ Use either `words` or `split` on an element, once.
 - `s.util.jit(a, b)` stable noise from -1 to 1. Also `lerp`, `clamp`, `smooth`.
 
 - `s.step(12)` holds every drawing in the scene for 1/12 s, so it moves like drawings on paper. Call it once, first.
-- `<p class="stamp" data-el="stamp">1868</p>` is a ready date or place chip in the top left corner. Give it no styles of its own.
 
 ## Cartoon people
 
@@ -118,6 +120,15 @@ The world is one element called `world`. Figures, animals and things you `stand`
 - On the shapes: `fill="paper"` covers what is behind, `stroke` and `stroke-width` are kept, `data-hatch="52 13"` shades with strokes (angle, gap), `data-hatch-color`, `data-hatch-opacity`.
 - Shapes are replaced when you call `sketch`, so animate their group, not the shapes.
 - `s.doodle('.props', 'bulb', { x, y, size, tool, color, fill, at, dur, tip, turn, name })` places a small ready drawing, centred on x, y. Give it a `name` to make it editable. Known: arrow, curve, cross, check, ring, underline, question, bang, bulb, heart, broken, star, bolt, fire, clock, coin, cash, phone, laptop, book, door, window, house, tree, cloud, rain, sun, moon, sign, bubble, thought, brain, up, down, bars, lock, key, lens, cup, bed, desk, chair, grave, skull, crown, gift, car, globe, flag, crowd.
+
+## Paper theatre
+
+- `s.cut('.shelf')` turns plain SVG shapes into cut paper: uneven edges, a pale core, fibres, a shadow. On a shape or its group: flat `fill`, `data-lift` for how far it stands off the layer below (4 flat, 9 normal, 22 far). `data-plain` leaves a shape alone. Shapes are replaced when you cut them, so move their group.
+- `look: "paper"` figures work with `s.figure`, with the cast fields of cartoon people. Hair: none, short, side, long, bob, bun, curly, tuft, ponytail. Hats: cap, fedora, tophat, flatcap, beanie, helmet, straw, crown, hood. Extras: beard, moustache, glasses, scarf, blush. `height` 900 to 1300 for a person seen from the knees up behind a table, 600 to 800 whole. `brow` from -1 (stern) to 1 (startled) also moves the eyelids.
+- `s.glow('.light', { x, y, to, top, width, color, strength, folds })` lamp light as folded tracing paper: from the point x y down `to` px, `top` wide above and `width` wide below.
+- `s.strips('.rain', { count, color, angle, speed, length, width })` paper rain on a `<canvas class="wx rain">`. Clip the canvas to a window with `clip-path:path(…)`.
+- `const p = s.puppet('.stranger', { pins: { head: '312 240', 'arm-right': '420 380' } })` makes a puppet of a drawing in parts, such as a reference drawing: each part turns around its pin. `p.turn('arm-right', -35, { at, dur })`, `p.part('hat')` for the timeline.
+- `s.step(12)` for the whole scene.
 
 ## Scrapbook
 

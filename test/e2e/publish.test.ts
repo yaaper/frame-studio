@@ -5,7 +5,8 @@ import path from 'node:path'
 import { test } from 'node:test'
 import { brief, call, openFilm, plant, settled, studio, until } from './helpers.ts'
 
-const prompts = (f: string): string[] => fs.readFileSync(f, 'utf8').trim().split('\n').map((l) => JSON.parse(l).prompt)
+/** What Claude was asked, without the steps for music and sounds, which have a test of their own. */
+const prompts = (f: string): string[] => fs.readFileSync(f, 'utf8').trim().split('\n').map((l) => JSON.parse(l).prompt).filter((x: string) => !/THIS STEP: the (music|sounds)/.test(x))
 const make = async (s: Awaited<ReturnType<typeof studio>>, more = {}) => {
   const { id } = await call(s.page, 'projects.create', { ...brief, ...more })
   await s.page.evaluate(() => { (window as any).live = null })

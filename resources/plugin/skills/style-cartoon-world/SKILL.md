@@ -1,14 +1,14 @@
 ---
 name: style-cartoon-world
-description: The Cartoon world look. Outlined cartoon people in small built sets with a moving camera, a date in the corner and spoken captions. Load for any project whose style is cartoon-world.
+description: The Cartoon world look. Outlined cartoon people in small built sets with a moving camera and spoken captions. Load for any project whose style is cartoon-world.
 ---
 # Cartoon world
 
 **What it is.** A voice tells a true story and every sentence gets its own small set. Each scene is built with `s.world` and seen by one camera that keeps moving. Read "World" and "Cartoon people" in reference/kit.md.
 
-**Story shape.** Open today, with the odd fact, in under four seconds. Then jump back: each chapter is a year or a place, with a stamp `<p class="stamp" data-el="stamp">1868</p>` in its first scene. Facts arrive one per scene. End back in the present with what is still true. A 45 second film has 9 to 12 scenes of 2.5 to 5 seconds.
+This look is kept for films that were made in it. New films use another one.
 
-**Accuracy.** Use only facts you are sure of. Never invent a name, a quote or a number. If a date or number is uncertain, say it in general words ("in the 1700s") and do not stamp it.
+**Accuracy.** Use only facts you are sure of. Never invent a name, a quote or a number. If a date or number is uncertain, say it in general words ("in the 1700s").
 
 **Set.** Ground, one main building or object, two or three small things, and something far away. Six to twelve builders are enough. Put something close to the lens at one edge, the people in the middle, the big thing behind. Real sizes, in metres: a person 1.7, a door 2, a house 5 to 8 wide.
 

@@ -73,6 +73,14 @@ export function Speak({ onClose }: { onClose: () => void }) {
   const [busy, setBusy] = useState(false)
   return <Dialog title="Add a spoken line" onClose={onClose} locked={busy}><form onSubmit={async (e) => { e.preventDefault(); setBusy(true); const r = await attempt('audio.speak', { id: get().live!.project.id, text: text.trim(), at: usePlayer.getState().t }); setBusy(false); if (r !== null) onClose() }}><textarea className="input" rows={4} autoFocus aria-label="Words to say" value={text} maxLength={3000} onChange={(e) => setText(e.target.value)} /><footer><Button onClick={onClose} disabled={busy}>Cancel</Button><Button kind="main" type="submit" busy={busy} disabled={!text.trim()}>{busy ? 'Recording' : 'Record it'}</Button></footer></form></Dialog>
 }
+/** Has music or sounds made anew. The picture stays as it is. */
+export function NewSound({ what, onClose }: { what: 'music' | 'sounds'; onClose: () => void }) {
+  const [text, setText] = useState('')
+  const music = what === 'music'
+  return <Dialog title={music ? 'New music for this film' : 'New sounds for this film'} onClose={onClose}><form onSubmit={(e) => { e.preventDefault(); void attempt('project.act', { id: get().live!.project.id, action: { kind: 'score', what, text: text.trim() } }); onClose() }}>
+    <Field label="What should be different?" hint={music ? 'For example: slower, one cello, silent before the end. Leave it empty for another idea' : 'For example: more rain, no steps. Leave it empty for another version'}><textarea className="input" autoFocus rows={3} value={text} maxLength={1000} onChange={(e) => setText(e.target.value)} /></Field>
+    <footer><Button onClick={onClose}>Cancel</Button><Button kind="main" type="submit">{music ? 'Write it' : 'Make them'}</Button></footer></form></Dialog>
+}
 /** What the tools are doing, for the person who wants to know. */
 export function TechnicalLog() {
   const p = useProject()

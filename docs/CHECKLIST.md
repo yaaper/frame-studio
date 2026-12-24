@@ -7,7 +7,13 @@
 - [x] Eight looks with playable previews
 - [x] Small 3D sets with a moving camera, cartoon people and animals
 - [x] Lines redrawn by hand in pencil, chalk, marker and pen
-- [x] Captions that light up the word being said, and date chips
+- [x] Paper theatre: cut-paper sets, jointed puppets, captions on paper slips
+- [x] Hands that reach the exact point they touch
+- [x] Music written for each film and played by a sampled band, or a track of your own
+- [x] Sounds built for each moment from real recordings
+- [x] Captions that light up the word being said, timed by the pauses of the recording, and date chips
+- [x] Scenes that wait for a word of the voice, and music that makes room for it
+- [x] Reference pictures for Claude to draw from, with any picture program, never shown in the film
 - [x] Looks told by a voice switch narration on by themselves
 - [x] Storyboard first, then scenes appearing one by one
 - [x] Every new film opens on a hook, or it is not drawn

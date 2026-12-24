@@ -211,7 +211,7 @@
     const place = opt.place || null
     const g = svg('g', { 'data-el': o.name }, place ? place.into(ov) : ov)
     const seed = hash(o.name)
-    const s = Object.assign({ x: o.x, y: o.y, lift: 0, lean: 0, head: 0, aL0: 0, aL1: 0, aR0: 0, aR1: 0, lL0: 0, lL1: 0, lR0: 0, lR1: 0, mood: 0.2, lookX: 0, lookY: 0, face: o.facing, walk: 0, run: 0, phase: 0, alpha: 1, turn: 0, brow: 0, talk: 0, jaw: 0 }, flat(o.pose, look && look.poses))
+    const s = Object.assign({ x: o.x, y: o.y, lift: 0, lean: 0, head: 0, aL0: 0, aL1: 0, aR0: 0, aR1: 0, lL0: 0, lL1: 0, lR0: 0, lR1: 0, mood: 0.2, lookX: 0, lookY: 0, face: o.facing, walk: 0, run: 0, phase: 0, alpha: 1, turn: 0, brow: 0, talk: 0, jaw: 0, gripL: 0, gripLx: 0, gripLy: 0, gripR: 0, gripRx: 0, gripRy: 0 }, flat(o.pose, look && look.poses))
     const solid = o.look === 'solid'
     const held = []
 
@@ -257,6 +257,20 @@
     const skin = look ? look.skin(o, g, H, seed) : null
     const main = skin || layerSet(svg('g', {}, g), null)
 
+    /** Where elbow and hand have to be for the hand to touch a point. Two bones of fixed length, so nothing ever stretches. */
+    function grip(from, free, to, k) {
+      const want = [lerp(free[0], to[0], k), lerp(free[1], to[1], k)]
+      const [a, b] = [B.arm[0] * H, B.arm[1] * H]
+      let [dx, dy] = [want[0] - from[0], want[1] - from[1]]
+      const far = Math.hypot(dx, dy) || 1
+      const l = clamp(far, Math.abs(a - b) + 1, a + b - 1)
+      dx *= l / far; dy *= l / far
+      const along = (a * a - b * b + l * l) / (2 * l)
+      const up = Math.sqrt(Math.max(0, a * a - along * along))
+      // Elbows point back and down.
+      const side = s.face >= 0 ? 1 : -1
+      return [[from[0] + (dx / l) * along - (dy / l) * up * side, from[1] + (dy / l) * along + (dx / l) * up * side], [from[0] + dx, from[1] + dy]]
+    }
     function draw(t) {
       const boil = o.boil && !solid && !skin ? Math.floor(t * 8) : 0
       const amp = solid || skin ? 0 : o.boil * (H / 640) * 1.5
@@ -303,10 +317,12 @@
       const hu = [f * Math.sin(ha), -Math.cos(ha)]
       const R = B.head * H
       const hc = [neck[0] + hu[0] * (B.neck * H + R), neck[1] + hu[1] * (B.neck * H + R)]
-      const eL = seg(sh, aL[0], B.arm[0] * H)
-      const hL = seg(eL, aL[0] + aL[1], B.arm[1] * H)
-      const eR = seg(sh, aR[0], B.arm[0] * H)
-      const hR = seg(eR, aR[0] + aR[1], B.arm[1] * H)
+      let eL = seg(sh, aL[0], B.arm[0] * H)
+      let hL = seg(eL, aL[0] + aL[1], B.arm[1] * H)
+      let eR = seg(sh, aR[0], B.arm[0] * H)
+      let hR = seg(eR, aR[0] + aR[1], B.arm[1] * H)
+      if (s.gripL > 0) [eL, hL] = grip(sh, hL, [s.gripLx, s.gripLy], s.gripL)
+      if (s.gripR > 0) [eR, hR] = grip(sh, hR, [s.gripRx, s.gripRy], s.gripR)
 
       const limb = (n, a, b, c) => {
         if (solid) {
@@ -411,7 +427,9 @@
       else drawSet(main)
       if (rim) drawSet(rim)
       for (const hd of held) {
-        const [p, a] = hd.hand === 'L' ? [hL, aL[0] + aL[1]] : [hR, aR[0] + aR[1]]
+        // Seen from the hand, the lower arm hangs down at 0 degrees.
+        const bent = (e, h) => (Math.atan2((h[0] - e[0]) * f, h[1] - e[1]) * 180) / Math.PI
+        const [p, a] = hd.hand === 'L' ? [hL, s.gripL > 0 ? bent(eL, hL) : aL[0] + aL[1]] : [hR, s.gripR > 0 ? bent(eR, hR) : aR[0] + aR[1]]
         hd.g.setAttribute('transform', `translate(${P(p[0] + hd.dx * f, p[1] + hd.dy)}) rotate(${(hd.upright ? hd.angle * f : -(a - 0) * f + hd.angle * f).toFixed(2)}) scale(${f} 1)`)
       }
       g.setAttribute('opacity', s.alpha.toFixed(3))
@@ -477,6 +495,21 @@
         held.push({ hand, g: hg, angle, dx, dy, upright })
         return api
       },
+      /** The hand goes to a point of the drawing and stays on it, whatever the body does. `letGo` gives the arm back to the pose. */
+      reach(hand, x, y, { at = 0, dur = 0.45, ease = 'power2.inOut' } = {}) {
+        const k = `grip${hand === 'L' ? 'L' : 'R'}`
+        const held0 = api[`_${k}`]
+        if (held0) ctx.tl.to(s, { [`${k}x`]: x, [`${k}y`]: y, duration: dur, ease }, at)
+        else { ctx.tl.set(s, { [`${k}x`]: x, [`${k}y`]: y }, at); ctx.tl.to(s, { [k]: 1, duration: dur, ease }, at) }
+        api[`_${k}`] = true
+        return api
+      },
+      letGo(hand, { at = 0, dur = 0.4, ease = 'power2.inOut' } = {}) {
+        const k = `grip${hand === 'L' ? 'L' : 'R'}`
+        ctx.tl.to(s, { [k]: 0, duration: dur, ease }, at)
+        api[`_${k}`] = false
+        return api
+      },
       recolor(c) {
         const next = c || cast.color || (opt && opt.color) || '#1d1f1e'
         const prev = o.color
@@ -509,6 +542,8 @@
         const tl = new Timeline(host)
         const frame = []
         const late = []
+        const missing = []
+        const hits = []
         const rand = mulberry(hash(id))
         const texts = cfg.text || {}
         for (const el of host.querySelectorAll('[data-el]')) {
@@ -522,6 +557,18 @@
           $: (q) => host.querySelector(q),
           $$: (q) => Array.from(host.querySelectorAll(q)),
           rnd: (a, b) => a + (b - a) * rand(),
+          /** When the voice says a word. The film may be spoken again later, so a word that is gone never breaks the scene. */
+          said: (words, { nth = 1, or } = {}) => {
+            const plain = (w) => w.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '')
+            const want = String(words).split(/\s+/).map(plain).filter(Boolean)
+            const voice = (cfg.said || []).map(([w, t]) => [plain(w), t]).filter(([w]) => w)
+            let left = nth
+            for (let i = 0; want.length && i + want.length <= voice.length; i++) if (want.every((w, k) => voice[i + k][0] === w) && --left < 1) return voice[i][1]
+            if (voice.length) missing.push(String(words))
+            return or != null ? or : D / 2
+          },
+          /** Something can be heard here. The sound of the film is built for these moments. Gives the time back, so it can be used at once. */
+          hit: (name, at) => { if (Number.isFinite(at) && hits.length < 80) hits.push({ text: String(name).slice(0, 80), at: +clamp(at, 0, D).toFixed(3) }); return at },
           onFrame: (fn) => frame.push(fn),
           /** Runs after every onFrame, so it sees where figures ended up. */
           onLate: (fn) => late.push(fn),
@@ -621,7 +668,7 @@
           }
         }
         seek(0)
-        built[id] = { natural: +natural.toFixed(3), authored: D, slot }
+        built[id] = { natural: +natural.toFixed(3), authored: D, slot, missing, hits }
         live.set(id, { host, seek })
     } catch (e) {
       // Some engines leave the message out of the stack. Claude needs both to find the mistake.

@@ -17,7 +17,7 @@ const ENTER = { fade: 'Fade in', rise: 'Rise', pop: 'Pop', wipe: 'Wipe' } as con
 const EASE: Record<(typeof EASES)[number], string> = { smooth: 'Smooth stop', soft: 'Soft start and stop', even: 'Even', spring: 'Overshoot' }
 const FROM = { fade: { label: 'From opacity', min: 0, max: 1, step: 0.05, digits: 2, rest: 0 }, rise: { label: 'From below', min: -3000, max: 3000, step: 5, digits: 0, rest: 90 }, pop: { label: 'From size', min: 0, max: 3, step: 0.05, digits: 2, rest: 0 } } as const
 const CUT: Record<(typeof TRANSITIONS)[number], string> = { cut: 'Straight cut', crossfade: 'Crossfade', dip: 'Through black', blur: 'Out of focus', 'wipe-left': 'Wipe from the right', 'wipe-up': 'Wipe upward', iris: 'Circle opens', push: 'Push' }
-const LOOK: Record<(typeof CAPTION_LOOKS)[number], string> = { plain: 'Plain', strip: 'On a strip', words: 'Word by word', spoken: 'Outlined, spoken word lit' }
+const LOOK: Record<(typeof CAPTION_LOOKS)[number], string> = { plain: 'Plain', strip: 'On a strip', words: 'Word by word', spoken: 'Outlined, spoken word lit', paper: 'Paper slips' }
 const FontPick = ({ value, onChange, empty, disabled }: { value: string; onChange: (v: string) => void; empty?: string; disabled?: boolean }) => <Select label="Font" value={value} disabled={disabled} onChange={onChange}>{empty && <option value="">{empty}</option>}{Object.keys(FONT_FILES).map((f) => <option key={f} value={f}>{f.replace('Reel ', '')}</option>)}</Select>
 const WeightPick = ({ value, onChange, empty, disabled }: { value: string; onChange: (v: string) => void; empty?: string; disabled?: boolean }) => <Select label="Weight" value={value} disabled={disabled} onChange={onChange}>{empty && <option value="">{empty}</option>}{[[400, 'Regular'], [500, 'Medium'], [600, 'Semibold'], [700, 'Bold'], [800, 'Extra bold']].map(([w, n]) => <option key={w} value={w}>{n}</option>)}</Select>
 const AlignPick = ({ value, onChange, disabled }: { value: string; onChange: (v: never) => void; disabled?: boolean }) => <Segments label="Alignment" value={value} disabled={disabled} onChange={(v) => onChange(v as never)} options={ALIGNS.map((a) => ({ value: a as string, label: a[0].toUpperCase() + a.slice(1) }))} />
@@ -136,6 +136,7 @@ function AudioForm({ a, busy }: { a: AudioClip; busy: boolean }) {
       <Slider label="Volume" value={a.volume} min={0} max={1.5} step={0.01} show={pct} onChange={none} onDone={(volume) => patch({ volume })} />
       <Slider label="Fade in" value={a.fadeIn} min={0} max={half} step={0.1} show={sec} onChange={none} onDone={(fadeIn) => patch({ fadeIn })} /><Slider label="Fade out" value={a.fadeOut} min={0} max={half} step={0.1} show={sec} onChange={none} onDone={(fadeOut) => patch({ fadeOut })} />
       <Switch on={a.muted} onChange={(muted) => patch({ muted })}>Mute</Switch>
+      {a.kind === 'music' && <Switch on={!!a.dip} onChange={(on) => patch({ dip: on ? 0.44 : 0 })} hint="Softer while someone speaks, back up in the pauses">Make room for the voice</Switch>}
     </Section>
     <Section name="Time">
       <div className="pair"><NumberField label="Start" unit="s" value={absStart(p, a)} min={0} max={totalDuration(p)} step={0.1} digits={2} onChange={none} onDone={(v) => patch(anchor(p, v, !!a.sceneId))} /><NumberField label="End" unit="s" value={absStart(p, a) + a.duration} min={absStart(p, a) + 0.05} max={absStart(p, a) + a.source - a.offset} step={0.1} digits={2} onChange={none} onDone={(v) => patch({ duration: Math.max(0.05, v - absStart(p, a)) })} /></div>
@@ -164,7 +165,7 @@ function CaptionForm({ c, busy }: { c: Caption; busy: boolean }) {
       <div className="pair"><FontPick empty="Font of the look" value={cs.font ?? ''} onChange={(font) => style({ font: font || null })} /><WeightPick empty="Weight of the look" value={cs.weight ? String(cs.weight) : ''} onChange={(v) => style({ weight: v ? Number(v) : null })} /></div>
       <AlignPick value={cs.align} onChange={(align) => style({ align })} />
       <Slider label="Size" value={cs.size} min={24} max={140} step={1} show={(v) => `${v} px`} onChange={none} onDone={(size) => style({ size })} /><Slider label="Height on the frame" value={1 - cs.y} min={0.05} max={0.9} step={0.01} show={pct} onChange={none} onDone={(v) => style({ y: +(1 - v).toFixed(2) })} />
-      <ColorField label="Colour" value={cs.color} onDone={(color) => style({ color })} />{cs.look === 'spoken' && <ColorField label="Word being said" value={cs.accent} onDone={(accent) => style({ accent })} />}
+      <ColorField label="Colour" value={cs.color} onDone={(color) => style({ color })} />{(cs.look === 'spoken' || cs.look === 'paper') && <ColorField label="Word being said" value={cs.accent} onDone={(accent) => style({ accent })} />}
     </Section>
     <div className="ins-foot"><Button kind="danger" icon="trash" disabled={busy} onClick={() => void edit({ type: 'caption.delete', id: c.id })}>Delete</Button></div>
   </>

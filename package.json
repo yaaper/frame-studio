@@ -15,7 +15,6 @@
     "test:app": "npm run build && cargo build --manifest-path engine/Cargo.toml && node --test --test-concurrency=3 \"test/e2e/*.test.ts\"",
     "bench": "node test/bench.ts 3",
     "profile:voice": "cargo run --manifest-path engine/Cargo.toml --example voice_profile --",
-    "assets": "node scripts/make-audio.mjs",
     "previews": "node scripts/make-previews.ts",
     "notices": "node scripts/make-notices.mjs",
     "package:linux": "RUSTFLAGS=\"--remap-path-prefix=$HOME=/build\" tauri build --bundles deb"

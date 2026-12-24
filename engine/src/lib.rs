@@ -1,5 +1,6 @@
 pub mod agent;
 pub mod app;
+pub mod band;
 pub mod bus;
 pub mod calls;
 pub mod canvas;
@@ -26,6 +27,9 @@ pub mod run;
 pub mod serve;
 pub mod settings;
 pub mod shape;
+pub mod sketch;
+pub mod sound;
+pub mod speech;
 pub mod stage;
 pub mod storage;
 pub mod store;

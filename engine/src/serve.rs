@@ -18,18 +18,19 @@ fn kind(file: &str) -> &'static str {
     }
 }
 /// Only these parts of a film can be reached from a page. Project data, history and logs cannot.
-fn open_part(rel: &str) -> bool { matches!(rel, "film.html" | "film-export.html" | "film-check.html") || ["audio/", "assets/", "previews/"].iter().any(|p| rel.starts_with(p)) }
+fn open_part(rel: &str) -> bool { matches!(rel, "film.html" | "film-export.html" | "film-check.html" | "film-score.html") || ["audio/", "assets/", "previews/"].iter().any(|p| rel.starts_with(p)) }
 fn locate(host: &str, rel: &str) -> Option<PathBuf> {
     if let Some(id) = host.strip_prefix("p-") {
         if !is_project_id(id) || !open_part(rel) { return None }
         // Engine and fonts always come from the app, never from a copy a scene could have changed.
         if let Some(r) = rel.strip_prefix("assets/lib/") { return inside(&resources("lib"), r) }
+        if let Some(r) = rel.strip_prefix("assets/takes/") { return inside(&resources("takes"), r) }
         if let Some(r) = rel.strip_prefix("assets/fonts/") { return inside(&resources("fonts"), r) }
         return inside(&store::dir(id), rel);
     }
     if host != "media" { return None }
     let (part, r) = rel.split_once('/')?;
-    match part { "styles" | "sounds" | "fonts" => inside(&resources(part), r), "library" => inside(&user_dir("library"), r), _ => None }
+    match part { "styles" | "takes" | "fonts" => inside(&resources(part), r), "library" => inside(&user_dir("library"), r), _ => None }
 }
 fn decode(p: &str) -> Option<String> {
     let b = p.as_bytes();
@@ -79,11 +80,11 @@ mod tests {
     #[test]
     fn opens_only_what_a_page_needs() {
         assert_eq!(answer("GET", "reel://p-demo-one/assets/lib/engine.js?v=1", None).status, 200);
-        assert_eq!(answer("GET", "reel://media/sounds/library.json", None).status, 200);
-        for bad in ["reel://p-demo-one/project.json", "reel://p-demo-one/history/scenes/scene-001/r1.html", "reel://p-demo-one/assets/lib/..%2f..%2fsounds/library.json", "reel://p-demo-one/audio/..%2f..%2fproject.json", "reel://media/plugin/x", "reel://other/x", "reel://p-../film.html", "file:///etc/passwd", "reel://p-demo-one/%zz"] {
+        assert_eq!(answer("GET", "reel://media/takes/takes.json", None).status, 200);
+        for bad in ["reel://p-demo-one/project.json", "reel://p-demo-one/history/scenes/scene-001/r1.html", "reel://p-demo-one/assets/lib/..%2f..%2ftakes/takes.json", "reel://p-demo-one/audio/..%2f..%2fproject.json", "reel://media/plugin/x", "reel://other/x", "reel://p-../film.html", "file:///etc/passwd", "reel://p-demo-one/%zz"] {
             assert!(answer("GET", bad, None).status >= 400, "{bad}");
         }
-        assert_eq!(answer("POST", "reel://media/sounds/library.json", None).status, 404);
+        assert_eq!(answer("POST", "reel://media/takes/takes.json", None).status, 404);
         let a = answer("GET", "reel://p-demo-one/assets/lib/engine.js", Some("bytes=10-19"));
         assert_eq!((a.status, a.body.len()), (206, 10));
         assert_eq!(answer("GET", "reel://p-demo-one/assets/lib/engine.js", Some("bytes=-5")).body.len(), 5);

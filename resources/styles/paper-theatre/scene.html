@@ -1,0 +1,78 @@
+<style>
+.frame{background:#101c2a}
+.dark{position:absolute;inset:0;background:radial-gradient(62% 46% at 47% 47%,transparent 0,rgba(6,12,22,.62) 100%)}
+</style>
+<div class="frame" data-scene="scene-001">
+  <svg class="wx" viewBox="0 0 1080 1920">
+    <g class="wall" data-depth="0.25">
+      <path fill="#1d3a48" d="M-200 -200H1280V1420H-200Z"/>
+      <path fill="#234654" data-lift="5" d="M-200 1010H1280V1060H-200Z"/>
+      <path fill="#19323f" data-lift="4" d="M-60 -200L10 1010H-200V-200ZM980 -200H1280V1010H930Z"/>
+    </g>
+    <g class="window" data-depth="0.25">
+      <path fill="#0d1b30" data-lift="2" d="M612 300C612 180 900 180 900 300V760H612Z"/>
+      <path fill="#16294a" data-lift="2" d="M612 640C680 600 760 664 830 628C866 610 890 620 900 626V760H612Z"/>
+    </g>
+  </svg>
+  <canvas class="wx rain" style="clip-path:path('M612 300C612 180 900 180 900 300V760H612Z')"></canvas>
+  <svg class="wx" viewBox="0 0 1080 1920">
+    <g class="frame-w" data-depth="0.25" data-el="window">
+      <path fill="#6f4a2e" data-lift="12" fill-rule="evenodd" d="M584 300C584 146 928 146 928 300V790H584ZM612 300V762H900V300C900 184 612 184 612 300Z"/>
+      <path fill="#6f4a2e" data-lift="9" d="M746 206H766V764H746ZM610 480H902V500H610Z"/>
+      <path fill="#7d5636" data-lift="16" d="M566 780H946V820H566Z"/>
+    </g>
+    <g class="shelf" data-depth="0.45">
+      <path fill="#5c3b26" data-lift="16" d="M60 560H420V590H60Z"/>
+      <path fill="#b8432a" d="M96 440H168V560H96Z"/><path fill="#d8cdb4" d="M176 470H214V560H176Z"/><path fill="#c98a2e" d="M222 424H262V560H222Z"/>
+      <g data-el="wireless"><path fill="#8a5a34" d="M288 448H404V560H288Z"/><path fill="#e8d9b4" data-lift="3" d="M302 466H352V512H302Z"/><path fill="#2a1f1c" data-lift="4" d="M366 474H392V500H366ZM366 516H392V540H366Z"/></g>
+      <g data-el="calendar"><path fill="#efe4cb" data-lift="8" d="M150 690H300V880H150Z"/><path fill="#b8432a" data-lift="4" d="M150 690H300V732H150Z"/><path fill="#2a3440" data-plain="1" d="M196 770H214V846H196ZM232 770H262V784H246V800H262V846H232V832H248V814H232Z"/></g>
+    </g>
+    <g class="people" data-depth="0.8"></g>
+    <g class="light" data-depth="0.6"></g>
+    <g class="table" data-depth="1">
+      <path fill="#7a4d2e" data-lift="26" d="M-120 1190H1200V1262H-120Z"/>
+      <path fill="#643d25" data-lift="8" d="M-120 1262H1200V1330H-120Z"/>
+      <path fill="#54331f" data-lift="12" d="M20 1330H120V2100H20ZM900 1330H1010V2100H900Z"/>
+      <path fill="#14222f" data-lift="4" d="M-200 1700H1300V2100H-200Z"/>
+      <g class="cup mine"><path fill="#d8cdb4" d="M196 1080H318L302 1192H212Z"/><path fill="#c5b997" data-lift="4" d="M196 1080H318L316 1100H198Z"/></g>
+      <g data-el="second-cup" class="cup"><path fill="#b8432a" d="M640 1066H782L764 1192H658Z"/><path fill="#8f3220" data-lift="4" d="M640 1066H782L779 1088H643Z"/><path fill="#b8432a" fill-rule="evenodd" d="M774 1092C846 1080 846 1176 764 1166L767 1142C808 1150 812 1108 771 1114Z"/></g>
+      <g class="steam"><path fill="#e9eef0" d="M676 1040C650 990 706 960 680 900C716 950 690 990 706 1040Z"/><path fill="#e9eef0" d="M730 1044C712 1000 756 976 738 926C772 970 746 1004 758 1044Z"/></g>
+    </g>
+    <g class="near" data-depth="1.35">
+      <path fill="#0c1622" data-lift="30" d="M880 1560C930 1430 1040 1400 1300 1420V2100H840Z"/>
+      <path fill="#0c1622" data-lift="22" d="M-200 -200H1300V60C900 96 300 40 -200 86Z"/>
+    </g>
+    <g class="lamp" data-depth="0.8" data-el="lamp"><path fill="#1a1512" d="M496 -200H504V262H496Z"/><path fill="#b8432a" data-lift="14" d="M430 260H570L640 372H360Z"/><path fill="#ffdf8e" data-lift="3" d="M440 372H560L540 398H460Z"/></g>
+  </svg>
+  <div class="dark"></div>
+</div>
+<script>
+RM.scene('scene-001', (s) => {
+  const { tl, D } = s
+  s.step(12)
+  // Cut every flat layer. The puppet is paper already.
+  for (const q of ['.wall', '.window', '.frame-w', '.shelf', '.table', '.near', '.lamp']) s.cut(q)
+  s.strips('.rain', { count: 60, angle: 12, speed: 1300, length: 60, width: 4 })
+  s.glow('.light', { x: 500, y: 384, to: 830, top: 110, width: 900, color: '#f2b84a', strength: 0.24 })
+
+  const k = s.figure('.people', 'keeper', { x: 470, y: 1660, height: 1240, facing: 1, pose: 'stand' })
+  k.pose({ lean: 9, head: 14, armL: [6, 62], armR: [10, 66], lookX: 0.4, lookY: 0.5, mood: -0.1, legL: [-4, 4], legR: [6, 6] }, { at: 0, dur: 0.01 })
+  // Steam that should not be there.
+  tl.fromTo('.steam', { y: 6, opacity: 0.5 }, { y: -26, opacity: 0.75, duration: 0.9, repeat: 6, yoyo: true, ease: 'sine.inOut' }, 0)
+
+  // He sees it, waits, reaches, and touches the hot cup.
+  k.pose({ head: 6, lookX: 1, brow: 0.7 }, { at: 0.9, dur: 0.3 })
+  k.pose({ lean: 15, head: 12 }, { at: 2.2, dur: 0.7 })
+  k.reach('R', 634, 1086, { at: 2.35, dur: 0.65 })
+  s.hit('fingers touch the hot cup', 3.05)
+  k.letGo('R', { at: 3.15, dur: 0.22, ease: 'power3.out' })
+  k.pose({ lean: 1, head: -8, armR: [26, 96], brow: 1, mood: -0.7, jaw: 0.4 }, { at: 3.15, dur: 0.25, ease: 'power3.out' })
+  s.hit('his coat rustles as he starts back', 3.25)
+  tl.to('[data-el="second-cup"]', { rotation: 3, origin: '711 1192', duration: 0.09, repeat: 3, yoyo: true }, 3.05)
+  s.hit('the cup rattles on the table', 3.1)
+  // He looks past us, to the door.
+  k.pose({ head: -4, lookX: -1, lookY: -0.1, jaw: 0, armR: [18, 88] }, { at: 4.5, dur: 0.4 })
+  tl.to('.lamp', { rotation: 1.6, origin: '500 -200', duration: 1.1, repeat: 5, yoyo: true, ease: 'sine.inOut' }, 0)
+  s.camera({ zoom: 1.12, x: 26, y: 30 }, { at: 0.3, dur: D - 0.6, ease: 'sine.inOut' })
+})
+</script>

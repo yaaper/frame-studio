@@ -1127,6 +1127,46 @@ FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
 ```
 
+## Recorded sounds in `resources/takes`
+
+```
+Recorded sounds in this folder. Their makers gave them to the public domain (CC0 1.0, https://creativecommons.org/publicdomain/zero/1.0/).
+They were cut, levelled and renamed for this app.
+
+- AntumDeluge: https://opengameart.org/content/fire-crackling
+- EZduzziteh: https://opengameart.org/content/horse-trotting
+- Fupi: https://opengameart.org/content/erase-escape
+- Kenney: https://kenney.nl/assets/impact-sounds
+- Kenney: https://kenney.nl/assets/rpg-audio
+- Kerzoven: https://opengameart.org/content/cat-purr-meow
+- Kresiek The Furry: https://opengameart.org/content/amb-outside-1
+- LEGIT Audio: https://opengameart.org/content/the-shop
+- OwlishMedia: https://opengameart.org/content/202-more-sound-effects
+- StarNinjas: https://opengameart.org/content/crowd-shoutingspeaking-ambience
+- Yaroslav_Novikov: https://opengameart.org/content/car-1-1
+- Ylmir: https://opengameart.org/content/rain-loopable
+- artisticdude: https://opengameart.org/content/swishes-sound-pack
+- eXpl0it3r: https://opengameart.org/content/applause-in-a-large-hall-or-church
+- isaiah658: https://opengameart.org/content/ambient-bird-sounds
+- looneybits: https://opengameart.org/content/car-engine-start-01
+- looneybits: https://opengameart.org/content/cardoorsfx
+- pauliuw: https://opengameart.org/content/dog-sounds
+- rubberduck: https://opengameart.org/content/100-cc0-sfx-2
+- rubberduck: https://opengameart.org/content/40-cc0-water-splash-slime-sfx
+```
+
+## Instruments in `resources/band/band.sf2`
+
+```
+GeneralUser GS 2.0.3, by S. Christian Collins. Only the instruments that this app uses were kept.
+
+License v2.0
+
+License of the complete work: You may use GeneralUser GS without restriction for your own music creation, private or commercial. This SoundFont bank is provided to the community free of charge. Please feel free to use it in your software projects, and to modify the SoundFont bank or its packaging to suit your needs.
+
+License of contained samples: GeneralUser GS inherits the usage rights of the samples contained within, all of which allow full use in music production, including the ability to make profit from musical recordings created with GeneralUser GS. Many of the samples are original, but some were taken from other banks freely (and legally) available on the Internet from various SoundFont websites. Because GeneralUser GS originated as a personal project with no intention for publication, its author cannot be completely sure where all of the samples originated.
+```
+
 ## adler2 2.0.1, anyhow 1.0.105, async-channel 2.5.0, async-executor 1.14.1, async-io 2.7.0, async-lock 3.5.0, async-process 2.6.0, async-recursion 1.2.0, async-signal 0.2.15, async-task 4.8.0, async-trait 0.1.92, atomic-waker 1.1.2, blocking 1.7.0, camino 1.2.6, cargo_metadata 0.19.2, cargo-platform 0.1.9, concurrent-queue 2.5.0, displaydoc 0.2.7, dtoa 1.0.11, dyn-clone 1.0.20, endi 1.1.1, erased-serde 0.4.12, event-listener 5.4.2, event-listener-strategy 0.5.4, fastrand 2.5.0, futures-lite 2.7.0, itoa 1.0.19, linux-raw-sys 0.12.1, once_cell 1.21.4, ordered-stream 0.2.1, parking 2.2.1, pin-project-lite 0.2.19, piper 0.2.5, polling 3.12.0, proc-macro-crate 1.3.1, proc-macro-crate 2.0.2, proc-macro-crate 3.5.0, proc-macro2 1.0.107, quote 1.0.47, rustc-hash 2.1.5, rustix 1.1.7, semver 1.0.28, serde 1.0.230, serde_core 1.0.230, serde_derive 1.0.230, serde_derive_internals 0.29.1, serde_json 1.0.157, serde_repr 0.1.21, serde-untagged 0.1.9, servo_arc 0.4.3, syn 1.0.109, syn 2.0.119, syn 3.0.10, thiserror 1.0.69, thiserror 2.0.24, thiserror-impl 1.0.69, thiserror-impl 2.0.24, typeid 1.0.3, x11 2.21.0, x11-dl 2.21.0, zmij 1.0.23, zvariant_utils 4.2.0
 
 ```
@@ -7016,4 +7056,5 @@ DEALINGS IN THE SOFTWARE.
 - alloc-stdlib 0.3.0: BSD-3-Clause. https://github.com/dropbox/rust-alloc-no-stdlib By Daniel Reiter Horn
 - dlopen2 0.8.2: MIT. https://github.com/OpenByteDev/dlopen2 By Szymon Wieloch, Ahmed Masud, OpenByte
 - dlopen2_derive 0.4.3: MIT. https://github.com/OpenByteDev/dlopen2 By Szymon Wieloch, OpenByte
+- rustysynth 1.3.8: MIT. https://github.com/sinshu/rustysynth By Nobuaki Tanaka
 - selectors 0.38.0: MPL-2.0. https://github.com/servo/stylo By The Servo Project Developers

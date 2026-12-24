@@ -1,6 +1,7 @@
 //! The sound of an export, as one instruction to the encoder.
 use crate::film::Clip;
 use crate::js::{fixed, num, round};
+use crate::timing::four;
 use std::path::Path;
 
 pub fn arguments(clips: &[Clip], dir: &Path, total: f64, out: &Path) -> Vec<String> {
@@ -12,6 +13,7 @@ pub fn arguments(clips: &[Clip], dir: &Path, total: f64, out: &Path) -> Vec<Stri
         if c.fade_out != 0.0 { f.push(format!("afade=t=out:st={}:d={}:curve=tri", fixed((c.duration - c.fade_out).max(0.0), 4), num(c.fade_out))) }
         f.push(format!("volume={}", num(c.volume)));
         f.push(format!("adelay={}:all=1", num(round(c.start * 1000.0))));
+        if !c.duck.is_empty() { f.push(format!("asetnsamples=n=240:p=0,volume='{}':eval=frame", room(&c.duck))) }
         format!("[{i}:a]{}[a{i}]", f.join(","))
     }).collect();
     let all: String = (0..clips.len()).map(|i| format!("[a{i}]")).collect();
@@ -20,6 +22,16 @@ pub fn arguments(clips: &[Clip], dir: &Path, total: f64, out: &Path) -> Vec<Stri
     a.push(out.to_string_lossy().into_owned());
     a
 }
+/// The curve of `Clip::duck` as a formula of the time. Each dip is four points: down, down there, up again, back.
+fn room(duck: &[(f64, f64)]) -> String {
+    let dips: Vec<String> = duck.chunks_exact(4).map(|d| format!("{}*clip((t-({}))/{},0,1)*clip(({}-t)/{},0,1)", num(four(1.0 - d[1].1)), num(d[0].0), num(four(d[1].0 - d[0].0)), num(d[3].0), num(four(d[3].0 - d[2].0)))).collect();
+    format!("1-({})", dips.join("+"))
+}
+/// How far music lies under a voice, in dB, while someone speaks and in the pauses. Measured on films that sounded right.
+const UNDER: f64 = 9.5;
+const BETWEEN: f64 = 4.5;
+/// The volume and the dip that put a track of this loudness under a voice of that loudness.
+pub fn under_voice(voice: f64, music: f64) -> (f64, f64) { (crate::js::trim(10f64.powf((voice - BETWEEN - music) / 20.0).clamp(0.05, 1.0), 2), crate::js::trim(1.0 - 10f64.powf((BETWEEN - UNDER) / 20.0), 2)) }
 /// “1080p” is the short side, whichever way the picture is turned.
 pub fn out_size(width: f64, height: f64, short: f64, shape: &str) -> (f64, f64) {
     let (a, b) = match shape { "9:16" => (9.0, 16.0), "4:5" => (4.0, 5.0), "1:1" => (1.0, 1.0), "16:9" => (16.0, 9.0), _ => (width, height) };

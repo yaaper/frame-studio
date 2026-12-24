@@ -37,6 +37,8 @@ It does not read, copy or store tokens or credential files. Signing in is Claude
 
 What Claude Code sends when it works: the story, the directions, the files in `stage/`, and small sheets of rendered frames during review. When a new film is planned, also the titles, first words and story shapes of your last eight films, so that the new one can be different. The app itself contacts nothing.
 
+With reference pictures switched on, the descriptions Claude wrote for them go to the picture program you set up, and to whatever service that program uses. Claude Code then also reads the finished pictures.
+
 ## Following the work
 
 `agent.rs` turns the program's output into plain events: which file is being written, when it is done, what was refused. The activity line comes only from these. There are no made-up percentages.
@@ -48,7 +50,7 @@ What Claude Code sends when it works: the story, the directions, the files in `s
 
 ## Skills
 
-`resources/plugin/` holds short guides that Claude reads as it needs them: storytelling, the hook, short-form pacing, the words for a post, creative direction, the rules for scene files, motion, sound, review, and one for each look.
+`resources/plugin/` holds short guides that Claude reads as it needs them: storytelling, the hook, short-form pacing, the words for a post, creative direction, the rules for scene files, motion, sound, review, reference pictures, and one for each look.
 
 ## Cost
 

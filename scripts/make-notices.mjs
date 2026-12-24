@@ -10,6 +10,8 @@ for (const name of ['react', 'react-dom', 'scheduler', 'zustand', 'zod']) {
   parts.push(`## ${name} ${JSON.parse(fs.readFileSync(path.join(dir, 'package.json'), 'utf8')).version}\n\n\`\`\`\n${fs.readFileSync(path.join(dir, file), 'utf8').trim()}\n\`\`\`\n`)
 }
 for (const f of fs.readdirSync(path.join(root, 'resources/fonts')).filter((f) => f.endsWith('.LICENSE.txt'))) parts.push(`## Font file \`${f.replace('.LICENSE.txt', '.woff2')}\`\n\n\`\`\`\n${fs.readFileSync(path.join(root, 'resources/fonts', f), 'utf8').trim()}\n\`\`\`\n`)
+parts.push(`## Recorded sounds in \`resources/takes\`\n\n\`\`\`\n${fs.readFileSync(path.join(root, 'resources/takes/SOURCES.txt'), 'utf8').trim()}\n\`\`\`\n`)
+parts.push(`## Instruments in \`resources/band/band.sf2\`\n\n\`\`\`\n${fs.readFileSync(path.join(root, 'resources/band/LICENSE.txt'), 'utf8').trim()}\n\`\`\`\n`)
 // The engine is one program with its libraries built in. Libraries with the same text share it.
 const meta = JSON.parse(execFileSync('cargo', ['metadata', '--format-version', '1', '--filter-platform', 'x86_64-unknown-linux-gnu', '--manifest-path', path.join(root, 'engine/Cargo.toml')], { encoding: 'utf8', maxBuffer: 1e9 }))
 const used = new Set(execFileSync('cargo', ['tree', '--manifest-path', path.join(root, 'engine/Cargo.toml'), '--target', 'x86_64-unknown-linux-gnu', '-e', 'normal', '--prefix', 'none', '-f', '{p}'], { encoding: 'utf8' }).split('\n').map((l) => l.split(' ').slice(0, 2).join(' ').replace(' v', ' ')))

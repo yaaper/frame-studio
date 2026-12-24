@@ -83,11 +83,12 @@
       p.className = DATA.captionLook
       box.appendChild(p)
       const words = c.text.split(/\s+/)
-      if (DATA.captionLook === 'spoken') { timed.push({ el: box, start: c.start, end: c.start + c.duration, draw: spoken(p, words, c.duration) }); return }
+      if (DATA.captionLook === 'spoken' || DATA.captionLook === 'paper') { timed.push({ el: box, start: c.start, end: c.start + c.duration, draw: spoken(p, words, c.duration, c.at) }); return }
       const spans = words.map((w, i) => { const e = document.createElement('span'); e.textContent = w; if (i) p.appendChild(document.createTextNode(' ')); p.appendChild(e); return e })
       const step = (c.duration * 0.8) / words.length
+      const from = (i) => (c.at && c.at.length === words.length ? c.at[i] : i * step)
       timed.push({ el: box, start: c.start, end: c.start + c.duration, draw: (t) => {
-        if (DATA.captionLook === 'words') spans.forEach((e, i) => (e.style.opacity = 0.28 + 0.72 * clampP((t - i * step) / 0.12)))
+        if (DATA.captionLook === 'words') spans.forEach((e, i) => (e.style.opacity = 0.28 + 0.72 * clampP((t - from(i)) / 0.12)))
         else p.style.opacity = clampP(t / 0.14)
         if (DATA.captionLook === 'strip' && !p.dataset.fit) {
           // Words that wrap leave the box wider than they are. Draw it in to the longest line.
@@ -102,14 +103,16 @@
   }
 
   /** A few words at a time, the one being said in its own colour. */
-  function spoken(p, words, duration) {
+  function spoken(p, words, duration, said) {
     // “St.” and “J.” do not end a sentence.
     const bare = (w) => (/^(st|mr|mrs|ms|dr|jr|sr|prof|gen|lt|col|capt|sgt|mt|ft|no|vs|\p{L})\.$/iu.test(w) ? w.slice(0, -1) : w.replace(/["'”’»)\]]+$/, ''))
     // Longer words and the end of a phrase take longer to say.
     const weight = words.map((w) => 1.6 + w.replace(/[^\p{L}\p{N}]/gu, '').length * 0.42 + (/[.!?…]$/.test(bare(w)) ? 2.2 : /[,;:—–]$/.test(bare(w)) ? 1.1 : 0))
     const all = weight.reduce((a, b) => a + b, 0)
     let at = 0
-    const timing = words.map((w, i) => { const from = at; at += (weight[i] / all) * duration; return [from, at] })
+    // Times measured on the recording come first. Without them, the length of the words has to do.
+    const known = said && said.length === words.length
+    const timing = words.map((w, i) => { if (known) return [said[i], i + 1 < said.length ? said[i + 1] : duration]; const from = at; at += (weight[i] / all) * duration; return [from, at] })
     // Break where the speaker breathes, then share what is left evenly, so no word is stranded.
     const parts = [[]]
     words.forEach((w, i) => { parts[parts.length - 1].push(i); if (i < words.length - 1 && /[.!?…,;:]$/.test(bare(w))) parts.push([]) })
@@ -129,13 +132,22 @@
     })
     let shown = -1
     let spans = []
+    // Paper slips: each word is a piece of its own that is laid down when it is said. The one being said is cut from coloured paper.
+    const slips = DATA.captionLook === 'paper'
+    const cream = '#f4ead4'
+    if (slips) p.style.cssText += ';line-height:1.42;filter:drop-shadow(3px 6px 0 rgba(12,18,30,.34))'
+    const slip = (e, k) => { const r = (n) => { const v = Math.sin((k + 1) * 12.9898 + n * 78.233) * 43758.5453; return v - Math.floor(v) }; const cut = (n) => (r(n) * 7).toFixed(1); e.style.cssText = `display:inline-block;margin:0 .07em;padding:.02em .3em .08em;background:${cream};color:${DATA.captionColor};rotate:${((r(1) - 0.5) * 3.4).toFixed(2)}deg;translate:0 ${((r(2) - 0.5) * 7).toFixed(1)}px;clip-path:polygon(0 ${cut(3)}%,${30 + r(4) * 30}% ${cut(5)}%,100% ${cut(6)}%,${100 - r(7) * 1.6}% ${100 - r(8) * 7}%,${40 + r(9) * 30}% ${100 - r(10) * 5}%,${r(11) * 1.6}% ${100 - r(12) * 7}%)` }
     return (t) => {
       let g = groups.findIndex((k) => t < timing[k[k.length - 1]][1])
       if (g < 0) g = groups.length - 1
       if (g !== shown) {
         shown = g
         p.textContent = ''
-        spans = groups[g].map((k, i) => { const e = document.createElement('span'); e.textContent = words[k]; if (i) p.appendChild(document.createTextNode(' ')); p.appendChild(e); return [e, k] })
+        spans = groups[g].map((k, i) => { const e = document.createElement('span'); e.textContent = words[k]; if (i) p.appendChild(document.createTextNode(' ')); if (slips) slip(e, k); p.appendChild(e); return [e, k] })
+      }
+      if (slips) {
+        for (const [e, k] of spans) { const u = clampP((t - timing[k][0] + 0.03) / 0.1); const on = t >= timing[k][0] && t < timing[k][1]; e.style.opacity = u > 0 ? 1 : 0; e.style.scale = (1.22 - 0.22 * u * (2 - u)).toFixed(3); e.style.background = on ? DATA.captionAccent : cream; e.style.color = on ? cream : DATA.captionColor }
+        return
       }
       const pop = clampP((t - timing[groups[g][0]][0]) / 0.12)
       p.style.scale = (0.92 + 0.08 * pop * (2 - pop)).toFixed(3)
@@ -229,6 +241,15 @@
       g.gain.setValueAtTime(Math.max(0, level(s)), at(s))
       if (c.fadeIn && c.start + c.fadeIn > s) g.gain.linearRampToValueAtTime(level(c.start + c.fadeIn), at(c.start + c.fadeIn))
       if (c.fadeOut) { const f = Math.max(s, end - c.fadeOut); g.gain.setValueAtTime(level(f), at(f)); g.gain.linearRampToValueAtTime(0, at(end)) }
+      if (c.duck && c.duck.length) {
+        // Straight lines between the points, the same curve that the export uses.
+        const room = ac.createGain()
+        const gain = (t) => { const k = c.duck.findIndex((q) => q[0] > t); if (k < 1) return k < 0 ? c.duck[c.duck.length - 1][1] : c.duck[0][1]; const [[a, x], [b, y]] = [c.duck[k - 1], c.duck[k]]; return x + ((y - x) * (t - a)) / Math.max(1e-6, b - a) }
+        room.gain.setValueAtTime(gain(s), at(s))
+        for (const [t, v] of c.duck) if (t > s) room.gain.linearRampToValueAtTime(v, at(t))
+        g.disconnect()
+        g.connect(room).connect(bus)
+      }
       src.start(at(s), c.offset + (s - c.start), end - s)
       sources.push(src)
     })

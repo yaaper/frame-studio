@@ -2,14 +2,14 @@ import { execFileSync } from 'node:child_process'
 import { call, launch, plant } from './app.ts'
 const home = process.argv[2]
 // Name looks after the folder to export only those.
-const all: Record<string, number> = { 'living-scrapbook': 7.4, 'ink-line': 6, silhouette: 6.5, 'kinetic-type': 7, 'cartoon-world': 7, stickman: 6.2, 'pencil-sketch': 6.8, chalkboard: 6.4 }
+const all: Record<string, number> = { 'living-scrapbook': 7.4, 'ink-line': 6, silhouette: 6.5, 'kinetic-type': 7, 'paper-theatre': 6.4, stickman: 6.2, 'pencil-sketch': 6.8, chalkboard: 6.4 }
 const films = Object.fromEntries(Object.entries(all).filter(([k]) => process.argv.length < 4 || process.argv.includes(k)))
 for (const [s, d] of Object.entries(films)) plant(home, s, [d])
 const { app, page, errors } = await launch(home)
 for (const s of Object.keys(films)) {
   const id = `demo-${s}`
   await call(page, 'projects.open', { id })
-  await call(page, 'audio.use', { id, item: ({ silhouette: 'night-platform', 'kinetic-type': 'on-the-clock' } as Record<string, string>)[s] ?? 'quiet-rooms', at: 0 })
+  await call(page, 'audio.use', { id, item: 'bed-rain-1', at: 0 })
   await page.evaluate(() => { const w = window as any; w.last = null; w.studio.on('export.state', (x: any) => (w.last = x)) })
   const set = await call(page, 'settings.get')
   await call(page, 'export.start', { id, options: { height: 1080, fps: 30, quality: 'good', shape: 'film', sound: true, dir: set.exportDir, name: s } })

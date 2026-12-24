@@ -24,12 +24,12 @@ pub static OP: LazyLock<Shape> = LazyLock::new(|| {
         ("scene.mark", obj(vec![kind("scene.mark"), id(), ("element", key()), ("patch", obj(part(vec![("name", or_null(Text(1, 60))), ("locked", Bool)])))])),
         ("split", obj(vec![kind("split"), ("what", one(&["audio", "caption", "layer"])), ("id", key()), ("at", Num(0.0, 3600.0)), ("as", key())])),
         ("audio.add", obj(vec![kind("audio.add"), ("clip", obj(audio_fields()))])),
-        ("audio.patch", obj(vec![kind("audio.patch"), ("id", key()), ("patch", less(audio_fields(), &["id", "file", "source", "raw", "speed", "level", "clean"]))])),
+        ("audio.patch", obj(vec![kind("audio.patch"), ("id", key()), ("patch", less(audio_fields(), &["id", "file", "source", "raw", "speed", "level", "clean", "speech", "said"]))])),
         ("audio.delete", obj(vec![kind("audio.delete"), ("id", key())])),
         ("track.mute", obj(vec![kind("track.mute"), ("kind", one(AUDIO_KINDS)), ("muted", Bool)])),
         ("track.hide", obj(vec![kind("track.hide"), ("kind", one(HIDEABLE)), ("hidden", Bool)])),
         ("caption.add", obj(vec![kind("caption.add"), ("caption", obj(caption_fields()))])),
-        ("caption.patch", obj(vec![kind("caption.patch"), ("id", key()), ("patch", less(caption_fields(), &["id"]))])),
+        ("caption.patch", obj(vec![kind("caption.patch"), ("id", key()), ("patch", less(caption_fields(), &["id", "at"]))])),
         ("caption.delete", obj(vec![kind("caption.delete"), ("id", key())])),
         ("caption.style", obj(vec![kind("caption.style"), ("patch", less(caption_style_fields(), &[]))])),
         ("layer.add", obj(vec![kind("layer.add"), ("layer", obj(layer_fields()))])),
@@ -96,7 +96,9 @@ fn split(p: &Project, op: &Op) -> Project {
             let w: Vec<&str> = c.text.split_whitespace().collect();
             let n = (crate::js::round(w.len() as f64 * (len / c.duration)) as usize).max(1).min(w.len().saturating_sub(1));
             let (a, b) = if w.len() < 2 { (c.text.clone(), c.text.clone()) } else { (w[..n].join(" "), w[n..].join(" ")) };
-            (Caption { duration: len, text: a, ..c.clone() }, Caption { id: new.clone(), duration: rest, start: c.start + len, text: b, ..c.clone() })
+            let k = n.min(c.at.len());
+            let after = if w.len() < 2 { vec![] } else { c.at[k..].iter().map(|t| trim(t - len, 4).max(0.0)).collect() };
+            (Caption { duration: len, text: a, at: c.at[..k].to_vec(), ..c.clone() }, Caption { id: new.clone(), duration: rest, start: c.start + len, text: b, at: after, ..c.clone() })
         }),
     }
     out
@@ -129,7 +131,7 @@ pub fn apply(p: &Project, op: &Op) -> Res<Project> {
             let k = if scene.fit == "stretch" { scene.duration / old.duration } else { 1.0 };
             if k != 1.0 {
                 for a in out.audio.iter_mut().filter(|a| a.scene_id.as_deref() == Some(id)) { a.start *= k }
-                for c in out.captions.iter_mut().filter(|c| c.scene_id.as_deref() == Some(id)) { c.start *= k; c.duration *= k }
+                for c in out.captions.iter_mut().filter(|c| c.scene_id.as_deref() == Some(id)) { c.start *= k; c.duration *= k; c.at.iter_mut().for_each(|t| *t *= k) }
             }
             for s in out.scenes.iter_mut().filter(|s| s.id == id) { *s = scene.clone() }
         }
@@ -181,7 +183,11 @@ pub fn apply(p: &Project, op: &Op) -> Res<Project> {
         "track.hide" => out.hidden_tracks = toggle(&p.hidden_tracks, op.str("kind"), op.yes("hidden")),
         "track.mute" => out.muted_tracks = toggle(&p.muted_tracks, op.str("kind"), op.yes("muted")),
         "caption.add" => { let c: Caption = op.get("caption")?; if !p.captions.iter().any(|x| x.id == c.id) { out.captions.push(c) } }
-        "caption.patch" => out.captions = swap(&p.captions, |x| x.id == id, &op.patch())?,
+        "caption.patch" => {
+            out.captions = swap(&p.captions, |x| x.id == id, &op.patch())?;
+            // Other words, or another length: the moments of the old words no longer fit.
+            for (c, old) in out.captions.iter_mut().zip(&p.captions).filter(|(c, _)| c.id == id) { if c.text != old.text || c.duration != old.duration { c.at.clear() } }
+        }
         "caption.delete" => out.captions.retain(|x| x.id != id),
         "caption.style" => out.caption_style = over(&p.caption_style, &op.patch())?,
         "layer.add" => { let l: Layer = op.get("layer")?; if !p.layers.iter().any(|x| x.id == l.id) { out.layers.push(l) } }
@@ -200,4 +206,20 @@ pub fn apply(p: &Project, op: &Op) -> Res<Project> {
         other => return crate::fail::no(format!("No edit called {other}")),
     }
     Ok(out)
+}
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+    #[test]
+    fn a_caption_keeps_the_moments_of_its_words_as_long_as_they_fit() {
+        let p: Project = shaped(&crate::model::PROJECT, &json!({"schema": 1, "id": "test-film", "name": "T", "brief": {"story": "A long enough story", "style": "stickman"}, "width": 1080, "height": 1920, "createdAt": 0, "updatedAt": 0,
+            "scenes": [{"id": "scene-001", "name": "S", "description": "", "duration": 4, "authored": 4, "rev": 1}], "captions": [{"id": "vo-1", "text": "one two three four", "sceneId": "scene-001", "start": 1, "duration": 2, "at": [0, 0.4, 1.2, 1.6]}]})).unwrap();
+        let after = |op: Value| apply(&p, &Op::read(&op).unwrap()).unwrap().captions.into_iter().map(|c| (c.text, c.at)).collect::<Vec<_>>();
+        let words = |t: &str, l: &[f64]| (t.to_string(), l.to_vec());
+        assert_eq!(after(json!({"type": "split", "what": "caption", "id": "vo-1", "at": 2, "as": "new"})), [words("one two", &[0.0, 0.4]), words("three four", &[0.2, 0.6])]);
+        assert_eq!(after(json!({"type": "scene.patch", "id": "scene-001", "patch": {"duration": 8}})), [words("one two three four", &[0.0, 0.8, 2.4, 3.2])]);
+        assert_eq!(after(json!({"type": "caption.patch", "id": "vo-1", "patch": {"start": 2}}))[0].1.len(), 4);
+        for patch in [json!({"text": "one two three five"}), json!({"duration": 1})] { assert!(after(json!({"type": "caption.patch", "id": "vo-1", "patch": patch}))[0].1.is_empty()) }
+    }
 }

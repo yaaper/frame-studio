@@ -8,7 +8,6 @@ use crate::exporter as X;
 use crate::fail::{Res, no};
 use crate::files::{self, base_name, inside, log, remove, size_of, text};
 use crate::js::{fixed, head, round};
-use crate::looks::looks;
 use crate::media as M;
 use crate::mix::out_size;
 use crate::model::*;
@@ -48,7 +47,7 @@ static SHAPES: LazyLock<HashMap<&'static str, Option<Shape>>> = LazyLock::new(||
         ("answer", obj(vec![("kind", words(20)), ("text", Text(1, 1000))])),
         ("regenerate", obj(vec![("kind", words(20)), ("sceneId", scene_id())])),
         ("add", obj(vec![("kind", words(20)), ("after", or_null(scene_id())), ("text", Text(1, 1200)), ("seconds", Num(1.0, 60.0))])),
-        ("publish", obj(vec![("kind", words(20))])), ("resume", obj(vec![("kind", words(20))])),
+        ("publish", obj(vec![("kind", words(20))])), ("fit", obj(vec![("kind", words(20))])), ("score", obj(vec![("kind", words(20)), ("what", one(&["music", "sounds"])), ("text", crate::shape::text(1000))])), ("resume", obj(vec![("kind", words(20))])),
     ]);
     let options = || obj(vec![("height", Of(&[720.0, 1080.0])), ("fps", Of(FPS)), ("quality", one(&["draft", "good", "best"])), ("shape", one(&["film", "9:16", "4:5", "1:1", "16:9"])), ("sound", Bool), ("kit", crate::shape::otherwise(Bool, json!(false))), ("dir", Text(1, 500)), ("name", Text(1, 120))]);
     HashMap::from([
@@ -56,7 +55,7 @@ static SHAPES: LazyLock<HashMap<&'static str, Option<Shape>>> = LazyLock::new(||
         ("settings.get", None), ("settings.set", Some(S::patch_shape())), ("settings.reset", None), ("settings.pick", Some(obj(vec![("what", one(&["claudePath"]))]))),
         ("storage.places", None), ("storage.choose", Some(obj(vec![what(), ("usual", maybe(Bool))]))), ("storage.use", Some(obj(vec![what(), ("dir", Text(1, 500)), ("bring", Bool)]))), ("storage.stop", None), ("storage.open", Some(obj(vec![what()]))), ("storage.usage", None), ("storage.clean", None),
         ("claude.check", None), ("claude.login", None), ("claude.test", None),
-        ("projects.list", None), ("projects.create", Some(brief(Some(looks().iter().map(|s| s.id.clone()).collect())))), ("projects.open", id()), ("projects.rename", with(vec![("name", Text(1, 100))])), ("projects.duplicate", id()), ("projects.delete", id()), ("projects.import", None), ("projects.reveal", id()),
+        ("projects.list", None), ("projects.create", Some(brief(Some(crate::looks::on_offer())))), ("projects.open", id()), ("projects.rename", with(vec![("name", Text(1, 100))])), ("projects.duplicate", id()), ("projects.delete", id()), ("projects.import", None), ("projects.reveal", id()),
         ("project.op", with(vec![("op", Any), ("live", maybe(Bool)), ("merge", maybe(words(80)))])), ("project.undo", id()), ("project.redo", id()), ("project.act", with(vec![("action", act())])), ("project.stop", id()), ("project.dismiss", id()), ("project.attach", id()),
         ("project.snapshot", with(vec![("label", Text(1, 120))])), ("project.versions", with(vec![("sceneId", scene_id())])), ("project.snapshots", id()), ("project.restore", with(vec![("file", crate::shape::like(40, r"\A\d+\.json\z"))])),
         ("audio.import", with(vec![("kind", one(AUDIO_KINDS)), ("at", seconds())])), ("audio.use", with(vec![("item", item()), ("at", seconds())])), ("audio.peaks", with(vec![("file", words(240))])), ("audio.speak", with(vec![("text", Text(1, 3000)), ("at", seconds())])),
@@ -153,7 +152,7 @@ pub fn call(desk: &dyn Desk, name: &str, payload: Option<Value>) -> Res<Value> {
     let done = |r: Res| r.map(|_| Value::Null);
     match name {
         "window.full" => { desk.full_screen(a["on"] == true); Ok(Value::Null) }
-        "app.info" => Ok(json!({"version": desk.version(), "styles": looks().iter().map(|s| &s.id).collect::<Vec<_>>()})),
+        "app.info" => Ok(json!({"version": desk.version(), "styles": crate::looks::on_offer()})),
         "app.diagnostics" => diagnostics(desk, a["projectId"].as_str()),
         "settings.get" => Ok(json!(settings())),
         "settings.set" => Ok(json!(S::save(a.as_object().unwrap_or(&Default::default()))?)),
@@ -214,14 +213,16 @@ pub fn call(desk: &dyn Desk, name: &str, payload: Option<Value>) -> Res<Value> {
             let ext: Vec<&str> = M::AUDIO_EXT.iter().chain(&["mp4", "mov", "webm"]).copied().collect();
             let (mut t, kind) = (n("at"), s("kind"));
             let l = desk.pick_files("Sound", &ext, true);
-            for f in &l { let x = M::import_audio(id, f, kind)?; placed(id, M::clip(kind, &x.name, &x.file, x.duration), t, kind != "music")?; t += x.duration }
+            for f in &l { let x = M::import_audio(id, f, kind)?; let c = if kind == "narration" { M::voice(id, &x.name, &x.file, x.duration, "").0 } else { let mut c = M::clip(kind, &x.name, &x.file, x.duration); if kind == "music" { crate::sound::balance(&store::project(id)?, &mut c) } c }; placed(id, c, t, kind != "music")?; t += x.duration }
             Ok(json!({"added": l.len()}))
         }
         "audio.use" => {
             let x = M::take_sound(id, s("item"))?;
             let left = total(&store::project(id)?) - n("at");
             let music = x.kind == "music";
-            placed(id, Audio { duration: if music && left > 1.0 { x.duration.min(left) } else { x.duration }, volume: if music { 0.5 } else { 0.8 }, fade_out: if music { 1.5 } else { 0.0 }, ..M::clip(&x.kind, &x.name, &x.file, x.duration) }, n("at"), !music).map(|_| Value::Null)
+            let mut c = M::clip(&x.kind, &x.name, &x.file, x.duration);
+            if music { crate::sound::balance(&store::project(id)?, &mut c) }
+            placed(id, Audio { duration: if music && left > 1.0 { x.duration.min(left) } else { x.duration }, volume: if music { c.volume } else { 0.8 }, fade_out: if music { 1.5 } else { 0.0 }, ..c }, n("at"), !music).map(|_| Value::Null)
         }
         "audio.peaks" => { let Some(f) = inside(&at(id, ""), s("file")).filter(|f| s("file").starts_with("audio/") && f.exists()) else { return no("That sound is missing from the project") }; M::peaks(&f, &at(id, "previews")) }
         "audio.treat" => {
@@ -230,7 +231,7 @@ pub fn call(desk: &dyn Desk, name: &str, payload: Option<Value>) -> Res<Value> {
             let t = M::treat(id, &c, &a["patch"])?;
             done(store::change(id, store::undoable(), |p| for x in p.audio.iter_mut().filter(|x| x.id == c.id) { *x = Audio { scene_id: x.scene_id.clone(), start: x.start, volume: x.volume, name: x.name.clone(), ..t.clone() } }))
         }
-        "audio.speak" => { let (file, d) = M::speak(id, s("text"))?; placed(id, M::clip("narration", &head(&format!("Voice: {}", s("text")), 80), &file, d), n("at"), true).map(|_| Value::Null) }
+        "audio.speak" => { let (file, d) = M::speak(id, s("text"))?; placed(id, M::voice(id, &head(&format!("Voice: {}", s("text")), 80), &file, d, s("text")).0, n("at"), true).map(|_| Value::Null) }
         "layer.image" => {
             let own = a["item"].as_str().and_then(|k| M::saved().into_iter().find(|x| x.id == k && x.kind == "image"));
             let l = own.as_ref().map_or_else(|| desk.pick_files("Pictures", M::IMAGE_EXT, true), |o| vec![user_dir("library").join(&o.file)]);

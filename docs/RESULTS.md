@@ -78,15 +78,36 @@ Whole exports, from pressing the button to the checked file, 1080p, 30 frames a 
 
 `npm run bench` repeats most of this, opens nothing on the screen, and writes `docs/bench.json`.
 
+## A film with a voice and reference pictures
+
+Made on 24 December 2026 by the packaged program with the real Claude Code, a voice on the same laptop and a picture program, in a hidden window: Cartoon world, 25 s, six scenes.
+
+| Step | Time |
+|---|---|
+| Story, storyboard, words for the post | 1 min 51 s |
+| Voice for six scenes, 75 s, while the pictures were made | |
+| Five reference pictures, three of them also redrawn as SVG | 5 min 5 s |
+| Six scenes, nine minutes of it before the first one | 12 min 53 s |
+| Review, three scenes improved | 1 min 53 s |
+| Export, 1080p | 52 s |
+
+- Every scene asked for the moment of at least one word, 15 in all
+- An independent speech recogniser agreed with the word times, apart from its own habit of being 0.2 s early, except for one word of 53 that was half a second late
+- No scene links to a picture. The suitcase and the clerk can be recognised from theirs, though people stay the simple figures of the look
+
+## A film with its own music and sounds
+
+Made on 24 December 2026 by the packaged program with the real Claude Code and a voice on the same laptop: Paper theatre, 16 s, four scenes, no reference pictures. Ready after 13 min 42 s, export another 18 s. Writing and playing the music took about a minute, making the sounds as well. The film has five players in its band and 23 sounds of its own. Both scripts ran at the first try.
+
 ## Known limits
 
 **Not tested**
 
 - **Video chips other than NVIDIA and Intel.** Those of AMD, Apple, Windows devices and small ARM boards are called the way their documentation says. What happens when one fails was tested with stand-ins
 - **Windows and macOS.** Only Linux works. The part that draws exact frames has to be written for each system
-- **Making a film with the real Claude Code since 0.2.0.** Tested with the stand-in. That includes the hook, the comparison with earlier films and the words for a post
+- **Word times with other voices and languages.** Measured with one English voice. In languages without spaces between words, captions fall back to sharing the time by length
 - **The new package, installed.** It was unpacked and run, not installed
-- **How it sounds.** Levels, lengths and peaks were measured. Nobody has listened to the music, the effects or a mix yet
+- **How it sounds.** Levels, lengths, moments and peaks are measured. Whether a score is good can only be heard
 
 **How it behaves**
 

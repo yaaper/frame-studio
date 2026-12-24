@@ -12,20 +12,26 @@ export interface VideoStyle {
   /** Height of the caption band, as a share of the frame. Scenes are composed around it. */
   captionY: number
   /** How this look shows words when the person leaves captions to the app. */
-  captionLook: 'plain' | 'strip' | 'words' | 'spoken'
+  captionLook: 'plain' | 'strip' | 'words' | 'spoken' | 'paper'
   /** Colour of the word being said, in the spoken look. */
   captionAccent: string
   captionSize: number
+  /** What the captions of new films look like, where that changed. Films made before keep theirs. */
+  captionFresh?: { font: string; caps: boolean }
   /** Captions in capitals. */
   captionCaps: boolean
   /** This look is made to be told by a voice, so narration starts switched on. */
   narrated: boolean
+  /** Kept for films that were made in it. New films cannot choose it. */
+  retired?: boolean
   /** Sample brief shown as a starting point. */
   prompt: string
 }
 /** The looks and their fonts. The engine reads the same file. */
 export const FONT_FILES: Record<string, { file: string; weight: string; stretch?: string }> = book.fonts
-export const STYLES = book.looks as VideoStyle[]
-export const styleById = (id: string) => STYLES.find((s) => s.id === id) ?? STYLES[0]
+const ALL = book.looks as VideoStyle[]
+/** The looks a new film can have. */
+export const STYLES = ALL.filter((s) => !s.retired)
+export const styleById = (id: string) => ALL.find((s) => s.id === id) ?? ALL[0]
 /** Captions the way this look draws them. */
-export const captionStyleOf = (id: string, width: number) => { const s = styleById(id); return { look: s.captionLook, color: s.captionColor, accent: s.captionAccent, size: Math.round(s.captionSize * Math.min(1, width / 1080)), y: s.captionY, font: null, weight: null, align: 'center' as const } }
+export const captionStyleOf = (id: string, width: number) => { const s = styleById(id); return { look: s.captionLook, color: s.captionColor, accent: s.captionAccent, size: Math.round(s.captionSize * Math.min(1, width / 1080)), y: s.captionY, font: s.captionFresh?.font ?? null, weight: null, align: 'center' as const, ...(s.captionFresh && { caps: s.captionFresh.caps }) } }

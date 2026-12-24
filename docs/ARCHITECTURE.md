@@ -20,6 +20,8 @@ The window uses the page engine that comes with the system (WebKitGTK on Linux),
 | `store`, `storage`, `files`, `settings` | saving, undo, versions, moving films to another disk |
 | `film`, `serve` | the film page, and what a page may load |
 | `production`, `stage`, `prompts`, `agent`, `claude` | working with Claude Code |
+| `speech`, `sketch` | where the words of a recording are; reference pictures |
+| `sound`, `band` | the music and the noises made for a film; the band that plays |
 | `variety`, `publish` | keeping a new film apart from the last ones; the words, cover and AI label for a post |
 | `lint`, `checks`, `draw`, `canvas_linux`, `picture` | trying scenes out and drawing exact frames |
 | `exporter`, `encoder`, `mix`, `media` | MP4, the video chip, sound, voice, pictures, the library |
@@ -35,6 +37,8 @@ Each scene is one HTML file: drawing, styles, and one call to `RM.scene(id, buil
 - `resources/lib/world.js`: small 3D sets with a moving camera, light, shadows and depth, drawn on canvas
 - `resources/lib/hand.js`: pencil, chalk, marker and pen lines, paper and boards, about fifty small ready drawings
 - `resources/lib/scrap.js`: the evidence page with its route and camera, brush ink, printed dots, close-up portraits, hands and comic figures
+- `resources/lib/paper.js`: the paper theatre, cut layers, jointed puppets, lamp light
+- `resources/lib/score.js`: what music and sounds are written with
 - `resources/lib/player.js`: puts scenes in order, adds transitions, captions, titles and hand edits, plays sound, answers the window
 
 All of this was written for this project. `engine/src/film.rs` joins the scenes into one `film.html`. Each scene lives in its own shadow root, so styles cannot leak.
@@ -46,7 +50,7 @@ All of this was written for this project. `engine/src/film.rs` joins the scenes 
 3. `resources/plugin/skills/style-<id>/SKILL.md`: the rules of the look, in one page
 4. `node scripts/make-previews.ts <id>` draws the preview, the poster and the thumbnail
 
-The unit tests fail if any of these is missing.
+A few seconds of music for the preview go into `scripts/scores/<id>.js`. The unit tests fail if any of these is missing. A look that is not offered any more is marked `retired` and stays for the films made in it.
 
 ## One project, two views
 
@@ -64,6 +68,44 @@ Director and Editor are two layouts over that same state and the same player. Th
 Only the scene in the middle plays. Its neighbours, the storyboard and the timeline use the small stills every scene keeps of itself.
 
 Sounds and captions belong to a scene and are placed relative to it, so they follow when scenes move. A scene that is too short for its voice is made longer before it is drawn. When the words of the voice change, only those scenes are spoken and captioned again.
+
+## The voice leads (`speech.rs`)
+
+The voice is recorded before a scene is drawn, and then listened to. `speech.rs` finds the stretches of speech and the pauses between them, and shares the words out so that long pauses fall on full stops and every stretch holds about as many words as fit into it. There is no speech model, so it works with any voice and any language that puts spaces between words, and takes a fraction of a second.
+
+Measured on 338 captions of five narrated films whose word times are known (one voice, English):
+
+| | Typical error | More than half a second off | Worst |
+|---|---|---|---|
+| Sharing the time by the length of the words, as before | 0.27 s | 28% | 2.0 s |
+| Using the pauses | 0.07 s | 2% | 1.0 s |
+
+The numbers in `odd` were chosen on these films. Chosen on four of them and tried on the fifth, 0 to 10% of the captions were more than half a second off.
+
+The times are kept with the recording (`speech` and `said` in `project.json`), and three things use them:
+
+- **Captions** appear with their first word, and the word being said is lit when it is said
+- **Pictures.** Claude is told when each word begins. A scene asks for the moment with `s.said('ticket')`, so it stays right when the voice is recorded again. A word that nobody says is reported, and never breaks a scene
+- **Music** goes down 5 dB while someone speaks and comes back in the pauses. `Clip::duck` holds the curve, and preview and export both follow it. The level comes from measuring the voice and the track: 9.5 dB under the voice while it speaks, 4.5 dB in the pauses. The switch is in the Inspector, and films made before are left as they are
+
+## Every film has its own sound (`sound.rs`, `band.rs`, `score.js`)
+
+There is no shelf of loops and effects. Claude writes two scripts for each film, and they run in the same locked page that scenes run in.
+
+- **`music.js`** writes notes for a small band. It is written after the voice is recorded, while the reference pictures are being made, so it costs no extra time then. `band.rs` plays it on sampled instruments: every player on a thread of their own, set to a level, put into one room, and onto a warm, old, clean or distant tape. The app sends music back that repeats its bars, ignores the cuts, or never stops
+- **`sounds.js`** builds every noise for its moment. It is written last, when the scenes are final. The material is 336 real recordings in 64 families (`resources/takes`) and shaped layers, laid into the room of the place. Every noise is a clip of its own on the timeline, with a name that says what is heard
+
+**Moments.** A scene marks what can be heard, `s.hit('cup lands on the table', 1.3)`. The app keeps these moments with the scene, and `sounds.js` asks for them by name. A noise is placed so that its loud part falls on the moment, however long it swells before. In the tests they are less than 60 ms apart.
+
+**Following the cut.** Both scripts ask for scenes, words and moments instead of holding numbers. When Claude redraws a scene or the voice is recorded again, they are played again by themselves. After a change by hand, **Fit them to the cut again** does the same, without Claude. Only when a moment or a word is gone does Claude have to look at them.
+
+A script that does not work goes back to Claude with the reason, twice at most. A film never fails because of its sound. A track of the person's own can take the place of the music: it is made as long as the film and laid under the voice.
+
+## Reference pictures (`sketch.rs`)
+
+Optional, for each film. Claude writes `pictures.json` next to the storyboard: up to six people, places, things or moments, each described on its own. The program from Settings draws them, three at a time, while the voice is recorded. Claude then reads them before it draws the scenes that need them. If its command contains `{from}`, the program is also asked to redraw people and things as SVG, with a group for each part. Those shapes may be used in a scene, because shapes are code.
+
+A picture itself never gets into the film: a scene that links to one is refused (`lint.rs`). An SVG that holds anything but shapes is thrown away. A picture that fails is left out, and the film is made without it.
 
 ## Hand edits stay out of Claude's files
 

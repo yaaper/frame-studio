@@ -40,6 +40,10 @@ Read `reference/kit.md` for the whole kit API and `reference/example.html` for a
 7. Draw at the film's size, given in the task (`viewBox` to match).
 8. The caption band is reserved: when the storyboard has captions, keep people, props and lettering out of the band the app names in its message. Never draw caption text inside a scene.
 
+## Moments that can be heard
+
+Nothing in a scene makes a sound by itself. Mark every moment where something would be heard, with the exact time of the contact: `tl.to('.cup', { y: 0, duration: 0.2, ease: 'power3.in' }, 1.1); s.hit('cup lands on the table', 1.3)`. Two to six in a scene: steps, hands on things, doors, paper, a coat, something that falls. Name what touches what. The sounds are built from these names later.
+
 ## Editable elements
 
 Give the 3 to 8 things a person would want to change a `data-el="short-id"`, and list them in `scene.json`. Figures made with `s.figure` register themselves under their cast name.

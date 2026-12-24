@@ -39,7 +39,8 @@
       "../resources/lib": "studio/lib",
       "../resources/plugin": "studio/plugin",
       "../resources/reference": "studio/reference",
-      "../resources/sounds": "studio/sounds",
+      "../resources/takes": "studio/takes",
+      "../resources/band": "studio/band",
       "../resources/styles": "studio/styles",
       "../THIRD-PARTY-NOTICES.md": "THIRD-PARTY-NOTICES.md"
     },

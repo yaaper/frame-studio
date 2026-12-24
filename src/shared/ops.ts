@@ -22,12 +22,12 @@ export const Op = z.discriminatedUnion('type', [
   /** Cut a sound, caption, title or picture in two at a moment of the film. */
   z.object({ type: z.literal('split'), what: z.enum(['audio', 'caption', 'layer']), id: key, at: z.number().min(0).max(3600), as: key }),
   z.object({ type: z.literal('audio.add'), clip: AudioClip }),
-  z.object({ type: z.literal('audio.patch'), id: key, patch: only(AudioClip.omit({ id: true, file: true, source: true, raw: true, speed: true, level: true, clean: true })) }),
+  z.object({ type: z.literal('audio.patch'), id: key, patch: only(AudioClip.omit({ id: true, file: true, source: true, raw: true, speed: true, level: true, clean: true, speech: true, said: true })) }),
   z.object({ type: z.literal('audio.delete'), id: key }),
   z.object({ type: z.literal('track.mute'), kind: z.enum(AUDIO_KINDS), muted: z.boolean() }),
   z.object({ type: z.literal('track.hide'), kind: z.enum(HIDEABLE), hidden: z.boolean() }),
   z.object({ type: z.literal('caption.add'), caption: Caption }),
-  z.object({ type: z.literal('caption.patch'), id: key, patch: only(Caption.omit({ id: true })) }),
+  z.object({ type: z.literal('caption.patch'), id: key, patch: only(Caption.omit({ id: true, at: true })) }),
   z.object({ type: z.literal('caption.delete'), id: key }),
   z.object({ type: z.literal('caption.style'), patch: only(CaptionStyle) }),
   z.object({ type: z.literal('layer.add'), layer: Layer }),
@@ -70,7 +70,8 @@ function split(p: Project, op: Extract<Op, { type: 'split' }>): Project {
   if (op.what === 'layer') return { ...p, layers: two(p.layers, (c) => c.start, () => ({}), (c, len) => ({ start: c.start + len, enter: 'none' as const })) }
   // The words are shared out by how much of the caption lies on each side.
   const cut = (text: string, k: number) => { const w = text.split(/\s+/); const n = Math.min(w.length - 1, Math.max(1, Math.round(w.length * k))); return w.length < 2 ? [text, text] : [w.slice(0, n).join(' '), w.slice(n).join(' ')] }
-  return { ...p, captions: two(p.captions, (c) => absStart(p, c), (c, len) => ({ text: cut(c.text, len / c.duration)[0] }), (c, len) => ({ start: c.start + len, text: cut(c.text, len / c.duration)[1] })) }
+  return { ...p, captions: two(p.captions, (c) => absStart(p, c), (c, len) => { const text = cut(c.text, len / c.duration)[0]; return { text, ...(c.at && { at: c.at.slice(0, text.split(/\s+/).length) }) } },
+    (c, len) => { const [a, text] = cut(c.text, len / c.duration); return { start: c.start + len, text, ...(c.at && { at: a === text ? [] : c.at.slice(a.split(/\s+/).length).map((t) => Math.max(0, +(t - len).toFixed(4))) }) } }) }
 }
 
 export function applyOp(p: Project, op: Op): Project {
@@ -86,7 +87,7 @@ export function applyOp(p: Project, op: Op): Project {
       const scene: Scene = { ...old, ...patch, ...(old.rev === 0 && patch.duration != null ? { authored: patch.duration } : {}) }
       const k = scene.fit === 'stretch' ? scene.duration / old.duration : 1
       const retime = <T extends { sceneId: string | null; start: number; duration: number }>(c: T, len: boolean): T => (c.sceneId === op.id && k !== 1 ? { ...c, start: c.start * k, duration: len ? c.duration * k : c.duration } : c)
-      return { ...p, scenes: p.scenes.map((s) => (s.id === op.id ? scene : s)), audio: p.audio.map((a) => retime(a, false)), captions: p.captions.map((c) => retime(c, true)) }
+      return { ...p, scenes: p.scenes.map((s) => (s.id === op.id ? scene : s)), audio: p.audio.map((a) => retime(a, false)), captions: p.captions.map((c) => { const x = retime(c, true); return x !== c && x.at ? { ...x, at: x.at.map((t) => t * k) } : x }) }
     }
     case 'scene.move': {
       const s = p.scenes.find((x) => x.id === op.id)
@@ -145,7 +146,11 @@ export function applyOp(p: Project, op: Op): Project {
     case 'track.hide': return { ...p, hiddenTracks: op.hidden ? [...new Set([...p.hiddenTracks, op.kind])] : p.hiddenTracks.filter((k) => k !== op.kind) }
     case 'track.mute': return { ...p, mutedTracks: op.muted ? [...new Set([...p.mutedTracks, op.kind])] : p.mutedTracks.filter((k) => k !== op.kind) }
     case 'caption.add': return p.captions.some((x) => x.id === op.caption.id) ? p : { ...p, captions: [...p.captions, op.caption] }
-    case 'caption.patch': return { ...p, captions: swap(p.captions, op.id, op.patch) }
+    case 'caption.patch': {
+      // Other words, or another length: the moments of the old words no longer fit.
+      const same = (c: Caption) => (op.patch.text ?? c.text) === c.text && (op.patch.duration ?? c.duration) === c.duration
+      return { ...p, captions: p.captions.map((c) => { if (c.id !== op.id) return c; const { at, ...rest } = c; return { ...rest, ...(at && same(c) && { at }), ...op.patch } }) }
+    }
     case 'caption.delete': return { ...p, captions: without(p.captions, op.id) }
     case 'caption.style': return { ...p, captionStyle: { ...p.captionStyle, ...op.patch } }
     case 'layer.add': return p.layers.some((x) => x.id === op.layer.id) ? p : { ...p, layers: [...p.layers, op.layer] }

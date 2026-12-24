@@ -66,6 +66,8 @@ export const Scene = z.object({
   /** Revision of the scene files. 0 means nothing has been drawn yet. */
   rev: z.number().int().min(0).default(0),
   elements: z.array(ElementMeta).default([]),
+  /** What can be heard in the scene, and when, in the time it was animated for. */
+  hits: z.array(z.object({ text: z.string().max(80), at: num(0, 600) })).max(80).optional(),
   overrides: z.record(z.string(), Override).default({}),
   /** Your own name for a part of the scene, and whether it is locked. Neither changes the picture. */
   marks: z.record(z.string(), z.object({ name: z.string().min(1).max(60), locked: z.boolean() }).partial()).default({})
@@ -93,7 +95,12 @@ export const AudioClip = z.object({
   raw: RelPath.nullable().default(null),
   speed: num(0.5, 2).default(1),
   level: z.boolean().default(false),
-  clean: z.boolean().default(false)
+  clean: z.boolean().default(false),
+  /** How much softer music gets while someone speaks. Left out means not at all. */
+  dip: num(0, 1).optional(),
+  /** Only for a voice: where it speaks, and when each word begins, in seconds of the file. */
+  speech: z.array(z.object({ from: num(0, 36000), to: num(0, 36000) })).max(2000).optional(),
+  said: z.array(z.object({ text: z.string().max(80), at: num(0, 36000) })).max(6000).optional()
 })
 export type AudioClip = z.infer<typeof AudioClip>
 
@@ -102,7 +109,9 @@ export const Caption = z.object({
   text: z.string().max(240),
   sceneId: z.string().regex(SCENE_ID).nullable().default(null),
   start: num(0, 3600),
-  duration: num(0.1, 60)
+  duration: num(0.1, 60),
+  /** When each word is said, counted from the start of the caption. */
+  at: z.array(num(0, 60)).max(240).optional()
 })
 export type Caption = z.infer<typeof Caption>
 
@@ -132,7 +141,7 @@ export const Layer = z.object({
 })
 export type Layer = z.infer<typeof Layer>
 
-export const CAPTION_LOOKS = ['plain', 'strip', 'words', 'spoken'] as const
+export const CAPTION_LOOKS = ['plain', 'strip', 'words', 'spoken', 'paper'] as const
 export const CaptionStyle = z.object({
   look: z.enum(CAPTION_LOOKS).default('plain'),
   size: num(24, 140).default(58),
@@ -143,7 +152,9 @@ export const CaptionStyle = z.object({
   /** Null follows the look of the film. */
   font: z.string().max(60).nullable().default(null),
   weight: num(100, 900).nullable().default(null),
-  align: z.enum(ALIGNS).default('center')
+  align: z.enum(ALIGNS).default('center'),
+  /** Capitals or not. Left out, the look decides. */
+  caps: z.boolean().optional()
 })
 export type CaptionStyle = z.infer<typeof CaptionStyle>
 
@@ -166,7 +177,9 @@ export const Brief = z.object({
   music: z.string().max(120).default('auto'),
   sfx: z.boolean().default(true),
   pacing: z.enum(['calm', 'balanced', 'quick']).default('balanced'),
-  colors: z.string().max(200).default('')
+  colors: z.string().max(200).default(''),
+  /** Have reference pictures made before the scenes are drawn. */
+  pictures: z.boolean().optional()
 })
 export type Brief = z.infer<typeof Brief>
 
@@ -208,6 +221,17 @@ export const Publish = z.object({
   cover: z.object({ sceneId: z.string().regex(SCENE_ID), frame: z.number().int().min(0).max(11) }).nullable().optional()
 })
 export type Publish = z.infer<typeof Publish>
+/** A picture Claude looks at while it draws. It is never part of the film. drawing is the same subject as shapes. */
+export const Reference = z.object({
+  id: z.string().regex(/^[a-z0-9][a-z0-9-]{0,30}$/),
+  kind: z.enum(['person', 'place', 'thing', 'moment']),
+  name: z.string().max(60),
+  prompt: z.string().max(2000),
+  scenes: z.array(z.string().regex(SCENE_ID)).max(30).default([]),
+  file: RelPath,
+  drawing: RelPath.optional()
+})
+export type Reference = z.infer<typeof Reference>
 export const GEN_STAGES = ['idle', 'story', 'scenes', 'review', 'edit', 'done', 'failed', 'cancelled'] as const
 export const Project = z.object({
   schema: z.literal(1),
@@ -234,6 +258,7 @@ export const Project = z.object({
     })
     .default({ stage: 'idle', session: null, error: null, ask: null }),
   publish: Publish.nullable().optional(),
+  pictures: z.array(Reference).max(12).optional(),
   createdAt: z.number(),
   updatedAt: z.number(),
   version: z.number().int().default(1)

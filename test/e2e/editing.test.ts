@@ -58,7 +58,7 @@ test('trims a scene on the timeline', async () => {
   await until(() => s.project(id).scenes[0].duration === 3, 'undo')
 })
 test('adds sound, moves it, mutes the track, changes only its volume', async () => {
-  await call(s.page, 'audio.use', { id, item: 'thud', at: 1 })
+  await call(s.page, 'audio.use', { id, item: 'thud-1', at: 1 })
   await until(() => s.project(id).audio.length === 1, 'the sound')
   const clip = s.page.locator('.clip[data-tone=sfx]')
   const r = (await clip.boundingBox())!
@@ -107,9 +107,9 @@ test('the inspector changes the real film: words, colour, easing', async () => {
 })
 test('splits a sound and a caption at the playhead without losing anything', async () => {
   const a = s.project(id).audio[0]; const start = 3 * s.project(id).scenes.findIndex((x: any) => x.id === a.sceneId) + a.start
-  await call(s.page, 'project.op', { id, op: { type: 'audio.delete', id: a.id } }); await call(s.page, 'audio.use', { id, item: 'on-the-clock', at: 0 }); void start
+  await call(s.page, 'project.op', { id, op: { type: 'audio.delete', id: a.id } }); await call(s.page, 'audio.use', { id, item: 'bed-rain-1', at: 0 }); void start
   await until(() => s.project(id).audio.length === 1, 'music'); const m = s.project(id).audio[0]
-  await seekFrame(s.page, 60); await s.page.locator('.clip[data-tone=music]').click(); await s.page.keyboard.press('s'); await until(() => s.project(id).audio.length === 2, 'two halves')
+  await seekFrame(s.page, 60); await s.page.locator('.clip[data-tone=sfx]').click(); await s.page.keyboard.press('s'); await until(() => s.project(id).audio.length === 2, 'two halves')
   const [x, y] = [...s.project(id).audio].sort((p: any, q: any) => p.offset - q.offset); near(x.duration, 2); near(y.offset, x.offset + 2); near(x.duration + y.duration, m.duration); assert.equal(y.source, m.source)
   await s.page.keyboard.press('Control+z'); await until(() => s.project(id).audio.length === 1, 'undo')
   await s.page.locator('.clip[data-tone=text]').last().click(); const c = s.project(id).captions[0]; await seekFrame(s.page, 30); await s.page.locator('.clip[data-tone=text][aria-label^="New caption"]').click(); await s.page.getByRole('button', { name: 'Split the selected clip at the playhead' }).click()

@@ -6,6 +6,7 @@ use crate::js::{head, json as js_json};
 use crate::model::Audio;
 use crate::run::{command, ffmpeg, finish, run, sound_length};
 use crate::settings::{resources, settings, user_dir};
+use crate::speech::{self, Heard};
 use crate::store::at;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
@@ -17,14 +18,21 @@ use unicode_normalization::UnicodeNormalization;
 pub const AUDIO_EXT: &[&str] = &["mp3", "wav", "m4a", "aac", "ogg", "flac"];
 pub const IMAGE_EXT: &[&str] = &["png", "jpg", "jpeg", "webp"];
 pub const NOTE_EXT: &[&str] = &["txt", "md"];
-#[derive(Clone, Debug, Serialize, Deserialize)]
-pub struct Sound { pub id: String, pub kind: String, pub name: String, #[serde(default)] pub note: String, pub file: String, pub duration: f64, pub source: String }
+#[derive(Clone, Debug, Serialize)]
+pub struct Sound { pub id: String, pub kind: String, pub name: String, pub note: String, pub file: String, pub duration: f64, pub source: String }
+/// The recordings that come with the app, one by one, for placing by hand.
 pub fn sounds() -> &'static [Sound] {
-    static ALL: LazyLock<Vec<Sound>> = LazyLock::new(|| fs::read_to_string(resources("sounds/library.json")).ok().and_then(|t| serde_json::from_str(&t).ok()).unwrap_or_default());
+    static ALL: LazyLock<Vec<Sound>> = LazyLock::new(|| crate::sound::TAKES.as_array().into_iter().flatten().flat_map(|f| {
+        let about = f["about"].as_str().unwrap_or("").to_string();
+        f["takes"].as_array().cloned().unwrap_or_default().into_iter().filter_map(move |t| {
+            let id = t["id"].as_str()?.to_string();
+            let mut name = id.replace("bed-", "").replace('-', " ");
+            name[..1].make_ascii_uppercase();
+            Some(Sound { file: format!("{id}.mp3"), kind: "sfx".into(), name, note: about.clone(), duration: t["seconds"].as_f64()?, source: "A real recording, free to use".into(), id })
+        })
+    }).collect());
     &ALL
 }
-/// The bundled sound a file in a film came from.
-pub fn sound_of(a: &Audio) -> Option<&'static Sound> { let f = a.raw.as_ref().unwrap_or(&a.file); sounds().iter().find(|s| f.ends_with(&format!("/{}", s.file))) }
 
 fn safe_name(s: &str) -> String {
     let t: String = s.nfkd().filter(|c| c.is_ascii_alphanumeric() || "_-. ".contains(*c)).collect();
@@ -46,7 +54,7 @@ fn bring(from: &Path, to: &Path) -> Res { if let Some(d) = to.parent() { fs::cre
 pub struct Taken { pub file: String, pub duration: f64, pub kind: String, pub name: String }
 /// Copies a bundled or saved sound into the film, so the film never depends on the library.
 pub fn take_sound(id: &str, item: &str) -> Res<Taken> {
-    let (from, file, t) = if let Some(s) = sounds().iter().find(|x| x.id == item) { (resources("sounds").join(&s.file), s.file.clone(), (s.duration, &s.kind, &s.name)) }
+    let (from, file, t) = if let Some(s) = sounds().iter().find(|x| x.id == item) { (resources("takes").join(&s.file), s.file.clone(), (s.duration, &s.kind, &s.name)) }
         else if let Some(s) = saved().iter().find(|x| x.id == item) { return { let rel = format!("audio/library/{}", base_name(&s.file)); if !at(id, &rel).exists() { bring(&user_dir("library").join(&s.file), &at(id, &rel))? } Ok(Taken { file: rel, duration: s.duration, kind: s.kind.clone(), name: s.name.clone() }) } }
         else { return no("That sound is not in the library") };
     let rel = format!("audio/library/{file}");
@@ -69,7 +77,7 @@ pub fn import_audio(id: &str, src: &Path, kind: &str) -> Res<Taken> {
     Ok(Taken { file: rel, duration, kind: kind.into(), name: title(src) })
 }
 /// A name ending in .png proves nothing. The picture has to open.
-fn opens(src: &Path) -> Res {
+pub fn opens(src: &Path) -> Res {
     let mut c = command(ffmpeg());
     c.args(["-v", "error", "-i", &text(src), "-frames:v", "1", "-f", "null", "-"]);
     if finish(c, "", 20).code != 0 { return no(format!("“{}” is not a picture the studio can open", called(src))) }
@@ -84,7 +92,12 @@ pub fn import_image(id: &str, src: &Path) -> Res<(String, String)> {
     Ok((rel, title(src)))
 }
 pub fn clip(kind: &str, name: &str, file: &str, source: f64) -> Audio {
-    Audio { id: uid(5), kind: kind.into(), name: name.into(), file: file.into(), scene_id: None, start: 0.0, offset: 0.0, duration: source, source, volume: 1.0, fade_in: 0.0, fade_out: 0.0, muted: false, raw: None, speed: 1.0, level: false, clean: false }
+    Audio { id: uid(5), kind: kind.into(), name: name.into(), file: file.into(), scene_id: None, start: 0.0, offset: 0.0, duration: source, source, volume: 1.0, fade_in: 0.0, fade_out: 0.0, muted: false, raw: None, speed: 1.0, level: false, clean: false, dip: 0.0, speech: vec![], said: vec![] }
+}
+/// A voice that has been listened to: it knows where it speaks and, when the words are known, when each of them begins.
+pub fn voice(id: &str, name: &str, file: &str, source: f64, words: &str) -> (Audio, Heard) {
+    let h = speech::hear(&at(id, file), words);
+    (Audio { speech: h.speech.clone(), said: h.said.clone(), ..clip("narration", name, file, source) }, h)
 }
 /// Speed, levelling and noise reduction are worked into a new file, so what is heard here is exactly what is exported. The recording itself is never touched.
 pub fn treat(id: &str, a: &Audio, patch: &Value) -> Res<Audio> {
@@ -115,8 +128,11 @@ pub fn treat(id: &str, a: &Audio, patch: &Value) -> Res<Audio> {
     let source = sound_length(&at(id, &file));
     if source == 0.0 { return no("The sound could not be changed") }
     let k = a.speed / speed;
+    let (mut heard, mut said) = (a.speech.clone(), a.said.clone());
+    for s in &mut heard { s.from *= k; s.to *= k }
+    for w in &mut said { w.at *= k }
     let offset = (a.offset * k).min((source - 0.05).max(0.0));
-    Ok(Audio { speed, level, clean, file, raw: (!plain).then_some(raw), source, offset, duration: (a.duration * k).min(source - offset).max(0.05), ..a.clone() })
+    Ok(Audio { speed, level, clean, file, raw: (!plain).then_some(raw), source, offset, duration: (a.duration * k).min(source - offset).max(0.05), speech: heard, said, ..a.clone() })
 }
 /// Something to show Claude next to a request: a picture, or a page of notes.
 pub fn attach(id: &str, src: &Path) -> Res<Value> {
@@ -130,16 +146,19 @@ pub fn attach(id: &str, src: &Path) -> Res<Value> {
     let url = (!note).then(|| format!("{}/{}", origin(&format!("p-{id}")), address(&file)));
     Ok(json!({"file": file, "name": head(&called(src), 80), "url": url}))
 }
+/// A sound as plain numbers, one channel, 8000 a second.
+pub fn samples(file: &Path) -> Res<Vec<i16>> {
+    let r = run(ffmpeg(), &["-v", "error", "-i", &text(file), "-ac", "1", "-ar", "8000", "-f", "s16le", "-"]);
+    if r.code != 0 { return no(format!("“{}” could not be read", called(file))) }
+    Ok(r.out.chunks_exact(2).map(|b| i16::from_le_bytes([b[0], b[1]])).collect())
+}
 /// The shape of a sound measured from the file itself, at 100 points a second.
 pub fn peaks(file: &Path, cache_dir: &Path) -> Res<Value> {
     let st = fs::metadata(file)?;
     let when = st.modified().ok().and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok()).map_or(0, |d| d.as_millis());
     let cache = cache_dir.join(format!("peaks-{}.json", &hash(format!("{}{}{when}", called(file), st.len()))[..16]));
     if let Ok(v) = read_json(&cache) { return Ok(v) }
-    let r = run(ffmpeg(), &["-v", "error", "-i", &text(file), "-ac", "1", "-ar", "8000", "-f", "s16le", "-"]);
-    if r.code != 0 { return no(format!("“{}” could not be read", called(file))) }
-    let pcm: Vec<i32> = r.out.chunks_exact(2).map(|b| i32::from(i16::from_le_bytes([b[0], b[1]])).abs()).collect();
-    let points: Vec<f64> = pcm.chunks(80).map(|c| crate::js::round(f64::from(c.iter().copied().max().unwrap_or(0)) / 32768.0 * 1000.0) / 1000.0).collect();
+    let points: Vec<f64> = samples(file)?.chunks(80).map(|c| crate::js::round(f64::from(c.iter().map(|x| i32::from(*x).abs()).max().unwrap_or(0)) / 32768.0 * 1000.0) / 1000.0).collect();
     let v = json!({"peaks": points, "perSecond": 100});
     write(&cache, js_json(&v))?;
     Ok(v)
@@ -177,7 +196,7 @@ fn add(s: Saved) -> Res { let _one = SHELF.lock(); let mut l = vec![s]; l.extend
 pub fn library() -> Vec<Value> {
     let base = origin("media");
     let own = saved().into_iter().map(|s| json!({"id": s.id, "kind": s.kind, "name": s.name, "note": "", "url": if s.kind == "scene" { format!("{base}/library/{}/frame.jpg", s.file) } else { format!("{base}/library/{}", address(&s.file)) }, "duration": s.duration, "builtIn": false, "source": "Added by you", "style": s.style}));
-    let ours = sounds().iter().map(|s| json!({"id": s.id, "kind": s.kind, "name": s.name, "note": s.note, "url": format!("{base}/sounds/{}", s.file), "duration": s.duration, "builtIn": true, "source": s.source}));
+    let ours = sounds().iter().map(|s| json!({"id": s.id, "kind": s.kind, "name": s.name, "note": s.note, "url": format!("{base}/takes/{}", s.file), "duration": s.duration, "builtIn": true, "source": s.source}));
     own.chain(ours).collect()
 }
 pub fn add_to_library(kind: &str, src: &Path) -> Res {

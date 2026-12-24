@@ -1,0 +1,7 @@
+GeneralUser GS 2.0.3, by S. Christian Collins. Only the instruments that this app uses were kept.
+
+License v2.0
+
+License of the complete work: You may use GeneralUser GS without restriction for your own music creation, private or commercial. This SoundFont bank is provided to the community free of charge. Please feel free to use it in your software projects, and to modify the SoundFont bank or its packaging to suit your needs.
+
+License of contained samples: GeneralUser GS inherits the usage rights of the samples contained within, all of which allow full use in music production, including the ability to make profit from musical recordings created with GeneralUser GS. Many of the samples are original, but some were taken from other banks freely (and legally) available on the Internet from various SoundFont websites. Because GeneralUser GS originated as a personal project with no intention for publication, its author cannot be completely sure where all of the samples originated.

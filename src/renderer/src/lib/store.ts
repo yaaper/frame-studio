@@ -15,7 +15,7 @@ export type PanelTab = 'media' | 'scenes' | 'layers' | 'audio' | 'assets'
 export type Draft = Omit<Brief, 'style'> & { style: string }
 /** A new film starts with what Settings says. Without a fixed look there, the one used last stays. */
 export function blankDraft(last = STYLES[0].id, s?: Settings | null): Draft {
-  const { style: fixed, ...film } = s?.film ?? { style: '', seconds: 30, aspect: '9:16' as const, captions: 'auto' as const, language: 'English', music: 'auto', sfx: true, pacing: 'balanced' as const }
+  const { style: fixed, ...film } = s?.film ?? { style: '', seconds: 30, aspect: '9:16' as const, captions: 'auto' as const, language: 'English', music: 'auto', sfx: true, pacing: 'balanced' as const, pictures: false }
   const style = fixed || last
   return { story: '', title: '', message: '', format: null, colors: '', narration: styleById(style).narrated, ...film, style }
 }

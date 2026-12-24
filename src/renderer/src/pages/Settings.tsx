@@ -98,8 +98,9 @@ function Film() {
       <Row name="Pacing"><Segments label="Pacing" value={f.pacing} onChange={(pacing) => void film({ pacing })} options={PACES} /></Row>
       <Pick name="Captions" value={f.captions} list={CAPTION_NAMES} onChange={(captions) => film({ captions })} />
       <Row name="Language on screen"><TextField aria-label="Language on screen" value={f.language} maxLength={60} onSave={(language) => { if (language.trim()) void film({ language }) }} /></Row>
-      <Pick name="Music" value={f.music} list={[['auto', 'Let Claude choose'], ['off', 'None']]} onChange={(music) => film({ music })} />
+      <Pick name="Music" value={f.music} list={[['auto', 'Written for each film'], ['off', 'None']]} onChange={(music) => film({ music })} />
       <Toggle name="Sound effects" on={f.sfx} onChange={(sfx) => void film({ sfx })} />
+      <Toggle name="Reference pictures" hint="Claude draws from pictures made for the film. Needs a picture program, see Voice and pictures." on={f.pictures} onChange={(pictures) => void film({ pictures })} />
     </Part>
   )
 }
@@ -158,12 +159,18 @@ function Claude() {
 function Voice() {
   const s = useStudio((x) => x.settings!)
   return (
-    <Part title="Voice" note="Optional. Any speech program on this computer works, as long as it reads text and writes a WAV file. Without one, narration is shown as captions.">
+    <div className="setting-pair"><Part title="Voice" note="Optional. Any speech program on this computer works, as long as it reads text and writes a WAV file. Without one, narration is shown as captions.">
       <div className="folder">
         <div><strong>Command</strong><small>The text arrives on standard input. Put <code>{'{out}'}</code> where the WAV file goes. Leave it empty for no voice.</small></div>
         <TextField value={s.voiceCommand} aria-label="Voice command" placeholder="speak --voice amy.model --write {out}" onSave={(voiceCommand) => void save({ voiceCommand })} />
       </div>
     </Part>
+    <Part title="Reference pictures" note="Optional. A picture program can draw the people, places and props of a film before the scenes. Claude looks at them while it draws. They are never part of the video, which stays code from the first frame to the last.">
+      <div className="folder">
+        <div><strong>Command</strong><small>The description arrives on standard input. Put <code>{'{out}'}</code> where the PNG file goes. If the program can also redraw a picture as SVG, add <code>{'{from}'}</code>: then <code>{'{out}'}</code> ends in .svg, and people and props can be moved and recoloured part by part. The descriptions go to whatever service the program uses.</small></div>
+        <TextField value={s.pictureCommand} aria-label="Picture command" placeholder="draw --to {out} {from}" onSave={(pictureCommand) => void save({ pictureCommand })} />
+      </div>
+    </Part></div>
   )
 }
 function Speed() {
@@ -205,7 +212,7 @@ function Help() {
   )
 }
 
-const TABS: [SettingsTab, string, () => ReactNode][] = [['storage', 'Storage', Storage], ['film', 'New films', Film], ['export', 'Export', Export], ['workspace', 'Workspace', Space], ['claude', 'Claude', Claude], ['voice', 'Voice', Voice], ['speed', 'Performance', Speed], ['keys', 'Shortcuts', Keys], ['help', 'Help', Help]]
+const TABS: [SettingsTab, string, () => ReactNode][] = [['storage', 'Storage', Storage], ['film', 'New films', Film], ['export', 'Export', Export], ['workspace', 'Workspace', Space], ['claude', 'Claude', Claude], ['voice', 'Voice and pictures', Voice], ['speed', 'Performance', Speed], ['keys', 'Shortcuts', Keys], ['help', 'Help', Help]]
 export function SettingsPage() {
   const ready = useStudio((x) => !!x.settings)
   const tab = useStudio((x) => x.settingsTab)

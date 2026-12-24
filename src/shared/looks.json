@@ -49,7 +49,7 @@
       ],
       "captionFont": "Reel Text",
       "captionColor": "#fbf6ea",
-      "captionY": 0.815,
+      "captionY": 0.74,
       "captionLook": "strip",
       "captionAccent": "#fbf6ea",
       "captionSize": 52,
@@ -58,33 +58,37 @@
       "prompt": "A suitcase goes missing between two stations. Follow its claim ticket from the luggage desk to the night train, and end on two possible explanations. Do not say which one is true."
     },
     {
-      "id": "cartoon-world",
-      "name": "Cartoon world",
-      "blurb": "Outlined cartoon people in small places with real depth. One moving camera per shot, a date in the corner and every spoken word lit up.",
-      "goodFor": "True stories told by a voice: history, science, how things came to be",
-      "technique": "Built sets, moving camera, spoken captions",
+      "id": "paper-theatre",
+      "name": "Paper theatre",
+      "blurb": "A small stage of coloured paper. Scissor-cut sets in layers, puppets with brass pins, lamp light through tracing paper, everything moved by hand.",
+      "goodFor": "True stories, history, crime and mystery, warm or strange tales with people in them",
+      "technique": "Cut-paper layers with real depth, jointed puppets, twelve drawings a second",
       "fonts": [
         {
           "family": "Reel Text",
           "weight": "800"
+        },
+        {
+          "family": "Reel Serif",
+          "weight": "400"
         }
       ],
       "captionFont": "Reel Text",
-      "captionColor": "#ffffff",
-      "captionY": 0.71,
-      "captionLook": "spoken",
-      "captionAccent": "#ffd84a",
-      "captionSize": 76,
-      "captionCaps": true,
+      "captionColor": "#1d2836",
+      "captionY": 0.72,
+      "captionLook": "paper",
+      "captionAccent": "#b8432a",
+      "captionSize": 66,
+      "captionCaps": false,
       "narrated": true,
-      "prompt": "The strangest marathon ever run. St. Louis, 1904. One runner takes a ride in a car. One stops for apples and falls asleep. The winner is kept going with brandy. Tell it year by year and end with the marathon today."
+      "prompt": "In 1951 a lighthouse keeper on a rock in the North Sea finds a second cup on his table, still hot. He lives alone. Tell it in his own words, and let us see him find out who drinks with him."
     },
     {
       "id": "stickman",
       "name": "Stickman",
       "blurb": "Bold stick people on plain white. Quick cuts, big reactions, and colour only on the thing that matters.",
       "goodFor": "Psychology, money, what if questions, jokes with a point",
-      "technique": "Marker-thick figures, ready-drawn props, spoken captions",
+      "technique": "Marker-thick figures, ready-drawn props, handwritten captions",
       "fonts": [
         {
           "family": "Reel Text",
@@ -92,14 +96,18 @@
         }
       ],
       "captionFont": "Reel Text",
-      "captionColor": "#ffffff",
+      "captionColor": "#17151a",
       "captionY": 0.74,
       "captionLook": "spoken",
-      "captionAccent": "#ffd23f",
+      "captionAccent": "#d8452e",
       "captionSize": 76,
       "captionCaps": true,
       "narrated": true,
-      "prompt": "Why do you replay embarrassing moments at night? Your brain thinks it is protecting you. Everyone else forgot within a day. End on one trick that stops the replay."
+      "prompt": "Why do you replay embarrassing moments at night? Your brain thinks it is protecting you. Everyone else forgot within a day. End on one trick that stops the replay.",
+      "captionFresh": {
+        "font": "Reel Hand",
+        "caps": false
+      }
     },
     {
       "id": "ink-line",
@@ -189,7 +197,7 @@
       ],
       "captionFont": "Reel Serif",
       "captionColor": "#f6ead2",
-      "captionY": 0.84,
+      "captionY": 0.74,
       "captionLook": "plain",
       "captionAccent": "#ffc98a",
       "captionSize": 58,
@@ -215,13 +223,36 @@
       ],
       "captionFont": "Reel Wide",
       "captionColor": "#ffffff",
-      "captionY": 0.84,
+      "captionY": 0.74,
       "captionLook": "plain",
       "captionAccent": "#ffd84a",
       "captionSize": 58,
       "captionCaps": false,
       "narrated": false,
       "prompt": "Procrastination does not cost you today. It costs you the person you would have been in a year. End on one thing to do right now."
+    },
+    {
+      "id": "cartoon-world",
+      "name": "Cartoon world",
+      "blurb": "Outlined cartoon people in small places with real depth. One moving camera per shot, a date in the corner and every spoken word lit up.",
+      "goodFor": "True stories told by a voice: history, science, how things came to be",
+      "technique": "Built sets, moving camera, spoken captions",
+      "fonts": [
+        {
+          "family": "Reel Text",
+          "weight": "800"
+        }
+      ],
+      "captionFont": "Reel Text",
+      "captionColor": "#ffffff",
+      "captionY": 0.71,
+      "captionLook": "spoken",
+      "captionAccent": "#ffd84a",
+      "captionSize": 76,
+      "captionCaps": true,
+      "narrated": true,
+      "prompt": "The strangest marathon ever run. St. Louis, 1904. One runner takes a ride in a car. One stops for apples and falls asleep. The winner is kept going with brandy. Tell it year by year and end with the marathon today.",
+      "retired": true
     }
   ]
 }

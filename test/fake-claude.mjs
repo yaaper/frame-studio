@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Stands in for Claude Code in tests. Speaks the same stream format and writes real files.
-// FAKE_MODE: ok | no-post | broken-once | always-broken | slow | crash | limit | outside | no-hook | never-hook
+// FAKE_MODE: ok | bad-sound | no-post | broken-once | always-broken | slow | crash | limit | outside | no-hook | never-hook
 import fs from 'node:fs'
 import path from 'node:path'
 const args = process.argv.slice(2)
@@ -26,10 +26,12 @@ async function write(file, text) {
   out({ type: 'user', message: { content: [{ type: 'tool_result', tool_use_id: id, is_error: false }] } })
 }
 const finish = (text, ok = true) => { out({ type: 'result', subtype: ok ? 'success' : 'error_during_execution', is_error: !ok, result: text, permission_denials: [] }); process.exit(ok ? 0 : 1) }
-export const scene = (id, seconds, color, broken) => [`<style>.frame{background:${color}}h1{position:absolute;left:120px;top:700px;font:700 150px "Reel Wide";color:#fff;margin:0}.b{position:absolute;left:120px;top:1100px;width:200px;height:200px;background:#f7c548}</style><div class="frame" data-scene="${id}"><h1 data-el="word">Hello</h1><div class="b" data-el="square"></div></div><script>RM.scene('${id}', (s) => { ${broken ? 'nope.nope()' : ''}; s.tl.fromTo('.b', { x: 0 }, { x: 600, duration: ${seconds - 0.2}, ease: 'sine.inOut' }, 0) })</script>`,
+export const scene = (id, seconds, color, broken) => [`<style>/* ${/The voice is recorded/.test(prompt) ? 'spoken' : 'silent'} */.frame{background:${color}}h1{position:absolute;left:120px;top:700px;font:700 150px "Reel Wide";color:#fff;margin:0}.b{position:absolute;left:120px;top:1100px;width:200px;height:200px;background:#f7c548}</style><div class="frame" data-scene="${id}"><h1 data-el="word">Hello</h1><div class="b" data-el="square"></div></div><script>RM.scene('${id}', (s) => { ${broken ? 'nope.nope()' : ''}; s.hit('square stops', ${seconds - 0.2}); s.tl.set('.b', { opacity: 1 }, s.said('voice', { or: 0 })); s.tl.fromTo('.b', { x: 0 }, { x: 600, duration: ${seconds - 0.2}, ease: 'sine.inOut' }, 0) })</script>`,
   JSON.stringify({ id, duration: seconds, elements: [{ id: 'word', name: 'The word', type: 'text' }, { id: 'square', name: 'Square', type: 'shape' }] })]
+// One colour for everything drawn in one run, another one in the next.
+const run = Math.floor(Date.now() / 1000)
 const colors = ['#24443c', '#6b2f2a', '#2b3a67', '#4d3b5e']
-async function draw(id, seconds, broken) { const [h, j] = scene(id, seconds, colors[(Number(id.slice(6)) + Math.floor(Date.now() / 1000)) % 4], broken); await write(`scenes/${id}/scene.html`, h); await write(`scenes/${id}/scene.json`, j) }
+async function draw(id, seconds, broken) { const [h, j] = scene(id, seconds, colors[(Number(id.slice(6)) + run) % 4], broken); await write(`scenes/${id}/scene.html`, h); await write(`scenes/${id}/scene.json`, j) }
 
 out({ type: 'system', subtype: 'init' })
 if (mode === 'limit') { out({ type: 'rate_limit_event', rate_limit_info: { status: 'rejected' } }); finish('usage limit reached', false) }
@@ -50,14 +52,29 @@ if (/cannot use this plan yet/.test(prompt)) {
   if (/publish\.json is missing/.test(prompt)) await write('publish.json', JSON.stringify(post))
   finish('A square crosses the frame.')
 }
+const music = `// One bass and a bell. The bell belongs to the square.
+RM.music((m) => {
+  m.title('A square goes for a walk')
+  m.band({ bass: 'upright-bass', bell: { play: 'vibraphone', level: -2 } })
+  m.scenes.forEach((s, i) => { m.walk('bass', s.at, 0.4, ['D2', i % 2 ? 'F2' : 'A2', null, 'E2'].slice(0, 2 + i), 80); m.note('bell', s.at + 0.2 + i * 0.1, 0.6, ['A5', 'G5', 'D5'][i % 3], 60, 0.002) })
+})`
+const sounds = `RM.sounds((f) => {
+  f.bed('the empty frame hums', 0, f.seconds, f.hum(2, [[110, 1], [164, 0.4]]), { db: -40 })
+  for (const s of f.scenes) f.put('the square stops', f.hit(s.id, 'square stops'), f.mix(f.take('wood-heavy'), f.gain(f.thump(120, 60, 0.05), 0.4)), { db: -14, pan: 0.3 })
+})`
+if (/THIS STEP: the music/.test(prompt)) { await write('music.js', mode === 'bad-sound' ? "RM.music((m) => { m.band({ a: 'kazoo' }) })" : music.replace('for a walk', /slower/.test(prompt) ? 'slowly' : 'for a walk')); finish('One bass follows the square.') }
+if (/THIS STEP: the sounds/.test(prompt)) { await write('sounds.js', mode === 'bad-sound' ? "RM.sounds((f) => { f.put('x', 1, f.take('trumpets')) })" : sounds); finish('The square is made of wood.') }
+if (/^The app played music\.js/.test(prompt)) { await write('music.js', music); finish('Fixed.') }
+if (/^The app played sounds\.js/.test(prompt)) { if (!/no recording called/.test(prompt) || !fs.existsSync('../logs/deaf')) await write('sounds.js', sounds); finish('Fixed.') }
 if (/^(You work inside .*)?Write publish\.json/.test(prompt)) {
   if (mode !== 'no-post') await write('publish.json', JSON.stringify({ ...post, title: 'The square that left' }))
   finish('New words are ready.')
 }
 if (/THIS STEP: story and storyboard only/.test(prompt)) {
   await write('creative-direction.json', JSON.stringify({ title: 'Test film', logline: 'A square crosses the frame.', format: { odd: true }, palette: { a: '#fff' }, cast: {}, arc: { kind: 'reversal', ending: 'answer' }, ...(/no-hook|never-hook/.test(mode) ? {} : { hook }) }))
-  await write('storyboard.json', JSON.stringify({ title: 'Test film', music: { track: 'quiet-rooms', volume: 0.5 }, scenes: [1, 2, 3].map((k) => ({ id: `scene-00${k}`, name: `Part ${k}`, narration: /Narration: Yes/.test(prompt) ? `This is what the voice says in part ${k}, and no more.` : '', description: `Part ${k} of the test`, duration: k + 1, transition: { type: k === 2 ? 'crossfade' : 'cut', duration: 0 }, sound: [{ sound: 'pop', at: 0.5 }], captions: k === 2 ? [{ text: 'A caption', at: 0.2, duration: 1 }] : [] })) }))
+  await write('storyboard.json', JSON.stringify({ title: 'Test film', scenes: [1, 2, 3].map((k) => ({ id: `scene-00${k}`, name: `Part ${k}`, narration: /Narration: Yes/.test(prompt) ? `This is what the voice says in part ${k}, and no more.` : '', description: `Part ${k} of the test`, duration: k + 1, transition: { type: k === 2 ? 'crossfade' : 'cut', duration: 0 }, captions: k === 2 ? [{ text: 'A caption', at: 0.2, duration: 1 }] : [] })) }))
   if (mode !== 'no-post') await write('publish.json', JSON.stringify(post))
+  if (/4\. pictures\.json/.test(prompt)) await write('pictures.json', JSON.stringify({ pictures: [['clerk', 'person'], ['yard', 'place'], ['wrong', 'thing']].map(([id, kind]) => ({ id, kind, name: `The ${id}`, prompt: `A plain drawing of the ${id} of this film.`, scenes: ['scene-001'] })) }))
   finish('A **square** crosses the frame.\n- Three scenes.')
 }
 if (/Which square/.test(prompt) && !/The answer: /.test(prompt)) {
