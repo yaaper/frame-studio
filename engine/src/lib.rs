@@ -35,6 +35,7 @@ pub mod stage;
 pub mod storage;
 pub mod store;
 pub mod timing;
+pub mod tone;
 pub mod variety;
 pub mod watch;
 pub mod wishes;

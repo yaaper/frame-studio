@@ -1,10 +1,10 @@
-// Pictures of every screen, for looking at. node test/shots.ts <empty folder> [names] [widthxheight] [film]
+// Pictures of every screen, for looking at. node test/shots.ts <empty folder> [names] [widthxheight] [film] [light or dark]
 // names: films, new, looks, library, settings, point, script, cutting, studio, export, or all. film: tall (made up, with a voice), wide (long, with chapters), or a part of the name of one of the examples.
 import fs from 'node:fs'
 import path from 'node:path'
 import { launch, root, shoot } from './app.ts'
 import { plantStory } from './stories.ts'
-const [home, only, size = '1440x900', film = 'tall'] = process.argv.slice(2)
+const [home, only, size = '1440x900', film = 'tall', theme = 'light'] = process.argv.slice(2)
 const want = (...n: string[]) => !only || only === 'all' || n.some((x) => only.split(',').includes(x))
 const [w, h] = size.split('x').map(Number)
 const films = path.join(home, 'videos/Projects')
@@ -13,12 +13,12 @@ if (!fs.existsSync(path.join(films, 'short-story'))) {
   for (const d of fs.readdirSync(path.join(root, 'examples'))) { const from = path.join(root, 'examples', d); if (!fs.statSync(from).isDirectory()) continue; const to = path.join(films, JSON.parse(fs.readFileSync(path.join(from, 'project.json'), 'utf8')).id); if (!fs.existsSync(to)) fs.cpSync(from, to, { recursive: true }) }
   plantStory(home); plantStory(home, { wide: true })
 }
-fs.writeFileSync(path.join(home, 'data/settings.json'), JSON.stringify({ claudePath: path.join(root, 'test/fake-claude.mjs') }))
+fs.writeFileSync(path.join(home, 'data/settings.json'), JSON.stringify({ claudePath: path.join(root, 'test/fake-claude.mjs'), theme }))
 const { app, page, errors } = await launch(home)
 page.setDefaultTimeout(6000)
 await page.resize(w, h)
 await page.waitForTimeout(1500)
-const shot = async (n: string) => { await shoot(page, path.join(home, 'shots', `${n}-${film}-${w}.png`)) }
+const shot = async (n: string) => { await shoot(page, path.join(home, 'shots', `${n}-${film}-${w}-${theme}.png`)) }
 const nav = (n: string) => page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name: n, exact: true }).click()
 const part = async (n: string, fn: () => Promise<void>) => { try { await fn() } catch (e) { console.log(`${n}: ${(e as Error).message.slice(0, 300)}`); await shot(`${n}-stuck`) } }
 if (want('films')) await part('films', async () => { await shot('films') })

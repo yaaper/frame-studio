@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import type { PanelTab } from '../lib/store'
 import { copySelected, cutScene, deleteSelected, duplicateSelected, pasteHeld, redo, setCinema, splitSelected, undo } from '../lib/actions'
-import { attempt } from '../lib/bridge'
 import { usePlace } from '../lib/place'
 import { player, usePlayer } from '../lib/player'
-import { closeProject, get, go, goSettings, openProject, set, takeSettings, useStudio } from '../lib/store'
+import { closeProject, get, go, goSettings, openProject, set, toneOf, useStudio } from '../lib/store'
+import { wearTheme } from '../lib/theme'
 import { sceneItems } from '../film/sceneMenu'
 import { ask, useOpenFilmMenu } from '../shell/filmMenu'
 import { IconButton, MenuList, type MenuItem } from '../ui/controls'
@@ -29,7 +29,8 @@ export function StudioMenus() {
   const live = useStudio((s) => s.live!)
   const sel = useStudio((s) => s.sel)
   const sceneId = useStudio((s) => s.sceneId)
-  const light = useStudio((s) => s.settings?.studio === 'light')
+  const dark = useStudio(toneOf) === 'dark'
+  const system = useStudio((s) => s.settings?.theme === 'system')
   const { shut } = usePanels()
   const outlines = usePlace((s) => s.outlines)
   const guides = usePlace((s) => s.guides)
@@ -58,7 +59,7 @@ export function StudioMenus() {
       { label: 'Left panel', icon: on(!shut.includes('left')), run: () => flipPanel('left') }, { label: 'Inspector', icon: on(!shut.includes('right')), run: () => flipPanel('right') }, { label: 'Timeline', icon: on(!shut.includes('tall')), run: () => flipPanel('tall') }, null,
       { label: 'Outline every part', icon: on(outlines), run: () => usePlace.setState({ outlines: !outlines }) }, { label: 'Safe area guides', icon: on(guides), run: () => usePlace.setState({ guides: !guides }) }, { label: 'Fit the film', run: () => usePlace.setState({ zoom: null, pan: { x: 0, y: 0 } }) }, { label: 'Full screen', keys: 'F', disabled: !drawn, run: () => setCinema(true) }, null,
       ...([[0.5, 'Play at half speed'], [1, 'Play at normal speed'], [2, 'Play at double speed']] as const).map(([k, label]) => ({ label, icon: on(rate === k), run: () => player.rate(k) })), null,
-      { label: 'Light colours', icon: on(light), run: () => void attempt('settings.set', { studio: light ? 'dark' : 'light' }).then((x) => x && takeSettings(x)) }, { label: 'Shortcuts', run: () => goSettings('keys') }
+      { label: 'Dark colours', icon: on(dark), run: () => void wearTheme(dark ? 'light' : 'dark') }, { label: 'Colours like my computer', icon: on(system), run: () => void wearTheme(system ? (dark ? 'dark' : 'light') : 'system') }, { label: 'Shortcuts', run: () => goSettings('keys') }
     ]],
     ['Scene', s ? sceneItems(s).map((x) => (x ? { ...x, icon: undefined } : x)) : [{ label: 'No scene is selected', disabled: true, run: () => {} }]]
   ]

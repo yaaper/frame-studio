@@ -28,7 +28,7 @@ The window uses the page engine that comes with the system (WebKitGTK on Linux),
 | `watch` | looks at a scene twice a second, the way a viewer would |
 | `lint`, `checks`, `draw`, `canvas_linux`, `picture` | trying scenes out and drawing exact frames |
 | `exporter`, `encoder`, `mix`, `media` | MP4, the video chip, sound, voice, pictures, the library |
-| `calls`, `app`, `bus` | the requests of the window, the window itself, news for it |
+| `calls`, `app`, `bus`, `tone` | the requests of the window, the window itself, news for it, light and dark around it |
 
 ## A film is a web page that can be asked for any moment
 
@@ -82,7 +82,9 @@ Everything else that shows the film uses the small stills every scene keeps of i
 
 **Title bar.** The app draws its own, which leaves more room for the film. Its buttons stand on the side where the system puts them. Settings can give the bar back to the system, and that counts from the next start.
 
-**Colours.** `styles/tokens.css` holds every colour of the window in three layers: a palette, the roles that colours have, and a few values that belong to one component. The mode stands on the root of the page (`data-mode`) and changes only the roles. Each mode also has its own prefix for class names (`ps-`, `ms-`, `cr-`, `su-`), so it cannot change another one by accident. Older parts of the Studio, such as the timeline, still have names without one.
+**Colours.** `styles/tokens.css` holds every colour of the window in three layers: a palette, the roles that colours have, and a few values that belong to one component. The root of the page says which mode is on (`data-mode`) and whether it is light or dark (`data-tone`). Each of these eight versions gives the same roles their colours, so nothing else has to know which one is on. What lies on something that never changes keeps its colours in both: marks on the film, and everything on the light box of the Cutting Room. Each mode also has its own prefix for class names (`ps-`, `ms-`, `cr-`, `su-`), so it cannot change another one by accident. Older parts of the Studio, such as the timeline, still have names without one.
+
+**Light or dark.** The setting `theme` is `system`, `light` or `dark`. With `system` the page goes by `prefers-color-scheme`, which the page engine hears from the desktop, also when it changes. `lib/store.ts` decides (`toneOf`) and puts it on the page (`wear`). The engine does what the page cannot do for itself (`tone.rs`): the ground of the window before there is a page (`ground`, held together with `tokens.css` by a test), both names on the root before the first script runs (`first_look`), and the lists and dialogs that the system draws. These follow the app, not the computer, also when the computer changes its mind or its theme is dark by name. `test/e2e/colours.test.ts` tries it with a stand-in for the desktop, on a private bus and a hidden screen, and films the start to see that no other colour flashes up.
 
 `test/e2e/director.test.ts` and `studio.test.ts` try the views in the running app. `test/stories.ts` makes up the films for that: with a voice, tall or wide, as long as wanted.
 

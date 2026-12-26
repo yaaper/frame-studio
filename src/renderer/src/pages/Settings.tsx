@@ -5,6 +5,7 @@ import { STYLES } from '../../../shared/styles'
 import { attempt } from '../lib/bridge'
 import { KEYS, MODE_LIST } from '../lib/keys'
 import { closeProject, goSettings, refreshPlaces, refreshProjects, set, takeSettings, toast, useStudio, type SettingsTab } from '../lib/store'
+import { THEMES, wearTheme } from '../lib/theme'
 import { Button, Confirm, Dialog, NumberField, Segments, Select, Switch, TextField } from '../ui/controls'
 import { Icon } from '../ui/icons'
 import { CAPTION_NAMES, options, PACES, SHAPE_NAMES } from './composer'
@@ -141,11 +142,12 @@ function Export() {
 }
 function Space() {
   const s = useStudio((x) => x.settings!)
+  const night = useStudio((x) => x.night)
   return (
     <Part title="Workspace">
       <Row name="Open films in" hint="Each film remembers where you left it. A film that is still being drawn always opens in Director."><Segments label="Open films in" value={s.openIn} onChange={(openIn) => void save({ openIn })} options={[{ value: 'director', label: 'Director' }, { value: 'studio', label: 'Studio' }]} /></Row>
       <Pick name="Way of directing" hint="For films you have not directed yet." value={s.mode} list={[...MODE_LIST.map((m): [typeof s.mode, string] => [m.id, m.name]), ['last', 'The one used last']]} onChange={(mode) => save({ mode })} />
-      <Row name="Colours of the Studio"><Segments label="Colours of the Studio" value={s.studio} onChange={(studio) => void save({ studio })} options={[{ value: 'dark', label: 'Dark' }, { value: 'light', label: 'Light' }]} /></Row>
+      <Row name="Colours" hint={s.theme === 'system' ? `System goes with your computer, which is set to ${night ? 'dark' : 'light'} right now.` : 'The same in every mode and on every page. System goes with your computer.'}><Segments label="Colours" value={s.theme} onChange={(theme) => void wearTheme(theme)} options={THEMES.map((t) => ({ value: t.id, label: <><Icon name={t.icon} size={16} />{t.name}</> }))} /></Row>
       <Row name="Title bar" hint="The app’s own bar leaves more room for the film. Counts from the next start."><Segments label="Title bar" value={s.frame} onChange={(frame) => void save({ frame })} options={[{ value: 'own', label: 'In the app' }, { value: 'system', label: 'From my computer' }]} /></Row>
       <Row name="Movement in the app" hint="Your films always keep their motion."><Segments label="Movement in the app" value={s.motion} onChange={(motion) => void save({ motion })} options={[{ value: 'system', label: 'Same as my computer' }, { value: 'less', label: 'Less' }]} /></Row>
     </Part>

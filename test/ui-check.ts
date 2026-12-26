@@ -1,6 +1,7 @@
-// Opens every screen at the usual and the smallest window size and measures what goes wrong most often: content past the edge
-// or cut off, controls under something else, unnamed buttons, targets that are too small, weak contrast, repeated ids.
-// node test/ui-check.ts [folder for pictures] [1920x1080,1366x768,1080x680]
+// Opens every screen at the usual and the smallest window size, in the light and in the dark version, and measures what goes wrong
+// most often: content past the edge or cut off, controls under something else, unnamed buttons, targets that are too small, weak
+// contrast, repeated ids. The pages without a film are looked at in the colours of all four modes.
+// node test/ui-check.ts [folder for pictures] [1920x1080,1366x768,1080x680] [light,dark]
 import fs from 'node:fs'
 import path from 'node:path'
 import { allFilms, call, openFilm, plant, studio, view, type Mode } from './e2e/helpers.ts'
@@ -17,7 +18,10 @@ const s = await studio((h) => {
     wishes: [note('w1', 'scene-001', 'he should look back once', { t: 1, element: 'the-man', spot: { x: 0.47, y: 0.6, w: 0, h: 0 } }), note('w2', 'scene-001', 'almost in a whisper', { t: 0.5, words: { from: 1, to: 3, text: 'looked twice at' } }), note('w3', 'scene-002', 'closer, and a little darker', { t: 0.8, state: 'done', reply: 'The camera stands closer to him now, and the light is lower.', changes: [{ sceneId: 'scene-002', from: 1, to: 2 }] }), note('w4', 'scene-003', 'more rain', { state: 'failed', reply: 'The new drawing did not work, so it was not used.' }), note('w5', null, 'a little slower everywhere')] as never,
     layers: [{ id: 'title', kind: 'text', name: 'Title', text: 'Your title', file: null, start: 0, duration: 3, x: 540, y: 340, width: 900, fontSize: 96, font: 'Reel Wide', color: '#ffffff', rotation: 0, opacity: 1, enter: 'rise', weight: 700, align: 'center', stroke: null, strokeWidth: 8, background: null, hidden: false, locked: false }] as never } })
   const [rest, last] = [(l: any[]) => l.filter((x) => x.sceneId !== 'scene-009'), 8]
-  change(h, a, (p) => ({ scenes: p.scenes.slice(0, last).map((x: any, i: number) => (i === 3 ? { ...x, state: 'review', problems: ['The title is close to the edge'] } : x)), bin: [{ scene: p.scenes[last], home: last }], audio: rest(p.audio), captions: rest(p.captions) }))
+  // Scenes that were changed, once to four times, so that every colour of the script's pages is there.
+  const revs = [1, 2, 3, 4, 5]
+  for (const [i, rev] of revs.entries()) for (let r = 2; r <= rev; r++) for (const e of ['html', 'json']) { const at = path.join(h, 'videos/Projects', a, 'history/scenes', `scene-00${i + 1}`); fs.copyFileSync(path.join(at, `r1.${e}`), path.join(at, `r${r}.${e}`)) }
+  change(h, a, (p) => ({ scenes: p.scenes.slice(0, last).map((x: any, i: number) => ({ ...x, rev: revs[i] ?? 1, ...(i === 3 ? { state: 'review', problems: ['The title is close to the edge'] } : {}) })), bin: [{ scene: p.scenes[last], home: last }], audio: rest(p.audio), captions: rest(p.captions) }))
   plantStory(h, { wide: true, scenes: 15 })
   change(h, plantStory(h, { id: 'only-a-plan', name: plan, scenes: 5, voice: false }), (p) => ({ gen: { ...p.gen, stage: 'plan' }, scenes: p.scenes.map((x: any, i: number) => ({ ...x, rev: 0, elements: [], ...(i === 2 ? { state: 'failed', problems: ['The drawing did not hold together.'] } : { state: 'planned' }) })) }))
   plant(h, 'kinetic-type', [1, 1], { publish: { title: 'A square went for a walk', description: 'A yellow square crosses an empty frame.', tags: ['square', 'yellow'], question: 'Where would you have gone?' } })
@@ -33,20 +37,28 @@ const item = async (menu: string, n: string) => { await page.locator('.su-menus 
 const away = () => page.keyboard.press('Escape')
 type View = [string, () => Promise<unknown>]
 const directing = (name: string): View[] => (['Point and Say', 'Marked Script', 'Cutting Room'] as const).map((m): View => [`${m}, ${name}`, mode(m)])
-const views: View[] = [
-  ['All films', () => allFilms(page)],
+const settings = async (t: string) => { await nav('Settings')(); await page.getByRole('navigation', { name: 'Settings' }).getByRole('button', { name: t, exact: true }).click() }
+/** The pages wear the colours of the mode the last film was in. The Studio has no side bar, so they are reached through Find there. */
+const pages = (m: Mode | 'Studio'): View[] => ([
+  ['All films', async () => { await allFilms(page); await openFilm(page, tall); await view(page, m); await allFilms(page) }],
   ['New film', async () => { await page.evaluate(() => localStorage.setItem('more', 'off')); await nav('New film')() }], ['New film, more settings', () => press('More settings')],
   ['Looks', nav('Looks')], ['Library', nav('Library')], ...['Sound effects', 'Voice', 'Pictures', 'Scenes'].map((k): View => [`Library, ${k}`, () => radio(k)]),
-  ...['Storage', 'New films', 'Export', 'Workspace', 'Claude', 'Voice and pictures', 'Performance', 'Shortcuts', 'Help'].map((t): View => [`Settings, ${t}`, async () => { await nav('Settings')(); await page.getByRole('navigation', { name: 'Settings' }).getByRole('button', { name: t, exact: true }).click() }]),
+  ...['Storage', 'New films', 'Export', 'Workspace', 'Claude', 'Voice and pictures', 'Performance', 'Shortcuts', 'Help'].map((t): View => [`Settings, ${t}`, () => settings(t)])
+] as View[]).map(([n, open]) => [`${n} (${m})`, open])
+const views: View[] = [
+  ...(['Marked Script', 'Cutting Room', 'Studio', 'Point and Say'] as const).flatMap(pages),
   ['Point and Say', async () => { await openFilm(page, tall); await view(page, 'Point and Say') }],
   ['Point and Say, writing a note', async () => { const b = await page.locator('.ps-pins').boundingBox(); await page.mouse.click(b.x + b.width * 0.7, b.y + b.height * 0.72); await page.locator('.ps-bubble').waitFor() }],
   ['Point and Say, the menu of a scene', async () => { await away(); await page.locator('.ps-scene').nth(1).hover(); await press('Actions for Two tickets'); await page.locator('.menu-list').waitFor() }],
   ['Find anything', async () => { await away(); await page.keyboard.press('Control+k'); await page.locator('.find').waitFor() }],
-  ['Marked Script', async () => { await away(); await view(page, 'Marked Script') }], ['Marked Script, writing a mark', () => press('This moment')],
+  ['Marked Script', async () => { await away(); await view(page, 'Marked Script') }], ['Marked Script, a word that was found', async () => { await page.locator('.ms-find input').fill('the'); await page.locator('.w[data-hit=now]').waitFor() }],
+  ...[2, 3, 4, 5].map((n): View => [`Marked Script, a page of colour ${n - 1}`, () => page.locator(`article[data-scene=scene-00${n}]`).evaluate((e) => { e.scrollIntoView({ block: 'center' }); return true })]),
+  ['Marked Script, writing a mark', async () => { await page.locator('.ms-find input').fill(''); await press('This moment') }],
   ['Cutting Room', mode('Cutting Room')], ['Cutting Room, writing on tape', () => page.keyboard.press('n')], ['Cutting Room, the bin', async () => { await away(); await page.locator('.cr-bin').click(); await page.locator('.cr-binlist li').waitFor() }],
-  ['Studio, Scenes', async () => { await view(page, 'Studio'); await tab('Scenes') }], ...['Script', 'Media', 'Audio', 'Assets', 'Layers'].map((t): View => [`Studio, ${t}`, () => tab(t)]),
+  ['Cutting Room, deleting for good', async () => { await press('Delete A smile for good'); await page.getByRole('dialog', { name: /for good/ }).waitFor() }],
+  ['Studio, Scenes', async () => { await away(); await view(page, 'Studio'); await tab('Scenes') }], ...['Script', 'Media', 'Audio', 'Assets', 'Layers'].map((t): View => [`Studio, ${t}`, () => tab(t)]),
   ['Studio, a title', () => page.locator('.layer-name').first().click()], ['Studio, a part', () => page.locator('.layer-row', { hasText: 'briefcase' }).locator('.layer-name').click()],
-  ['Studio, light colours', () => item('View', 'Light colours')], ['Studio, a sound', async () => { await item('View', 'Light colours'); await page.locator('.clip[data-tone=narration]').first().click() }],
+  ['Studio, a sound', () => page.locator('.clip[data-tone=narration]').first().click()],
   ['Studio, the whole film', () => press('Select nothing')], ['Studio, a menu', async () => { await page.locator('.su-menus > button', { hasText: 'Scene' }).click(); await page.locator('.menu-list').waitFor() }],
   ['Export', async () => { await away(); await press('Export') }],
   ['Export, done', async () => { await press('Back to the film'); await openFilm(page, small); await press('Export'); await press('Last export'); await page.locator('.ex-run[data-stage=done]').waitFor() }],
@@ -94,7 +106,7 @@ const measure = () => page.evaluate(() => {
   }
   /** What lies over a point of an element. Something that was opened on top of the page may do so, and so may a bar that the page scrolls under. */
   const cover = (e: Element, x: number, y: number) => {
-    const hit = document.elementFromPoint(x, y); if (!hit || e.contains(hit) || hit.contains(e) || hit.closest('.menu-list, .ps-bubble, .cr-binlist, .toasts')) return null
+    const hit = document.elementFromPoint(x, y); if (!hit || e.contains(hit) || hit.contains(e) || hit.closest('.menu-list, .ps-bubble, .cr-binlist, .toasts, .ms-find')) return null
     const above = line(hit); return above.some((p) => css(p).position === 'sticky' && !p.contains(e)) ? null : { hit, above: above.slice(0, above.findIndex((p) => p.contains(e))) }
   }
   if (document.documentElement.scrollWidth > W + 1) out.push(`page is ${document.documentElement.scrollWidth - W}px too wide`)
@@ -152,16 +164,17 @@ await page.waitForFunction(() => (window as any).ex?.stage === 'done', null, { t
 let bad = 0
 const sizes = (process.argv[3] ?? '1920x1080,1366x768,1080x680').split(',').map((x) => x.split('x').map(Number))
 if (process.argv[2]) fs.mkdirSync(process.argv[2], { recursive: true })
-for (const [w, h] of sizes) {
+for (const tone of (process.argv[4] ?? 'light,dark').split(',')) for (const [w, h] of sizes) {
   await page.resize(w, h)
+  await allFilms(page); await settings('Workspace'); await radio(tone === 'dark' ? 'Dark' : 'Light'); await page.waitForFunction((t) => document.documentElement.dataset.tone === t, tone)
   // A fault in the side bar is on every screen, and is told once.
   const told = new Set<string>()
   for (const [name, open] of views) {
-    try { await open() } catch (e) { bad++; console.log(`${w}×${h} ${name}: could not be opened. ${(e as Error).message.slice(0, 300)}`); continue }
+    try { await open() } catch (e) { bad++; console.log(`${w}×${h} ${tone} ${name}: could not be opened. ${(e as Error).message.slice(0, 300)}`); continue }
     await page.waitForTimeout(420)
     const r = (await measure()).filter((x) => !told.has(x)); bad += r.length
-    console.log(`${w}×${h} ${name}: ${r.length ? '' : 'clean'}`); for (const x of r) { told.add(x); console.log(`   ${x}`) }
-    if (process.argv[2]) await s.shoot(`${process.argv[2]}/${w}-${name.toLowerCase().replaceAll(/[ ,]+/g, '-')}.png`)
+    console.log(`${w}×${h} ${tone} ${name}: ${r.length ? '' : 'clean'}`); for (const x of r) { told.add(x); console.log(`   ${x}`) }
+    if (process.argv[2]) await s.shoot(`${process.argv[2]}/${w}-${tone}-${name.toLowerCase().replaceAll(/[ ,()]+/g, '-').replace(/-$/, '')}.png`)
   }
   await away()
 }

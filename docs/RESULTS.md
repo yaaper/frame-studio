@@ -1,16 +1,17 @@
 # Results
 
-Measured on 23 and 24 December 2026, and everything about the window again on 26 December 2026: Ubuntu 24.04, 13th Gen i5-13420H (12 threads), 31 GB memory.
+Measured on 23 and 24 December 2026, and everything about the window again on 26 December 2026, late in the evening: Ubuntu 24.04, 13th Gen i5-13420H (12 threads), 31 GB memory.
 
 ## Tests
 
 | | Result |
 |---|---|
-| Engine: film model, edits, checks and mixing against recorded answers; files, pictures, addresses, Claude's messages; choosing an encoder, black stretches, hooks, films that are alike, words for a post | 48 of 48 |
+| Engine: film model, edits, checks and mixing against recorded answers; files, pictures, addresses, Claude's messages; choosing an encoder, black stretches, hooks, films that are alike, words for a post; the colours that the engine and the window have to share | 49 of 49 |
 | Engine: scenes tried out and exported in the real page engine, also with stand-ins for a video chip that dies halfway, shows a wrong picture, or has room for three films only, and with a full disk; cuts that change no frame and no sound; undo, earlier drawings and sounds after a cut | 15 of 15 |
 | Window: timing, edits, cuts, captions, looks, moving parts | 37 of 37 |
 | Director: the three ways of directing, switching without losing anything, playing, the row of scenes, full screen, Find, the side bar | 18 of 18 |
 | Notes: written in every mode, one list, sent together, before and after, undo, failures, stop, the end of the app | 9 of 9 |
+| Light and dark: every mode and page in both, System follows the computer while the app is open, a choice of one's own stays, no flash of the other colour at the start | 8 of 8 |
 | Cutting Room: strips, scissors, the bin, chapters, a cut scene that is drawn again, films that are half drawn | 12 of 12 |
 | What was typed, chosen and selected is what is kept; finding words in the script, less motion, everything without a mouse | 18 of 18 |
 | Directing: right scene, right part, attachments, questions, broken drawings, going back | 9 of 9 |
@@ -27,7 +28,9 @@ Measured on 23 and 24 December 2026, and everything about the window again on 26
 | Settings: every choice is kept and does what it says | 7 of 7 |
 | Folders and raw material: same disk, other disk, stopped halfway, no room, drive not connected, folders that must be refused | 11 of 11 |
 | Export sizes, rates and shapes, the result, cancelling, security from inside a scene | 11 of 11 |
-| Every screen at 1920×1080, 1366×768 and 1080×680: overflow, names, target size, contrast, things that are cut off or covered | No findings |
+| Every screen at 1920×1080, 1366×768 and 1080×680, in light and in dark, and the pages in the colours of all four modes, 666 looks: overflow, names, target size, contrast, things that are cut off or covered | No findings |
+| System on a real GNOME desktop, hidden: its switch between light and dark flipped five times | The app followed within half a second |
+| Desktops that have no such switch, and only a theme that is dark by name or in its settings file | The app goes with them |
 | The five examples imported, played and compared with their MP4 | Average difference 3 to 5 of 255 |
 | The packaged program, unpacked and started with nothing but what the menu of the desktop gives it: find Claude Code, make a film, export it | Works. Every page process has its own process space and a system-call filter |
 

@@ -5,6 +5,7 @@ Write a story. Claude draws it as a short vertical film, scene by scene, on your
 - **Eight looks:** Living scrapbook, Paper theatre, Stickman, Ink line, Pencil sketch, Chalkboard, Silhouette, Kinetic type
 - **Director:** watch the film and say what should change, in one of three modes: Marked Script to mark words in the script, Cutting Room to move and cut the scenes as strips of film, Point and Say to click what bothers you in the picture. Claude works through all your notes, scene by scene
 - **Studio:** the same film with layers, an inspector, a six-track timeline and handles on everything in the picture
+- **Day and night:** every mode has a light and a dark version. The app goes with your computer, or with your own choice
 - **Light:** the engine is written in Rust and uses the page engine your system already has
 - **Local:** films are ordinary folders, kept where you choose, on an external drive too. The only thing that goes online is your own Claude Code
 

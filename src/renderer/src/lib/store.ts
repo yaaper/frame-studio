@@ -31,6 +31,8 @@ interface State {
   projects: ProjectCard[] | null
   claude: ClaudeStatus
   settings: Settings | null
+  /** The computer is set to dark. While Settings say light or dark, the page only hears its own choice here. */
+  night: boolean
   settingsTab: SettingsTab
   places: Record<FolderKind, Place> | null
   move: MoveState | null
@@ -68,24 +70,29 @@ interface State {
   toasts: Toast[]
   activity: Activity | null
 }
+const night = matchMedia('(prefers-color-scheme: dark)')
 const isMode = (m: unknown): m is DirectorMode => MODES.includes(m as DirectorMode)
 export const useStudio = create<State>(() => ({
-  page: 'films', projects: null, draft: blankDraft(), live: null, view: 'director', mode: 'point', fold: localStorage.getItem('fold') === 'on', jobs: {}, tabs: [], playScope: 'film', scope: 'scene', cinema: false, find: false, tab: 'scenes', saving: 0, unsaved: false, sceneId: null, sel: null, exporting: null, writing: null, before: null, resume: null, readNote: null, toasts: [], activity: null, settings: null, settingsTab: 'storage', places: null, move: null,
+  page: 'films', projects: null, draft: blankDraft(), live: null, view: 'director', mode: 'point', fold: localStorage.getItem('fold') === 'on', jobs: {}, tabs: [], playScope: 'film', scope: 'scene', cinema: false, find: false, tab: 'scenes', saving: 0, unsaved: false, sceneId: null, sel: null, exporting: null, writing: null, before: null, resume: null, readNote: null, toasts: [], activity: null, settings: null, night: night.matches, settingsTab: 'storage', places: null, move: null,
   claude: { state: 'checking', path: null, version: null, plan: null, detail: '', tested: null }
 }))
 export const set = useStudio.setState
 export const get = useStudio.getState
 
-/** The look of the whole window follows the mode. It is set on the page itself, so that every colour changes at once. */
-function wear({ view, mode, settings }: State) {
+/** Light or dark: what was chosen, or else what the computer says. */
+export const toneOf = ({ settings, night }: Pick<State, 'settings' | 'night'>) => (!settings || settings.theme === 'system' ? (night ? 'dark' : 'light') : settings.theme)
+/** The look of the whole window follows the mode and the tone. They are set on the page itself, so that every colour changes at once. */
+function wear(s: State) {
+  // Until the settings are here, the window keeps the colours it was opened with.
+  if (!s.settings) return
   const d = document.documentElement.dataset
-  const next = view === 'studio' ? 'studio' : mode
-  if (d.mode !== next) d.mode = next
-  const tone = view === 'studio' && settings?.studio === 'light' ? 'light' : ''
-  if ((d.tone ?? '') !== tone) { if (tone) d.tone = tone; else delete d.tone }
+  const [mode, tone] = [s.view === 'studio' ? 'studio' : s.mode, toneOf(s)]
+  if (d.mode !== mode) d.mode = mode
+  // Kept for as long as the window is open, in case its page has to be loaded once more.
+  if (d.tone !== tone || !sessionStorage.getItem('tone')) { d.tone = tone; sessionStorage.setItem('tone', tone) }
 }
 useStudio.subscribe(wear)
-wear(get())
+night.addEventListener('change', () => set({ night: night.matches }))
 // However full screen ends, the window of the system goes along.
 useStudio.subscribe((s, was) => { if (s.cinema !== was.cinema) void call('window.full', { on: s.cinema }).catch(() => {}) })
 

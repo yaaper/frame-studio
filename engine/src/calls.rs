@@ -30,6 +30,8 @@ pub trait Desk: Send + Sync {
     fn window(&self, what: &str);
     /// Whether the app draws the title bar itself, and which buttons this computer puts on which side of it.
     fn frame(&self) -> (bool, String);
+    /// Light, dark or like the computer was chosen anew. The page changes by itself, and this is for everything around it.
+    fn colours(&self);
     fn version(&self) -> String;
     fn locked(&self) -> bool;
     fn pick_files(&self, name: &str, ext: &[&str], many: bool) -> Vec<PathBuf>;
@@ -165,8 +167,12 @@ pub fn call(desk: &dyn Desk, name: &str, payload: Option<Value>) -> Res<Value> {
         "app.info" => { let (own, buttons) = desk.frame(); Ok(json!({"version": desk.version(), "styles": crate::looks::on_offer(), "ownFrame": own, "buttons": buttons})) }
         "app.diagnostics" => diagnostics(desk, a["projectId"].as_str()),
         "settings.get" => Ok(json!(settings())),
-        "settings.set" => Ok(json!(S::save(a.as_object().unwrap_or(&Default::default()))?)),
-        "settings.reset" => Ok(json!(S::reset()?)),
+        "settings.set" | "settings.reset" => {
+            let was = S::settings().theme;
+            let s = if name == "settings.reset" { S::reset()? } else { S::save(a.as_object().unwrap_or(&Default::default()))? };
+            if s.theme != was { desk.colours() }
+            Ok(json!(s))
+        }
         "settings.pick" => {
             let Some(f) = desk.pick_files("Claude Code", &[], false).into_iter().next() else { return Ok(json!(settings())) };
             let s = S::save_one("claudePath", text(&f))?;

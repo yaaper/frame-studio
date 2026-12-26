@@ -36,14 +36,16 @@ export async function shoot(page: Page, file: string, part?: string) {
 }
 /** The program under test: this repository's own build, or REEL_APP=<program> for an installed one. */
 export const program = () => process.env.REEL_APP ?? path.join(root, 'engine/target/debug/reel-maker')
-export async function launch(home: string): Promise<{ app: App; page: Page; errors: string[] }> {
+/** What a start of the app needs around it to be silent, out of sight and apart from the person's own films. */
+export async function surroundings(home: string): Promise<Record<string, string>> {
   fs.mkdirSync(home, { recursive: true })
   const env = { ...process.env, REEL_HOME: path.join(home, 'videos'), REEL_USER_DATA: path.join(home, 'data'), REEL_QUIET: '1', REEL_MUTE: '1', /* The input method of the desktop swallows some keys in a window that is not on it. */ GTK_IM_MODULE: 'gtk-im-context-simple' } as Record<string, string>
   // The way to the real screen is closed. REEL_DISPLAY=real opens it, and REEL_DISPLAY=<name> uses a hidden desktop that has the graphics card.
   if (process.env.REEL_DISPLAY && process.env.REEL_DISPLAY !== 'real') Object.assign(env, { WAYLAND_DISPLAY: process.env.REEL_DISPLAY, GDK_BACKEND: 'wayland' })
   else if (process.env.REEL_DISPLAY !== 'real') { Object.assign(env, { DISPLAY: await display(), GDK_BACKEND: 'x11' }); delete env.WAYLAND_DISPLAY }
-  return open(program(), env)
+  return env
 }
+export const launch = async (home: string): Promise<{ app: App; page: Page; errors: string[] }> => open(program(), await surroundings(home))
 /** Answers the next questions of the system's file dialogs. */
 export const choose = (home: string, files: string[]) => fs.writeFileSync(path.join(home, 'data/picks.json'), JSON.stringify(files))
 /** Lay a finished one-look film into the projects folder, the way the app itself stores it. */

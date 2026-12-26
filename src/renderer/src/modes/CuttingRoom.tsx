@@ -64,9 +64,9 @@ function LightBox({ here, chapters, scissors, onCut }: { here: ChapterView; chap
     if (!r || !el) return
     el.style.width = r.total > box.current!.clientWidth + 1 ? `${Math.ceil(r.total)}px` : '100%'
     for (const x of el.querySelectorAll<HTMLElement>('[data-hang]')) x.style.transform = `translateX(${r.slot(x.dataset.hang!) ?? -999}px)`
-    // Tapes on one strip lie below each other, each as close to its moment as there is room.
+    // Tapes on one strip lie below each other and lean the same way, each as close to its moment as there is room. So none covers the words of another.
     const low = new Map<string, number>()
-    for (const x of el.querySelectorAll<HTMLElement>('[data-stuck]')) { const id = x.dataset.stuck!; const len = Math.max(1, r.length(id)); const y = Math.max((low.get(id) ?? 28) + 27, Math.min(len - 12, Number(x.dataset.k) * len)); low.set(id, y); const q = r.spot(id, y / len); x.style.visibility = q ? '' : 'hidden'; if (q) x.style.transform = `translate(${(q.x - q.wide / 2 + 5).toFixed(1)}px, ${q.y.toFixed(1)}px) rotate(${(q.turn + Number(x.dataset.turn)).toFixed(4)}rad)` }
+    for (const x of el.querySelectorAll<HTMLElement>('[data-stuck]')) { const id = x.dataset.stuck!; const len = Math.max(1, r.length(id)); const y = Math.max((low.get(id) ?? 25) + 30, Math.min(len - 12, Number(x.dataset.k) * len)); low.set(id, y); const q = r.spot(id, y / len); x.style.visibility = q ? '' : 'hidden'; if (q) x.style.transform = `translate(${(q.x - q.wide / 2 + 5).toFixed(1)}px, ${q.y.toFixed(1)}px) rotate(${(q.turn + Number(x.dataset.turn)).toFixed(4)}rad)` }
     mark()
   }
   const mark = () => {
@@ -170,7 +170,7 @@ function LightBox({ here, chapters, scissors, onCut }: { here: ChapterView; chap
           <canvas ref={canvas} aria-hidden="true" />
           {here.scenes.map((s) => s.rev > 0 && <i key={s.id} className="cr-hook" data-hang={s.id} aria-hidden="true" />)}
           {planned.map((s) => <span key={s.id} className="cr-hang" data-hang={s.id}><button type="button" className="cr-tag" data-state={s.state} data-on={s.id === sceneId || undefined} aria-label={`Scene ${p.scenes.indexOf(s) + 1}, ${s.name}. Not drawn yet`} title={s.name} onClick={() => selectScene(s.id)} onContextMenu={(e) => popMenu(e, sceneItems(s))}><b>{p.scenes.indexOf(s) + 1}</b><small>{s.state === 'generating' ? 'Being drawn' : s.state === 'failed' ? 'Not drawn' : `${s.duration.toFixed(1)} s`}</small>{s.state === 'generating' && <i className="busy-line" />}</button></span>)}
-          {stuck.map(({ w, n, s, k }) => <button key={w.id} type="button" className="cr-stuck" data-stuck={s.id} data-k={k} data-turn={(chance(w.id)() - 0.5) * 0.14} data-state={w.state} aria-label={`Note ${n}: ${w.text}`} title={w.text} onClick={() => { selectScene(s.id); if (w.state === 'written') writeAgain(w) }}>{w.text}</button>)}
+          {stuck.map(({ w, n, s, k }) => <button key={w.id} type="button" className="cr-stuck" data-stuck={s.id} data-k={k} data-turn={(chance(s.id)() - 0.5) * 0.12 + (chance(w.id)() - 0.5) * 0.02} data-state={w.state} aria-label={`Note ${n}: ${w.text}`} title={w.text} onClick={() => { selectScene(s.id); if (w.state === 'written') writeAgain(w) }}>{w.text}</button>)}
           <i className="cr-now" ref={now} aria-hidden="true" />
           <span className="cr-label" ref={label} hidden={!name} aria-hidden="true">{name}</span>
           {chapters.filter((c) => c.i !== here.i).map((c) => <button key={c.i} type="button" className="cr-reel" data-chapter={c.i} aria-label={`Open chapter ${c.i + 1}, ${c.name}, ${c.scenes.length} scenes`} style={{ width: reel, ...(c.i < here.i ? { left: c.i * reel } : { right: (chapters.length - 1 - c.i) * reel }), '--tape': `var(${tapeOf(c.i)})` } as never} onClick={() => selectScene(c.scenes[0].id)}><i data-drawn={c.scenes.some((s) => s.rev > 0) || undefined} /><b>{c.i + 1}</b><span>{c.name}</span></button>)}
@@ -192,11 +192,13 @@ function Bin({ list, busy, onClose }: { list: Aside[]; busy: boolean; onClose: (
   const [gone, setGone] = useState<Aside | null>(null)
   const ref = useRef<HTMLDivElement>(null)
   useEffect(() => { ref.current?.querySelector<HTMLButtonElement>('button')?.focus({ preventScroll: true }) }, [])
-  return <div className="cr-binlist" ref={ref} role="dialog" aria-label="Bin" data-own-keys onKeyDown={(e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); onClose() } }}>
+  return <><div className="cr-binlist" ref={ref} role="dialog" aria-label="Bin" data-own-keys onKeyDown={(e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); onClose() } }}>
     <header><h3>In the bin</h3><IconButton icon="close" size={15} label="Close the bin" onClick={onClose} /></header>
     {!list.length ? <p className="quiet">Nothing is in here. Drop a strip on the bin to take it out of the film. It is kept, and you can bring it back.</p> : <ul>{[...list].reverse().map((b) => <li key={b.scene.id}><span className="cel" style={{ aspectRatio: `${p.width} / ${p.height}` }}>{b.scene.rev > 0 && <Still src={frameUrl(p.id, b.scene)} />}</span><span><strong>{b.scene.name}</strong><small>{b.scene.duration.toFixed(1)} s</small></span><Button disabled={busy} onClick={() => bringBack(b.scene.id)}>Bring back</Button><IconButton icon="trash" size={16} label={`Delete ${b.scene.name} for good`} disabled={busy} onClick={() => setGone(b)} /></li>)}</ul>}
-    {gone && <Confirm title={`Delete “${gone.scene.name}” for good?`} body="The scene and its sounds leave the bin. You can still undo it for as long as this film is open." action="Delete it" onClose={() => setGone(null)} onYes={() => void edit({ type: 'bin.delete', id: gone.scene.id }).then((ok) => { if (ok) toast(`“${gone.scene.name}” deleted`) })} />}
   </div>
+    {/* Outside of the bin, which has light words on dark in both versions of the room. */}
+    {gone && <Confirm title={`Delete “${gone.scene.name}” for good?`} body="The scene and its sounds leave the bin. You can still undo it for as long as this film is open." action="Delete it" onClose={() => setGone(null)} onYes={() => void edit({ type: 'bin.delete', id: gone.scene.id }).then((ok) => { if (ok) toast(`“${gone.scene.name}” deleted`) })} />}
+  </>
 }
 /** What is written on the strip that is selected, and the tape to write more. */
 function Tapes({ s, list }: { s: Scene | null; list: Numbered[] }) {

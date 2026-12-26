@@ -22,8 +22,8 @@ export interface Settings {
   /** Where a film opens, and the Director mode of a film that has none of its own yet. */
   openIn: 'director' | 'studio'
   mode: DirectorMode | 'last'
-  /** The colours of the Studio. */
-  studio: 'dark' | 'light'
+  /** Light or dark, in every mode and on every page. With system, the app goes with the computer, also when that changes. */
+  theme: 'system' | 'light' | 'dark'
   /** Who draws the title bar. Counts from the next start. */
   frame: 'own' | 'system'
   motion: 'system' | 'less'

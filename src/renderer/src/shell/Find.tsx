@@ -3,6 +3,7 @@ import { mmss, sceneStart } from '../../../shared/timing'
 import { goTo, selectScene, setCinema, togglePlay, undo } from '../lib/actions'
 import { MODE_LIST } from '../lib/keys'
 import { go, openProject, set, setMode, setView, useStudio } from '../lib/store'
+import { THEMES, wearTheme } from '../lib/theme'
 import { wordsOf } from '../lib/words'
 import { coverOf, frameUrl } from '../ui/frame'
 import { onTop } from '../ui/controls'
@@ -37,6 +38,7 @@ export function Find() {
       { kind: 'Action', text: 'New film', side: 'Ctrl+N', icon: 'plus', run: () => go('new') },
       { kind: 'Action', text: 'All films', icon: 'films', run: () => go('films') }, { kind: 'Action', text: 'Looks', icon: 'looks', run: () => go('looks') }, { kind: 'Action', text: 'Library', icon: 'library', run: () => go('library') },
       { kind: 'Action', text: 'Settings', side: 'Ctrl+,', icon: 'sliders', run: () => go('settings') },
+      ...THEMES.map((t) => ({ kind: 'Action' as const, text: t.does, icon: t.icon, run: () => void wearTheme(t.id) })),
       ...(p ? p.scenes.map((s) => ({ kind: 'Scene' as const, text: s.name, side: short(sceneStart(p, s.id)), pic: s.rev ? frameUrl(p.id, s) : null, run: inFilm(() => selectScene(s.id)) })) : []),
       ...(films ?? []).filter((f) => f.id !== p?.id).map((f) => ({ kind: 'Film' as const, text: f.name, side: short(f.seconds), pic: coverOf(f), run: () => void openProject(f.id) })),
       ...(p ? p.scenes.flatMap((s) => wordsOf(p, s).lines.map((l) => ({ kind: 'Words' as const, text: l.text, side: l.at == null ? s.name : short(sceneStart(p, s.id) + l.at), pic: s.rev ? frameUrl(p.id, s) : null, run: inFilm(() => (l.at == null ? selectScene(s.id) : goTo(sceneStart(p, s.id) + l.at + 0.02))) }))) : [])

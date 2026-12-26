@@ -16,7 +16,7 @@ pub struct ExportDefaults { pub height: f64, pub fps: f64, pub quality: String, 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Settings {
-    pub film: FilmDefaults, pub export: ExportDefaults, pub open_in: String, pub mode: String, pub studio: String, pub frame: String, pub motion: String, pub claude_path: String, pub model: String, pub projects_dir: String, pub export_dir: String,
+    pub film: FilmDefaults, pub export: ExportDefaults, pub open_in: String, pub mode: String, pub theme: String, pub frame: String, pub motion: String, pub claude_path: String, pub model: String, pub projects_dir: String, pub export_dir: String,
     pub workers: f64, pub preview_quality: f64, pub review_pass: bool, pub voice_command: String, pub picture_command: String,
 }
 type Fields = Vec<(&'static str, Shape)>;
@@ -26,7 +26,7 @@ fn film() -> Fields {
     vec![("style", One(styles)), ("aspect", aspects()), ("seconds", Num(MIN_SECONDS, MAX_SECONDS)), ("pacing", pacing()), ("captions", captions()), ("language", Text(1, 60)), ("music", one(&["auto", "off"])), ("sfx", Bool), ("pictures", Bool)]
 }
 fn export() -> Fields { vec![("height", Of(&[1080.0, 720.0])), ("fps", Of(&[0.0, 24.0, 25.0, 30.0, 50.0, 60.0])), ("quality", one(&["draft", "good", "best"])), ("sound", Bool), ("kit", Bool), ("after", one(&["nothing", "folder", "play"]))] }
-fn plain() -> Fields { vec![("openIn", one(&["director", "studio"])), ("mode", one(&["point", "script", "cutting", "last"])), ("studio", one(&["dark", "light"])), ("frame", one(&["own", "system"])), ("motion", one(&["system", "less"]))] }
+fn plain() -> Fields { vec![("openIn", one(&["director", "studio"])), ("mode", one(&["point", "script", "cutting", "last"])), ("theme", one(&["system", "light", "dark"])), ("frame", one(&["own", "system"])), ("motion", one(&["system", "less"]))] }
 fn tail() -> Fields { vec![("workers", Int(1.0, 8.0)), ("previewQuality", Num(0.25, 1.0)), ("reviewPass", Bool), ("voiceCommand", text(1000)), ("pictureCommand", text(1000))] }
 fn model() -> Shape { one(&["default", "sonnet", "opus", "haiku"]) }
 
@@ -66,7 +66,7 @@ pub fn usual() -> Settings {
     Settings {
         film: FilmDefaults { style: String::new(), aspect: "9:16".into(), seconds: 30.0, pacing: "balanced".into(), captions: "auto".into(), language: "English".into(), music: "auto".into(), sfx: true, pictures: false },
         export: ExportDefaults { height: 1080.0, fps: 0.0, quality: "good".into(), sound: true, kit: true, after: "nothing".into() },
-        open_in: "director".into(), mode: "point".into(), studio: "dark".into(), frame: "own".into(), motion: "system".into(), claude_path: String::new(), model: "default".into(), projects_dir: dir("Projects"), export_dir: dir("Exports"), workers: side_by_side(), preview_quality: 0.6, review_pass: true, voice_command: String::new(), picture_command: String::new(),
+        open_in: "director".into(), mode: "point".into(), theme: "system".into(), frame: "own".into(), motion: "system".into(), claude_path: String::new(), model: "default".into(), projects_dir: dir("Projects"), export_dir: dir("Exports"), workers: side_by_side(), preview_quality: 0.6, review_pass: true, voice_command: String::new(), picture_command: String::new(),
     }
 }
 static NOW: RwLock<Option<Settings>> = RwLock::new(None);
@@ -91,9 +91,15 @@ pub fn settings() -> Settings {
     *NOW.write().unwrap_or_else(|e| e.into_inner()) = Some(s.clone());
     s
 }
-/// The colour behind everything before the page is there, so that opening the app never flashes.
-pub fn ground(s: &Settings) -> (u8, u8, u8) {
-    match (s.open_in.as_str(), s.mode.as_str(), s.studio.as_str()) { ("studio", _, "light") => (0xe8, 0xea, 0xe7), ("studio", ..) => (0x1b, 0x1c, 0x1f), (_, "script", _) => (0xc9, 0xd2, 0xd5), (_, "cutting", _) => (0x1d, 0x25, 0x27), _ => (0xe8, 0xea, 0xe7) }
+/// Which of the four colour worlds the window opens in: one of the ways of directing, `last` for the one used last, or the Studio.
+pub fn opens_in(s: &Settings) -> &str { if s.open_in == "studio" { "studio" } else { &s.mode } }
+/// The colour behind everything before the page is there, so that opening the app never flashes. These are the values of `--ground` in the window's tokens.css, and a test holds the two together.
+pub fn ground(mode: &str, dark: bool) -> (u8, u8, u8) {
+    match (mode, dark) {
+        ("script", false) => (0xc9, 0xd2, 0xd5), ("script", true) => (0x11, 0x19, 0x1b),
+        ("cutting", false) => (0xd3, 0xdb, 0xdb), ("cutting", true) => (0x1d, 0x25, 0x27),
+        ("studio", true) => (0x1b, 0x1c, 0x1f), (_, true) => (0x16, 0x1a, 0x23), _ => (0xe8, 0xea, 0xe7),
+    }
 }
 /// Takes a change that has already been checked, and keeps everything else.
 pub fn save(patch: &Map<String, Value>) -> Res<Settings> {
@@ -115,4 +121,25 @@ pub fn reset() -> Res<Settings> {
     let mut m = json!(usual()).as_object().cloned().unwrap_or_default();
     for k in ["projectsDir", "exportDir", "claudePath", "voiceCommand", "pictureCommand"] { m.remove(k); }
     save(&m)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    /// The engine paints the window before the page is there. Both have to know the same eight grounds.
+    #[test]
+    fn the_first_moment_has_the_colours_of_the_window() {
+        let css = std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("../src/renderer/src/styles/tokens.css")).unwrap();
+        let after = |text: &str, name: &str| text.split_once(&format!("{name}: ")).map(|(_, t)| t.split(';').next().unwrap_or("").to_string());
+        for mode in ["point", "script", "cutting", "studio"] {
+            for dark in [false, true] {
+                let tone = if dark { "[data-tone='dark']" } else { "[data-tone='light']" };
+                let named = css.split('}').filter_map(|b| b.split_once('{')).filter(|(who, _)| who.contains(tone) && who.contains(&format!("[data-mode='{mode}']"))).find_map(|(_, what)| after(what, "--ground")).unwrap_or_else(|| panic!("{mode} {tone} has no ground"));
+                let hex = after(&css, named.trim_start_matches("var(").trim_end_matches(')')).unwrap();
+                let (r, g, b) = ground(mode, dark);
+                assert_eq!(hex, format!("#{r:02x}{g:02x}{b:02x}"), "{mode} {tone}");
+            }
+        }
+        assert_eq!(ground("last", true), ground("point", true));
+    }
 }

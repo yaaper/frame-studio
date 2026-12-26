@@ -48,7 +48,8 @@ test('a click on a strip goes to that moment, and a drag moves it to another pla
 })
 test('buttons and keys do the same without dragging', async () => {
   await s.page.locator('.cr-box .sr button').nth(1).focus(); await s.page.keyboard.press('Alt+ArrowRight'); await until(() => names()[2] === 'Two tickets', 'the keyboard'); await undo(); await until(() => names()[1] === 'Two tickets', 'undo')
-  const [a, b] = await on(2, 0.4); await s.page.mouse.click(a, b); await s.page.getByRole('button', { name: 'Move this strip later' }).click(); await until(() => names()[2] === 'Two tickets', 'the button'); await s.page.getByRole('button', { name: 'Move this strip earlier' }).click(); await until(() => names()[1] === 'Two tickets', 'and back')
+  // On a busy computer the strip may still swing back to its place, and a click beside it chooses nothing.
+  const [a, b] = await on(2, 0.4); await until(async () => { await s.page.mouse.click(a, b); return /Two tickets/.test(await s.page.locator('.cr-card h2').innerText()) }, 'the strip to be chosen'); await s.page.getByRole('button', { name: 'Move this strip later' }).click(); await until(() => names()[2] === 'Two tickets', 'the button'); await s.page.getByRole('button', { name: 'Move this strip earlier' }).click(); await until(() => names()[1] === 'Two tickets', 'and back')
 })
 test('the bin takes a scene out of the film with its sounds, keeps it, and gives it back', async () => {
   const mine = (p: any) => p.audio.filter((x: any) => x.sceneId === 'scene-002').length + p.captions.filter((x: any) => x.sceneId === 'scene-002').length; const n = mine(film()); assert.ok(n > 1)

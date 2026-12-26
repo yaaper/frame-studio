@@ -11,7 +11,7 @@ export async function studio(before?: (home: string) => void, opt: { fake?: stri
   process.on('exit', () => { try { fs.rmSync(home, { recursive: true, force: true }) } catch { /* still in use */ } })
   fs.mkdirSync(path.join(home, 'data'), { recursive: true })
   // Automatic tests never spend a person's Claude plan.
-  fs.writeFileSync(path.join(home, 'data/settings.json'), JSON.stringify({ claudePath: path.join(root, 'test/fake-claude.mjs'), workers: 2 }))
+  fs.writeFileSync(path.join(home, 'data/settings.json'), JSON.stringify({ claudePath: path.join(root, 'test/fake-claude.mjs'), workers: 2, theme: 'light' }))
   process.env.FAKE_MODE = opt.fake ?? 'ok'
   before?.(home)
   const s = await launch(home)

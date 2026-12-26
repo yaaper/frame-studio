@@ -138,7 +138,7 @@ The hidden screen of the tests has no window manager. What is ticked here was tr
 - [x] New music and new sounds, and **Fit them to the cut again**
 - [x] Panels resize and fold, and stay that way
 - [x] Each film that was opened has a tab, and comes back at the moment it was left
-- [x] Dark and light colours
+- [x] Dark colours, and colours like the computer, can also be switched on and off in the **View** menu
 
 ## Pages
 - [x] All films: a card for each film with how far it is. Moving over it goes through its pictures, a right click opens its menu, and deleting asks first
@@ -146,10 +146,16 @@ The hidden screen of the tests has no window manager. What is ticked here was tr
 - [x] New film: story, look, length and shape on one page, more settings folded away. It is the first page when there is no film yet, and says so when Claude Code is missing or nobody is signed in
 - [~] Looks: every example moves and can be heard, and **Use this look** begins a film with it
 - [~] Library: music, sound effects, recordings and pictures can be taken in, and sounds can be heard. Saved scenes are there too. What is your own is removed after a question
-- [x] Settings: every choice on its nine pages is kept and does what it says. Those under **Workspace** say where films open, the way of directing, and the colours of the Studio
+- [x] Settings: every choice on its nine pages is kept and does what it says. Those under **Workspace** say where films open, the way of directing, and whether the app is light or dark
 - [x] Raw material is listed by project under **Settings → Storage**, and deleted only after a warning
 - [x] Export: the film, all choices, and beside them the words and the cover for the post, which can be changed. Then the real progress, and the result with its checks. A long folder name stays inside the page, and the film can be edited meanwhile
-- [~] Every page can be read in the colours of each mode
+- [x] Every page can be read in the light and in the dark colours of each mode
+
+## Light and dark
+- [x] All four modes have a light and a dark version, and moving between them never changes from one to the other
+- [x] **Settings → Workspace → Colours** is System, Light or Dark. System follows the computer, also while the app is open, and says what the computer is set to
+- [x] Light stays light on a dark computer, and dark stays dark on a light one, also the lists and dialogs that the system draws
+- [x] The window opens in its own colours, without a flash of the others
 
 ## Keyboard only
 - [x] Tab reaches everything on the screen, and shows where it is

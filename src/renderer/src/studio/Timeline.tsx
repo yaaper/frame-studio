@@ -9,7 +9,7 @@ import { copySelected, cutScene, deleteSelected, duplicateSelected, goTo, goToMo
 import { attempt } from '../lib/bridge'
 import { chaptersOf } from '../lib/chapters'
 import { player, usePlayer } from '../lib/player'
-import { edit, set, useProject, useStudio, type Selection } from '../lib/store'
+import { edit, set, useProject, useStudio, type Selection, toneOf } from '../lib/store'
 import { useWishes } from '../lib/wishes'
 import { IconButton, popMenu, TextField, type MenuItem } from '../ui/controls'
 import { Icon, type IconName } from '../ui/icons'
@@ -218,7 +218,7 @@ export function Timeline() {
   const sel = useStudio((s) => s.sel)
   const sceneId = useStudio((s) => s.sceneId)
   const busy = useStudio((s) => s.live!.busy)
-  const tone = useStudio((s) => s.settings?.studio ?? 'dark')
+  const tone = useStudio(toneOf)
   const notes = useWishes()
   const total = Math.max(1, totalDuration(p))
   const scroll = useRef<HTMLDivElement>(null)

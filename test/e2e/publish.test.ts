@@ -101,5 +101,7 @@ test('an export brings its cover and words, and they follow every change', async
   await s.page.getByRole('button', { name: 'Last export' }).click()
   await s.page.locator('.ex-run[data-stage=done]').waitFor(); assert.match(await s.page.locator('.ex-run').innerText(), /kinetic-type 2\.mp4/)
   assert.equal(await s.page.getByRole('textbox', { name: 'Title' }).inputValue(), 'My own title')
+  // A cover is written beside its place and moved there when it is whole. After that nothing else is left in the folder.
+  await until(() => !fs.readdirSync(dir).some((f) => f.includes('.part')), 'the cover to be written')
   assert.deepEqual(fs.readdirSync(dir).sort(), ['kinetic-type 2 cover.jpg', 'kinetic-type 2.mp4', 'kinetic-type 2.txt', 'kinetic-type.txt'])
 })

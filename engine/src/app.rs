@@ -6,9 +6,10 @@ use crate::fail::{Res, no};
 use crate::files::log;
 use crate::production;
 use crate::serve;
-use crate::settings::{ground, settings, user_dir};
+use crate::settings::{settings, user_dir};
 use crate::storage;
 use crate::store;
+use crate::tone;
 use crate::words::NAME;
 use crate::{checks, claude};
 use serde_json::json;
@@ -38,6 +39,7 @@ impl Desk for Around {
         let _ = match what { "drag" => w.start_dragging(), "minimize" => w.minimize(), "maximize" => if w.is_maximized().unwrap_or(false) { w.unmaximize() } else { w.maximize() }, _ => w.close() };
     }
     fn frame(&self) -> (bool, String) { (OWN_FRAME.load(SeqCst), BUTTONS.get().cloned().unwrap_or_else(|| ":minimize,maximize,close".into())) }
+    fn colours(&self) { let app = self.0.clone(); let _ = self.0.run_on_main_thread(move || if let Some(w) = app.get_webview_window(MAIN) { tone::wear(&w) }); }
     fn version(&self) -> String { self.0.package_info().version.to_string() }
     fn locked(&self) -> bool { locked() }
     fn pick_files(&self, name: &str, ext: &[&str], many: bool) -> Vec<PathBuf> {
@@ -140,16 +142,16 @@ fn prepare(_: &tauri::WebviewWindow) -> tauri::Result<()> { Ok(()) }
 
 fn build(app: &AppHandle) -> tauri::Result<()> {
     let s = settings();
-    let (r, g, b) = ground(&s);
     OWN_FRAME.store(s.frame == "own", SeqCst);
     let w = WebviewWindowBuilder::new(app, MAIN, WebviewUrl::App("index.html".into()))
-        .title(NAME).inner_size(1440.0, 900.0).min_inner_size(1080.0, 680.0).background_color(tauri::window::Color(r, g, b, 255)).decorations(s.frame != "own").focused(!quiet())
+        .title(NAME).inner_size(1440.0, 900.0).min_inner_size(1080.0, 680.0).background_color(tone::first_ground(&s)).theme(tone::chosen(&s)).initialization_script(tone::first_look(&s)).decorations(s.frame != "own").focused(!quiet())
         // Only the studio's own page and film pages. Everything else stays where it is.
         .on_navigation(|u| matches!(u.scheme(), "tauri" | "reel" | "about") || (u.scheme() == "http" && u.host_str().is_some_and(|h| h == "tauri.localhost" || h.starts_with("reel."))))
         .on_new_window(|_, _| NewWindowResponse::Deny)
         .disable_drag_drop_handler().data_directory(user_dir("window")).build()?;
     prepare(&w)?;
     dress(&w);
+    tone::listen(&w);
     let (sure, full, large, app) = (Arc::new(AtomicBool::new(false)), Arc::new(AtomicBool::new(false)), Arc::new(AtomicBool::new(false)), app.clone());
     let me = w.clone();
     w.on_window_event(move |e| match e {
@@ -159,6 +161,7 @@ fn build(app: &AppHandle) -> tauri::Result<()> {
             let max = me.is_maximized().unwrap_or(false);
             if large.swap(max, SeqCst) != max { bus::send("window.large", json!({"on": max})) }
         }
+        WindowEvent::ThemeChanged(t) => tone::follow(&me, Some(*t)),
         WindowEvent::CloseRequested { api, .. } => {
             let (moving, exporting) = (storage::is_moving(), exporter::is_exporting());
             if sure.load(SeqCst) || !(store::is_busy() || exporting || moving) { return }
