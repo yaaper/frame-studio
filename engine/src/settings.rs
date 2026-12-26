@@ -16,7 +16,7 @@ pub struct ExportDefaults { pub height: f64, pub fps: f64, pub quality: String, 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Settings {
-    pub film: FilmDefaults, pub export: ExportDefaults, pub open_in: String, pub layout: String, pub motion: String, pub claude_path: String, pub model: String, pub projects_dir: String, pub export_dir: String,
+    pub film: FilmDefaults, pub export: ExportDefaults, pub open_in: String, pub mode: String, pub studio: String, pub frame: String, pub motion: String, pub claude_path: String, pub model: String, pub projects_dir: String, pub export_dir: String,
     pub workers: f64, pub preview_quality: f64, pub review_pass: bool, pub voice_command: String, pub picture_command: String,
 }
 type Fields = Vec<(&'static str, Shape)>;
@@ -26,7 +26,7 @@ fn film() -> Fields {
     vec![("style", One(styles)), ("aspect", aspects()), ("seconds", Num(MIN_SECONDS, MAX_SECONDS)), ("pacing", pacing()), ("captions", captions()), ("language", Text(1, 60)), ("music", one(&["auto", "off"])), ("sfx", Bool), ("pictures", Bool)]
 }
 fn export() -> Fields { vec![("height", Of(&[1080.0, 720.0])), ("fps", Of(&[0.0, 24.0, 25.0, 30.0, 50.0, 60.0])), ("quality", one(&["draft", "good", "best"])), ("sound", Bool), ("kit", Bool), ("after", one(&["nothing", "folder", "play"]))] }
-fn plain() -> Fields { vec![("openIn", one(&["director", "editor"])), ("layout", one(&["strip", "desk"])), ("motion", one(&["system", "less"]))] }
+fn plain() -> Fields { vec![("openIn", one(&["director", "studio"])), ("mode", one(&["point", "script", "cutting", "last"])), ("studio", one(&["dark", "light"])), ("frame", one(&["own", "system"])), ("motion", one(&["system", "less"]))] }
 fn tail() -> Fields { vec![("workers", Int(1.0, 8.0)), ("previewQuality", Num(0.25, 1.0)), ("reviewPass", Bool), ("voiceCommand", text(1000)), ("pictureCommand", text(1000))] }
 fn model() -> Shape { one(&["default", "sonnet", "opus", "haiku"]) }
 
@@ -66,7 +66,7 @@ pub fn usual() -> Settings {
     Settings {
         film: FilmDefaults { style: String::new(), aspect: "9:16".into(), seconds: 30.0, pacing: "balanced".into(), captions: "auto".into(), language: "English".into(), music: "auto".into(), sfx: true, pictures: false },
         export: ExportDefaults { height: 1080.0, fps: 0.0, quality: "good".into(), sound: true, kit: true, after: "nothing".into() },
-        open_in: "director".into(), layout: "strip".into(), motion: "system".into(), claude_path: String::new(), model: "default".into(), projects_dir: dir("Projects"), export_dir: dir("Exports"), workers: side_by_side(), preview_quality: 0.6, review_pass: true, voice_command: String::new(), picture_command: String::new(),
+        open_in: "director".into(), mode: "point".into(), studio: "dark".into(), frame: "own".into(), motion: "system".into(), claude_path: String::new(), model: "default".into(), projects_dir: dir("Projects"), export_dir: dir("Exports"), workers: side_by_side(), preview_quality: 0.6, review_pass: true, voice_command: String::new(), picture_command: String::new(),
     }
 }
 static NOW: RwLock<Option<Settings>> = RwLock::new(None);
@@ -76,7 +76,9 @@ fn keep(base: &mut Map<String, Value>, shape: &Fields, from: &Value) {
 }
 pub fn settings() -> Settings {
     if let Some(s) = NOW.read().unwrap_or_else(|e| e.into_inner()).as_ref() { return s.clone() }
-    let saved: Value = std::fs::read_to_string(user_dir("settings.json")).ok().and_then(|t| serde_json::from_str(&t).ok()).unwrap_or(Value::Null);
+    let mut saved: Value = std::fs::read_to_string(user_dir("settings.json")).ok().and_then(|t| serde_json::from_str(&t).ok()).unwrap_or(Value::Null);
+    // The Studio had another name before.
+    if saved["openIn"] == "editor" { saved["openIn"] = "studio".into() }
     let mut v = json!(usual());
     if let Some(m) = v.as_object_mut() {
         let mut all = plain();
@@ -88,6 +90,10 @@ pub fn settings() -> Settings {
     let s: Settings = serde_json::from_value(v).unwrap_or_else(|_| usual());
     *NOW.write().unwrap_or_else(|e| e.into_inner()) = Some(s.clone());
     s
+}
+/// The colour behind everything before the page is there, so that opening the app never flashes.
+pub fn ground(s: &Settings) -> (u8, u8, u8) {
+    match (s.open_in.as_str(), s.mode.as_str(), s.studio.as_str()) { ("studio", _, "light") => (0xe8, 0xea, 0xe7), ("studio", ..) => (0x1b, 0x1c, 0x1f), (_, "script", _) => (0xc9, 0xd2, 0xd5), (_, "cutting", _) => (0x1d, 0x25, 0x27), _ => (0xe8, 0xea, 0xe7) }
 }
 /// Takes a change that has already been checked, and keeps everything else.
 pub fn save(patch: &Map<String, Value>) -> Res<Settings> {

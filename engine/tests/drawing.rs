@@ -2,7 +2,8 @@
 use serde_json::Value;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
-use studio::{checks, exporter, files, ops, run, settings, store};
+use studio::model::{Audio, Scene, Word};
+use studio::{checks, exporter, files, ops, run, settings, sound, store};
 
 static ONE: Mutex<()> = Mutex::new(());
 fn home() -> PathBuf {
@@ -173,4 +174,210 @@ fn a_full_disk_is_not_blamed_on_the_chip() {
     std::fs::remove_file(&room).unwrap();
     assert_eq!((s.stage.as_str(), s.error.as_deref()), ("failed", Some("the driver went away")), "it must not draw the film again and again");
     assert!(!log.iter().any(|l| l.contains("stopped encoding")), "{log:?}");
+}
+
+fn edit(id: &str, op: serde_json::Value) { store::edit(id, ops::Op::read(&op).unwrap(), false, None).unwrap() }
+fn scene(id: &str, scene: &str) -> Scene { store::project(id).unwrap().scene(scene).unwrap().clone() }
+/// A clip of this film that lies on one scene.
+fn clip(id: &str, kind: &str, scene: Option<&str>, start: f64, duration: f64) -> Audio {
+    Audio { id: id.into(), kind: kind.into(), name: id.into(), file: "audio/tone.wav".into(), scene_id: scene.map(String::from), start, offset: 0.0, duration, source: 4.0, volume: 1.0, fade_in: 0.0, fade_out: 0.0, muted: false, raw: None, speed: 1.0, level: false, clean: false, dip: 0.0, speech: vec![], said: vec![], loud: String::new() }
+}
+fn word(text: &str, at: f64) -> Word { Word { text: text.into(), at } }
+
+/// Cut in two at an odd moment, a sound plays exactly as it did in one piece.
+#[test]
+fn a_sound_that_is_cut_goes_on_without_a_click() {
+    let _one = ONE.lock().unwrap_or_else(|e| e.into_inner());
+    let h = home();
+    let id = short_film();
+    let tone: Vec<f32> = (0..4 * 48000).map(|i| (i as f32 / 48000.0 * 173.0 * std::f32::consts::TAU).sin() * 0.7).collect();
+    studio::band::write_wav(&store::at(&id, "audio/tone.wav"), &studio::band::bytes(&(tone.clone(), tone))).unwrap();
+    store::change(&id, store::How::default(), |p| p.audio = vec![clip("v", "narration", Some("scene-001"), 0.15, 3.0)]).unwrap();
+    let play = |name: &str| {
+        let p = store::project(&id).unwrap();
+        let out = h.join(name);
+        run::run(run::ffmpeg(), &studio::mix::arguments(&studio::film::mix_list(&p), &store::dir(&id), 4.0, &out));
+        let raw = out.with_extension("raw");
+        run::run(run::ffmpeg(), &["-v", "error", "-y", "-i", &files::text(&out), "-f", "f32le", "-ac", "1", &files::text(&raw)]);
+        std::fs::read(raw).unwrap().chunks_exact(4).map(|b| f32::from_le_bytes([b[0], b[1], b[2], b[3]])).collect::<Vec<_>>()
+    };
+    let whole = play("whole.wav");
+    edit(&id, serde_json::json!({"type": "scene.cut", "id": "scene-001", "at": 1.4333}));
+    assert_eq!(store::project(&id).unwrap().audio.len(), 2);
+    let cut = play("cut.wav");
+    assert_eq!(whole.len(), cut.len());
+    let worst = whole.iter().zip(&cut).map(|(a, b)| (a - b).abs()).fold(0.0, f32::max);
+    assert!(whole.iter().any(|v| v.abs() > 0.5) && worst < 0.06, "a jump of {worst}");
+}
+/// A scene that is looked at on its own hears its own words, also after it was cut, and not those of its neighbours.
+#[test]
+fn a_scene_is_checked_with_its_own_words() {
+    let _one = ONE.lock().unwrap_or_else(|e| e.into_inner());
+    let h = home();
+    let id = short_film();
+    let long = scene(&id, "scene-001").authored;
+    store::change(&id, store::How::default(), |p| p.audio = vec![Audio { said: vec![word("moon", 0.5), word("door", 2.0)], ..clip("a", "narration", Some("scene-001"), 0.1, 3.0) }, Audio { said: vec![word("moon", 0.2), word("cat", 0.4)], ..clip("b", "narration", Some("scene-002"), 0.1, 1.0) }]).unwrap();
+    let page = |s: &str| format!(r##"<div class="frame"><svg class="wx" viewBox="0 0 1080 1920"><rect id="r" data-el="r" width="600" height="600" fill="#a33"/></svg></div><script>RM.scene("{s}",(s)=>{{ for (const w of ['moon','door','cat']) s.hit(w, s.said(w, {{ or: 0 }})); s.tl.to('#r', {{ x: 300, duration: s.D }}, 0) }})</script>"##);
+    let heard = |s: &Scene| { let seen = checks::inspect(&store::project(&id).unwrap(), s, &page(&s.id), &h.join("words")); assert_eq!(seen.errors, Vec::<String>::new()); seen.hits.iter().map(|w| (w.text.clone(), w.at)).collect::<Vec<_>>() };
+    let near = |l: Vec<(String, f64)>, want: [f64; 3]| for ((w, at), want) in l.iter().zip(want) { assert!((at - want).abs() < 0.03, "{w} at {at}, not {want}") };
+    near(heard(&scene(&id, "scene-001")), [0.6, 2.1, 0.0]);
+    edit(&id, serde_json::json!({"type": "scene.cut", "id": "scene-001", "at": 1.5}));
+    let (first, second) = (scene(&id, "scene-001"), store::project(&id).unwrap().scenes[1].clone());
+    assert_eq!((second.of.as_deref(), second.show.map(|x| x.to)), (Some("scene-001"), Some(long)));
+    // The drawing still goes by the words it was drawn for, in both halves.
+    for s in [&first, &second] { near(heard(&s.whole()), [0.6, 2.1, 0.0]) }
+    // New words for the second half are found where they are said in the drawing.
+    store::change(&id, store::How::default(), |p| { p.audio.retain(|a| a.scene_id.as_deref() != Some(&second.id)); p.audio.push(Audio { said: vec![word("cat", 0.4)], ..clip("c", "narration", Some(&second.id), 0.1, 1.0) }); for s in p.scenes.iter_mut().filter(|s| s.id == second.id) { s.heard.clear() } }).unwrap();
+    near(heard(&scene(&id, &second.id).whole()), [0.0, 0.0, 2.0]);
+}
+/// Sounds are written for a film. After a cut they are found where the picture went, and what lies in the bin is not heard.
+#[test]
+fn sounds_find_their_moments_after_a_cut() {
+    let _one = ONE.lock().unwrap_or_else(|e| e.into_inner());
+    home();
+    let id = short_film();
+    store::change(&id, store::How::default(), |p| { p.audio.clear(); p.scenes[0].hits = vec![word("knock", 0.5), word("slam", 2.5)]; p.scenes[1].hits = vec![word("ring", 0.4)] }).unwrap();
+    let script = r#"RM.sounds((f) => { const b = (n) => f.thump(120, 60, 0.05); f.put('Knock', f.hit('scene-001', 'knock'), b()); f.put('Slam', f.hit('scene-001', 'slam'), b()); f.put('Ring', f.hit('scene-002', 'ring'), b()); f.put('Turn', f.scene('scene-001').end, b()) })"#;
+    sound::keep_script(&id, sound::Kind::Sounds, script).unwrap();
+    let places = |m: sound::Made| { let p = store::project(&id).unwrap(); m.clips.iter().map(|c| (c.name.clone(), ((studio::timing::abs_start(&p, c.scene_id.as_deref(), c.start)) * 100.0).round() / 100.0)).collect::<Vec<_>>() };
+    let play = |loose: bool| sound::perform(&store::project(&id).unwrap(), sound::Kind::Sounds, script, loose).unwrap();
+    let before = places(play(false).unwrap());
+    assert_eq!(before.iter().map(|x| x.0.as_str()).collect::<Vec<_>>(), ["Knock", "Slam", "Ring", "Turn"]);
+    edit(&id, serde_json::json!({"type": "scene.cut", "id": "scene-001", "at": 1.5}));
+    assert_eq!(places(play(false).unwrap()), before, "a cut alone changes nothing that is heard");
+    // The second half goes into the bin. Its sound is left out, and the end of the scene is where the picture ends now.
+    let half = store::project(&id).unwrap().scenes[1].id.clone();
+    edit(&id, serde_json::json!({"type": "scene.aside", "id": half}));
+    let left = play(false).unwrap();
+    assert_eq!(left.lost, ["Slam"]);
+    assert_eq!(places(left).iter().map(|x| x.0.as_str()).collect::<Vec<_>>(), ["Knock", "Ring", "Turn"]);
+    // A scene that was thrown away is a mistake for Claude to mend, and nothing to bother a person with.
+    edit(&id, serde_json::json!({"type": "scene.delete", "id": "scene-002"}));
+    assert!(play(false).unwrap_err()[0].contains("There is no scene called scene-002"));
+    assert_eq!(play(true).unwrap().lost, ["Slam", "Ring"]);
+    // Nothing is played for a film that has none of these sounds any more.
+    assert!(sound::again(&store::project(&id).unwrap(), sound::Kind::Sounds, true).unwrap().is_none());
+}
+#[test]
+fn going_back_to_an_earlier_drawing_brings_its_cut_back() {
+    let _one = ONE.lock().unwrap_or_else(|e| e.into_inner());
+    home();
+    let id = short_film();
+    let first = scene(&id, "scene-001");
+    edit(&id, serde_json::json!({"type": "scene.trim", "id": "scene-001", "by": 1}));
+    let cut = scene(&id, "scene-001");
+    // Drawn again from nothing, it is as long as what was seen, and all of it is shown.
+    let html = store::rev_source(&id, "scene-001", first.rev).unwrap();
+    let meta = |d: f64| serde_json::json!({"id": "scene-001", "duration": d, "elements": first.elements}).to_string();
+    studio::stage::take_in(&id, "scene-001", &html, &meta(cut.duration), "Again", true).unwrap().unwrap();
+    let new = scene(&id, "scene-001");
+    assert_eq!((new.rev, new.show, new.authored), (first.rev + 1, None, cut.duration));
+    edit(&id, serde_json::json!({"type": "scene.rev", "id": "scene-001", "rev": first.rev}));
+    let back = scene(&id, "scene-001");
+    assert_eq!((back.show, back.authored, back.heard.len()), (cut.show, first.authored, cut.heard.len()));
+    edit(&id, serde_json::json!({"type": "scene.rev", "id": "scene-001", "rev": new.rev}));
+    assert_eq!(scene(&id, "scene-001").show, None);
+    // A drawing of the same length that was only changed keeps the cut of now.
+    edit(&id, serde_json::json!({"type": "scene.rev", "id": "scene-001", "rev": first.rev}));
+    studio::stage::take_in(&id, "scene-001", &html, &meta(first.authored), "Changed", false).unwrap().unwrap();
+    assert_eq!(scene(&id, "scene-001").show, cut.show);
+}
+#[test]
+fn notes_stay_with_their_picture_when_a_cut_is_undone() {
+    let _one = ONE.lock().unwrap_or_else(|e| e.into_inner());
+    home();
+    let id = short_film();
+    let note = |n: &str, scene: &str, t: f64| edit(&id, serde_json::json!({"type": "wish.add", "wish": {"id": n, "at": 1, "sceneId": scene, "t": t, "text": "closer"}}));
+    let where_is = |n: &str| { let w = store::project(&id).unwrap().wishes.into_iter().find(|w| w.id == n).unwrap(); (w.scene_id.unwrap(), w.t.unwrap()) };
+    note("before", "scene-001", 2.0);
+    edit(&id, serde_json::json!({"type": "scene.cut", "id": "scene-001", "at": 1.5}));
+    let half = store::project(&id).unwrap().scenes[1].id.clone();
+    assert_eq!(where_is("before"), (half.clone(), 0.5));
+    note("after", &half, 1.0);
+    store::step(&id, true).unwrap();
+    assert_eq!([where_is("before"), where_is("after")], [("scene-001".into(), 2.0), ("scene-001".into(), 2.5)]);
+    store::step(&id, false).unwrap();
+    assert_eq!([where_is("before"), where_is("after")], [(half.clone(), 0.5), (half.clone(), 1.0)]);
+    store::step(&id, true).unwrap();
+    // The same with a front that was taken off.
+    edit(&id, serde_json::json!({"type": "scene.trim", "id": "scene-001", "by": 1}));
+    assert_eq!(where_is("before").1, 1.0);
+    note("later", "scene-001", 0.5);
+    store::step(&id, true).unwrap();
+    assert_eq!([where_is("before").1, where_is("later").1], [2.0, 1.5]);
+}
+#[test]
+fn a_scene_in_the_bin_gives_its_number_to_a_new_one_and_a_full_film_says_so() {
+    let _one = ONE.lock().unwrap_or_else(|e| e.into_inner());
+    home();
+    let id = short_film();
+    let old = scene(&id, "scene-002");
+    edit(&id, serde_json::json!({"type": "scene.aside", "id": "scene-002"}));
+    store::free_name(&id, "scene-002").unwrap();
+    let p = store::project(&id).unwrap();
+    let new = p.bin[0].scene.id.clone();
+    assert!(new != "scene-002" && p.bin[0].audio.iter().all(|a| a.scene_id.as_deref() == Some(&new)));
+    assert!(store::rev_source(&id, &new, old.rev).unwrap().contains(&new));
+    edit(&id, serde_json::json!({"type": "scene.back", "id": new}));
+    assert_eq!(scene(&id, &new).duration, old.duration);
+    store::change(&id, store::How::default(), |p| while p.scenes.len() < 60 { let n = p.scenes.len(); p.scenes.push(Scene { id: format!("scene-{:03}", 100 + n), ..p.scenes[0].clone() }) }).unwrap();
+    for op in [serde_json::json!({"type": "scene.duplicate", "id": "scene-001"}), serde_json::json!({"type": "scene.cut", "id": "scene-001", "at": 1.5})] {
+        assert!(store::edit(&id, ops::Op::read(&op).unwrap(), false, None).unwrap_err().to_string().contains("60 scenes at most"));
+    }
+}
+/// Starts and lengths are rounded, each for itself. No frame may fall between two scenes, where nothing would be drawn.
+#[test]
+fn no_frame_at_a_cut_is_empty() {
+    let _one = ONE.lock().unwrap_or_else(|e| e.into_inner());
+    let h = home();
+    let id = short_film();
+    let bright = |s: &str| format!(r##"<div class="frame"><svg class="wx" viewBox="0 0 1080 1920"><rect width="1080" height="1920" fill="#fff"/><circle id="c" data-el="c" cx="300" cy="900" r="90" fill="#456"/></svg></div><script>RM.scene("{s}",(s)=>{{ s.tl.to('#c', {{ x: 300, duration: s.D }}, 0) }})</script>"##);
+    store::change(&id, store::How::default(), |p| { p.audio.clear(); p.captions.clear(); p.layers.clear(); for s in &mut p.scenes { s.transition.kind = "cut".into() } }).unwrap();
+    for s in ["scene-001", "scene-002"] {
+        let one = scene(&id, s);
+        studio::stage::take_in(&id, s, &bright(s), &serde_json::json!({"id": s, "duration": one.authored, "elements": []}).to_string(), "Bright", true).unwrap().unwrap();
+        edit(&id, serde_json::json!({"type": "scene.duplicate", "id": s}));
+    }
+    // With these lengths, a third of a second after a third of a second, the rounded numbers leave a hole at a cut.
+    for s in store::project(&id).unwrap().scenes { edit(&id, serde_json::json!({"type": "scene.patch", "id": s.id, "patch": {"duration": 25.0 / 30.0}})) }
+    let o = exporter::Options { height: 360.0, fps: 30.0, ..options(&h.join("out"), "bright") };
+    exporter::export(exporter::begin(&id, &o).unwrap(), o);
+    let s = exporter::last().unwrap();
+    assert_eq!((s.stage.as_str(), s.error.clone(), s.frame), ("done", None, 100));
+    let raw = h.join("bright.raw");
+    run::run(run::ffmpeg(), &["-v", "error", "-y", "-i", &s.file.unwrap(), "-vf", "scale=8:8,format=gray", "-f", "rawvideo", &files::text(&raw)]);
+    let dark: Vec<usize> = std::fs::read(raw).unwrap().chunks_exact(64).enumerate().filter(|(_, f)| f.iter().map(|b| u32::from(*b)).sum::<u32>() < 64 * 128).map(|(i, _)| i).collect();
+    assert_eq!(dark, Vec::<usize>::new(), "empty frames");
+}
+/// Cutting is done to the film, not to the picture: every frame of the video stays what it was.
+#[test]
+fn a_cut_changes_no_frame_of_the_video() {
+    let _one = ONE.lock().unwrap_or_else(|e| e.into_inner());
+    let h = home();
+    let id = short_film();
+    let film = |name: &str| {
+        let o = exporter::Options { height: 360.0, ..options(&h.join("cuts"), name) };
+        exporter::export(exporter::begin(&id, &o).unwrap(), o);
+        let s = exporter::last().unwrap();
+        assert_eq!((s.stage.as_str(), s.error.clone()), ("done", None));
+        let raw = h.join(format!("{name}.raw"));
+        run::run(run::ffmpeg(), &["-v", "error", "-y", "-i", &s.file.unwrap(), "-vf", "scale=45:80,format=gray", "-f", "rawvideo", &files::text(&raw)]);
+        std::fs::read(raw).unwrap()
+    };
+    // A caption that lies over a cut becomes two, each with the words of its half. That is for the eye to see, so it is left out here.
+    store::change(&id, store::How::default(), |p| p.captions.clear()).unwrap();
+    let whole = film("whole");
+    edit(&id, serde_json::json!({"type": "scene.cut", "id": "scene-001", "at": 1.5}));
+    edit(&id, serde_json::json!({"type": "scene.cut", "id": "scene-002", "at": studio::timing::scene_start(&store::project(&id).unwrap(), "scene-002") + 2.0}));
+    assert_eq!(store::project(&id).unwrap().scenes.len(), 4);
+    let cut = film("cut");
+    assert_eq!(whole.len(), cut.len());
+    let (a, b): (Vec<&[u8]>, Vec<&[u8]>) = (whole.chunks_exact(45 * 80).collect(), cut.chunks_exact(45 * 80).collect());
+    let apart = |i: usize, j: usize| a[i].iter().zip(b[j]).map(|(x, y)| f64::from(x.abs_diff(*y))).sum::<f64>() / 3600.0;
+    // The encoder begins anew at other places, so no two videos are the same to the last bit. But every frame is itself, and not its neighbour.
+    for i in 0..a.len() {
+        let own = apart(i, i);
+        assert!(own < 1.5, "frame {i} differs by {own} of 255");
+        for j in [i.wrapping_sub(1), i + 1] { if j < b.len() { assert!(own <= apart(i, j) + 0.4, "frame {i} looks like frame {j}") } }
+    }
 }

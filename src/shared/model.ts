@@ -48,36 +48,6 @@ export const TRANSITIONS = ['cut', 'crossfade', 'dip', 'blur', 'wipe-left', 'wip
 export const Transition = z.object({ type: z.enum(TRANSITIONS), duration: num(0.1, 2) })
 export type Transition = z.infer<typeof Transition>
 
-export const SCENE_STATES = ['planned', 'generating', 'ready', 'review', 'failed'] as const
-export const Scene = z.object({
-  id: z.string().regex(SCENE_ID),
-  name: z.string().max(80),
-  description: z.string().max(1200),
-  purpose: z.string().max(400).default(''),
-  camera: z.string().max(400).default(''),
-  /** Slot on the timeline, in seconds. */
-  duration: num(0.5, 120),
-  /** Length the scene was animated for. A different slot either stretches it or holds the last frame. */
-  authored: num(0.5, 120),
-  fit: z.enum(['stretch', 'hold']).default('stretch'),
-  transition: Transition.default({ type: 'cut', duration: 0.4 }),
-  state: z.enum(SCENE_STATES).default('planned'),
-  problems: z.array(z.string()).default([]),
-  /** Revision of the scene files. 0 means nothing has been drawn yet. */
-  rev: z.number().int().min(0).default(0),
-  elements: z.array(ElementMeta).default([]),
-  /** What can be heard in the scene, and when, in the time it was animated for. */
-  hits: z.array(z.object({ text: z.string().max(80), at: num(0, 600) })).max(80).optional(),
-  /** What has to be right at which moment. The review looks at exactly these. */
-  sights: z.array(z.object({ text: z.string().max(120), at: num(0, 600) })).max(12).optional(),
-  /** How the scene was planned: its one picture, how it takes over from the last scene, and what happens in it. */
-  plan: z.object({ picture: z.string().max(400).default(''), starts: z.string().max(400).default(''), ends: z.string().max(400).default(''), beats: z.array(z.object({ text: z.string().max(240), at: num(0, 600) })).max(12).default([]), words: z.string().max(1200).optional() }).optional(),
-  overrides: z.record(z.string(), Override).default({}),
-  /** Your own name for a part of the scene, and whether it is locked. Neither changes the picture. */
-  marks: z.record(z.string(), z.object({ name: z.string().min(1).max(60), locked: z.boolean() }).partial()).default({})
-})
-export type Scene = z.infer<typeof Scene>
-
 export const AUDIO_KINDS = ['narration', 'music', 'sfx'] as const
 export type AudioKind = (typeof AUDIO_KINDS)[number]
 export const AudioClip = z.object({
@@ -120,6 +90,46 @@ export const Caption = z.object({
   at: z.array(num(0, 60)).max(240).optional()
 })
 export type Caption = z.infer<typeof Caption>
+
+/** The most scenes a film can have, also after cutting. */
+export const MAX_SCENES = 60
+export const SCENE_STATES = ['planned', 'generating', 'ready', 'review', 'failed'] as const
+export const Scene = z.object({
+  id: z.string().regex(SCENE_ID),
+  name: z.string().max(80),
+  description: z.string().max(1200),
+  purpose: z.string().max(400).default(''),
+  camera: z.string().max(400).default(''),
+  /** Slot on the timeline, in seconds. */
+  duration: num(0.5, 120),
+  /** Length the scene was animated for. A different slot either stretches it or holds the last frame. */
+  authored: num(0.5, 120),
+  fit: z.enum(['stretch', 'hold']).default('stretch'),
+  transition: Transition.default({ type: 'cut', duration: 0.4 }),
+  state: z.enum(SCENE_STATES).default('planned'),
+  problems: z.array(z.string()).default([]),
+  /** Revision of the scene files. 0 means nothing has been drawn yet. */
+  rev: z.number().int().min(0).default(0),
+  elements: z.array(ElementMeta).default([]),
+  /** What can be heard in the scene, and when, in the time it was animated for. */
+  hits: z.array(z.object({ text: z.string().max(80), at: num(0, 600) })).max(80).optional(),
+  /** What has to be right at which moment. The review looks at exactly these. */
+  sights: z.array(z.object({ text: z.string().max(120), at: num(0, 600) })).max(12).optional(),
+  /** How the scene was planned: its one picture, how it takes over from the last scene, and what happens in it. */
+  plan: z.object({ picture: z.string().max(400).default(''), starts: z.string().max(400).default(''), ends: z.string().max(400).default(''), beats: z.array(z.object({ text: z.string().max(240), at: num(0, 600) })).max(12).default([]), words: z.string().max(1200).optional() }).optional(),
+  /** The stretch of the drawing that is shown, in the time it was animated for. Left out, all of it. */
+  show: z.object({ from: num(0, 120), to: num(0, 120) }).optional(),
+  /** The words the drawing went by when it was cut, in its own time. A cut must not change the picture. */
+  heard: z.array(z.object({ text: z.string().max(80), at: num(0, 600) })).max(2000).optional(),
+  /** What was taken off its front, so it can be given back: how many seconds, and the sounds and captions as they were, counted from the old front. */
+  front: z.object({ by: num(0, 600), audio: z.array(AudioClip).max(300).default([]), captions: z.array(Caption).max(400).default([]) }).optional(),
+  /** The scene this one was cut from. Sounds made for a moment of that scene are found here too. */
+  of: z.string().regex(SCENE_ID).optional(),
+  overrides: z.record(z.string(), Override).default({}),
+  /** Your own name for a part of the scene, and whether it is locked. Neither changes the picture. */
+  marks: z.record(z.string(), z.object({ name: z.string().min(1).max(60), locked: z.boolean() }).partial()).default({})
+})
+export type Scene = z.infer<typeof Scene>
 
 export const Layer = z.object({
   id: z.string().max(40),
@@ -211,9 +221,39 @@ export const Note = z.object({
   sceneId: z.string().nullable().default(null),
   status: z.enum(['queued', 'working', 'done', 'failed', 'cancelled']).default('done'),
   /** Scenes this request drew again, with the version before and after, so each can be put back. */
-  changes: z.array(z.object({ sceneId: z.string(), from: z.number(), to: z.number() })).default([])
+  changes: z.array(z.object({ sceneId: z.string(), from: z.number(), to: z.number() })).default([]),
+  /** The request that this line answers. */
+  to: z.string().optional()
 })
 export type Note = z.infer<typeof Note>
+
+export const WISH_STATES = ['written', 'waiting', 'working', 'done', 'failed'] as const
+/** Something the person wants changed: a mark on the script, a piece of tape on a strip, a pin on the picture. It is kept with the film until it is sent. */
+export const Wish = z.object({
+  id: z.string().min(1).max(40),
+  at: z.number(),
+  /** Null means the whole film. */
+  sceneId: z.string().regex(SCENE_ID).nullable().default(null),
+  /** The moment it is about, in seconds from the start of its scene. */
+  t: num(0, 3600).optional(),
+  element: z.string().max(60).optional(),
+  /** Where in the picture, as shares of its width and height. Without a size it is a point. */
+  spot: z.object({ x: num(0, 1), y: num(0, 1), w: num(0, 1).default(0), h: num(0, 1).default(0) }).optional(),
+  /** The line a pencil drew around it: x and y by turns, as shares of the picture. */
+  ink: z.array(num(-1, 2)).max(240).optional(),
+  /** The spoken words it is about, counted from the first one of the scene, and how they read. act means words of the description. */
+  words: z.object({ from: z.number().int().min(0).max(6000), to: z.number().int().min(0).max(6000), text: z.string().max(400), act: z.boolean().optional() }).optional(),
+  text: z.string().max(1000).default(''),
+  files: z.array(RelPath).max(6).optional(),
+  state: z.enum(WISH_STATES).default('written'),
+  /** What Claude said about it, or why it did not work. */
+  reply: z.string().max(600).optional(),
+  /** What it changed, with the drawing before and after. */
+  changes: z.array(z.object({ sceneId: z.string(), from: z.number(), to: z.number() })).optional(),
+  /** The note it was sent as, in the conversation with Claude. */
+  note: z.string().max(40).optional()
+})
+export type Wish = z.infer<typeof Wish>
 
 /** Something Claude has to know before it can go on. */
 export const Question = z.object({ text: words(400).pipe(z.string().min(3)), options: z.array(words(90)).max(4).default([]) })
@@ -240,6 +280,12 @@ export const Reference = z.object({
   drawing: RelPath.optional()
 })
 export type Reference = z.infer<typeof Reference>
+/** A scene that was set aside. It is kept with its sounds and captions, and not played. */
+export const Aside = z.object({ scene: Scene, home: z.number().int().min(0).max(100), audio: z.array(AudioClip).max(300).default([]), captions: z.array(Caption).max(400).default([]) })
+export type Aside = z.infer<typeof Aside>
+/** A chapter begins with this scene and goes on until the next one begins. A film without any is one chapter. */
+export const Chapter = z.object({ name: z.string().max(80), scene: z.string().regex(SCENE_ID) })
+export type Chapter = z.infer<typeof Chapter>
 export const GEN_STAGES = ['idle', 'story', 'plan', 'scenes', 'review', 'edit', 'done', 'failed', 'cancelled'] as const
 export const Project = z.object({
   schema: z.literal(1),
@@ -250,7 +296,7 @@ export const Project = z.object({
   width: z.number().int().min(240).max(3840),
   height: z.number().int().min(240).max(3840),
   fps: z.union([z.literal(24), z.literal(25), z.literal(30), z.literal(50), z.literal(60)]).default(30),
-  scenes: z.array(Scene).max(60),
+  scenes: z.array(Scene).max(MAX_SCENES),
   audio: z.array(AudioClip).max(300).default([]),
   captions: z.array(Caption).max(400).default([]),
   captionStyle: CaptionStyle.default({ look: 'plain', size: 58, y: 0.68, color: '#ffffff', accent: '#ffd84a', font: null, weight: null, align: 'center' }),
@@ -269,6 +315,10 @@ export const Project = z.object({
   pictures: z.array(Reference).max(12).optional(),
   /** Drawings that scenes share: a thing, a room or a person, kept once for the film. */
   parts: z.array(z.object({ id: z.string().regex(/^[a-z0-9][a-z0-9-]{0,30}$/), file: RelPath })).max(24).optional(),
+  /** What the person wants changed, sent or not. Undo leaves it alone. */
+  wishes: z.array(Wish).max(300).optional(),
+  bin: z.array(Aside).max(60).optional(),
+  chapters: z.array(Chapter).max(60).optional(),
   createdAt: z.number(),
   updatedAt: z.number(),
   version: z.number().int().default(1)
@@ -299,7 +349,7 @@ export const StoryboardFile = z.object({
       })
     )
     .min(1)
-    .max(30)
+    .max(MAX_SCENES)
 })
 export type StoryboardFile = z.infer<typeof StoryboardFile>
 

@@ -162,11 +162,12 @@
     // The final instant shows the last frame, not an empty stage.
     const at = Math.min(now, total - 0.5 / DATA.fps)
     scenes.forEach((s, i) => {
-      const on = at >= s.start - 1e-6 && at < s.start + s.duration + s.tail - 1e-6
+      // Starts and lengths are rounded, each for itself. A frame that falls between two scenes belongs to the later one.
+      const on = at >= s.start - 5e-4 && at < s.start + s.duration + s.tail - 5e-4
       s.slot.style.display = on ? 'block' : 'none'
       if (on) {
         const l = window.RM.live.get(s.id)
-        if (l) l.seek(at - s.start)
+        if (l) l.seek(Math.max(0, at - s.start))
       }
       if (on || s.dip) join(s, scenes[i - 1], at)
     })

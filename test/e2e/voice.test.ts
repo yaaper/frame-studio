@@ -64,7 +64,7 @@ test('reference pictures are made first, shown to Claude, and stay out of the fi
   assert.match(told.find((x) => x.includes('Now draw the film'))!, /pictures\/clerk\.png “The clerk”, a person, for scene-001\. Also as shapes, see parts\/clerk\.svg/)
   assert.ok(!fs.readFileSync(s.file(id, 'film.html'), 'utf8').includes('pictures/'))
   await openFilm(s.page, p.name)
-  await view(s.page, 'Editor')
+  await view(s.page, 'Studio')
   await s.page.getByRole('tab', { name: 'Assets' }).click()
   await s.page.locator('.tiles img[alt="The clerk"]').waitFor()
 })

@@ -12,7 +12,8 @@ pub fn arguments(clips: &[Clip], dir: &Path, total: f64, out: &Path) -> Vec<Stri
         if c.fade_in != 0.0 { f.push(format!("afade=t=in:st=0:d={}:curve=tri", num(c.fade_in))) }
         if c.fade_out != 0.0 { f.push(format!("afade=t=out:st={}:d={}:curve=tri", fixed((c.duration - c.fade_out).max(0.0), 4), num(c.fade_out))) }
         f.push(format!("volume={}", num(c.volume)));
-        f.push(format!("adelay={}:all=1", num(round(c.start * 1000.0))));
+        // To the sample: a voice that was cut in two has to go on without a gap.
+        f.push(format!("adelay={}S:all=1", num(round(c.start * 48000.0))));
         if !c.duck.is_empty() { f.push(format!("asetnsamples=n=240:p=0,volume='{}':eval=frame", room(&c.duck))) }
         format!("[{i}:a]{}[a{i}]", f.join(","))
     }).collect();

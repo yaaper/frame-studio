@@ -40,11 +40,25 @@ pub static TAKES: LazyLock<Value> = LazyLock::new(|| fs::read_to_string(resource
 /// What a script can ask about the film. All times are seconds of the film.
 fn film(p: &Project, k: Kind) -> Value {
     let mut start = 0.0;
-    let scenes: Vec<Value> = p.scenes.iter().map(|s| { let from = start; start += s.duration; let m = moments(p, s); json!({"id": s.id, "name": s.name, "at": trim(from, 4), "D": s.duration, "said": m.said, "hits": m.hits}) }).collect();
-    json!({"part": k.part(), "seconds": trim(total(p), 4), "scenes": scenes, "players": PLAYERS.iter().map(|x| x.0).collect::<Vec<_>>(), "takes": if k == Kind::Sounds { TAKES.clone() } else { json!([]) }})
+    let scenes: Vec<Value> = p.scenes.iter().map(|s| {
+        let from = start;
+        start += s.duration;
+        let m = moments(p, s);
+        let mut one = json!({"id": s.id, "name": s.name, "at": trim(from, 4), "D": s.duration, "said": m.said, "hits": m.hits});
+        if let Some(of) = &s.of { one["of"] = json!(of) }
+        one
+    }).collect();
+    let mut out = json!({"part": k.part(), "seconds": trim(total(p), 4), "scenes": scenes, "players": PLAYERS.iter().map(|x| x.0).collect::<Vec<_>>(), "takes": if k == Kind::Sounds { TAKES.clone() } else { json!([]) }});
+    // A script may still ask for a scene that lies in the bin. What it does there is not heard, and that is no mistake.
+    let away: Vec<Value> = p.bin.iter().map(|b| { let m = moments(&Project { scenes: vec![b.scene.clone()], audio: b.audio.clone(), ..p.clone() }, &b.scene); json!({"id": b.scene.id, "of": b.scene.of, "said": m.said, "hits": m.hits}) }).collect();
+    if !away.is_empty() { out["away"] = json!(away) }
+    out
 }
-fn page(p: &Project, k: Kind, script: &str) -> String {
-    let data = js_json(&film(p, k)).replace('<', "\\u003c").replace(['\u{2028}', '\u{2029}'], " ");
+/// `loose` leaves out what has no moment in the film any more, instead of calling that a mistake.
+fn page(p: &Project, k: Kind, script: &str, loose: bool) -> String {
+    let mut film = film(p, k);
+    if loose { film["loose"] = json!(true) }
+    let data = js_json(&film).replace('<', "\\u003c").replace(['\u{2028}', '\u{2029}'], " ");
     format!("<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\"><meta http-equiv=\"Content-Security-Policy\" content=\"{}\"><script>window.RM_FILM={data}</script><script src=\"assets/lib/score.js\"></script></head><body><script data-part>{script}\n//# sourceURL={}\n</script></body></html>", scene_policy(&p.id), k.file())
 }
 /// Everything a script depends on. The same again means that nothing has to be played again.
@@ -52,13 +66,13 @@ pub fn stamp(p: &Project, k: Kind, script: &str) -> String { hash(format!("2{scr
 fn strings(v: &Value) -> Vec<String> { v.as_array().into_iter().flatten().filter_map(Value::as_str).map(String::from).collect() }
 
 #[derive(Debug)]
-pub struct Made { pub clips: Vec<Audio>, pub advice: Vec<String> }
+pub struct Made { pub clips: Vec<Audio>, pub advice: Vec<String>, pub lost: Vec<String> }
 /// Runs one script and makes its sound. What is wrong with it comes back in words Claude can act on.
-pub fn perform(p: &Project, k: Kind, script: &str) -> Res<Result<Made, Vec<String>>> {
+pub fn perform(p: &Project, k: Kind, script: &str, loose: bool) -> Res<Result<Made, Vec<String>>> {
     let wrong = lint::script_problems(script, k.part());
     if !wrong.is_empty() { return Ok(Err(wrong)) }
     let began = now();
-    write(&at(&p.id, "film-score.html"), page(p, k, script))?;
+    write(&at(&p.id, "film-score.html"), page(p, k, script, loose))?;
     let key = stamp(p, k, script);
     let dir = format!("audio/made/{}-{key}", k.part());
     let out = at(&p.id, &dir);
@@ -69,7 +83,7 @@ pub fn perform(p: &Project, k: Kind, script: &str) -> Res<Result<Made, Vec<Strin
     let b = &v["built"];
     let clips = match k { Kind::Music => vec![music(p, b, &dir)?], Kind::Sounds => match sounds(p, b, &dir) { Ok(l) => l, Err(e) => return Ok(Err(vec![e])) } };
     log(format!("{} of {} made in {} s", k.part(), p.name, num(((now() - began) / 100.0).round() / 10.0)));
-    Ok(Ok(Made { clips, advice: strings(&b["advice"]) }))
+    Ok(Ok(Made { clips, advice: strings(&b["advice"]), lost: strings(&b["lost"]) }))
 }
 fn music(p: &Project, b: &Value, dir: &str) -> Res<Audio> {
     let mut parts: BTreeMap<String, Part> = b["players"].as_object().into_iter().flatten().map(|(k, v)| (k.clone(), Part { play: v["play"].as_str().unwrap_or("").into(), level: v["level"].as_f64().unwrap_or(0.0), pan: v["pan"].as_f64(), notes: vec![] })).collect();
@@ -114,6 +128,8 @@ pub fn exchange(p: &mut Project, k: Kind, clips: Vec<Audio>) -> Vec<String> {
     let old: Vec<Audio> = p.audio.iter().filter(|a| made(a, k)).cloned().collect();
     let mut left = old.clone();
     p.audio.retain(|a| !made(a, k));
+    // What a trim took from the old ones does not come back into the new ones.
+    for s in &mut p.scenes { if let Some(f) = s.front.as_mut() { f.audio.retain(|a| !made(a, k)) } s.front = s.front.take().filter(|f| !f.audio.is_empty() || !f.captions.is_empty()) }
     for mut c in clips {
         if let Some(i) = left.iter().position(|o| k == Kind::Music || o.name == c.name) {
             let o = left.remove(i);
@@ -127,7 +143,9 @@ pub fn exchange(p: &mut Project, k: Kind, clips: Vec<Audio>) -> Vec<String> {
 /// Recordings that no version of the film can still need are removed. Undo reaches back a while, so the last few stay.
 pub fn tidy(id: &str, keep: &Project) {
     let dir = at(id, "audio/made");
-    let mut l: Vec<_> = crate::files::names(&dir).into_iter().map(|n| dir.join(n)).filter(|d| !keep.audio.iter().any(|a| text(&at(id, &a.file)).starts_with(&text(d)))).collect();
+    let fronts = keep.scenes.iter().chain(keep.bin.iter().map(|b| &b.scene)).filter_map(|s| s.front.as_ref()).flat_map(|f| &f.audio);
+    let needed: Vec<String> = keep.audio.iter().chain(keep.bin.iter().flat_map(|b| &b.audio)).chain(fronts).map(|a| text(&at(id, &a.file))).collect();
+    let mut l: Vec<_> = crate::files::names(&dir).into_iter().map(|n| dir.join(n)).filter(|d| !needed.iter().any(|f| f.starts_with(&text(d)))).collect();
     l.sort_by_key(|d| fs::metadata(d).and_then(|m| m.modified()).ok());
     let n = l.len().saturating_sub(6);
     for d in &l[..n] { remove(d) }
@@ -135,10 +153,11 @@ pub fn tidy(id: &str, keep: &Project) {
 /// The script that made the sound now in the film.
 pub fn script(id: &str, k: Kind) -> Option<String> { fs::read_to_string(at(id, &format!("score/{}", k.file()))).ok() }
 pub fn keep_script(id: &str, k: Kind, t: &str) -> Res { write(&at(id, &format!("score/{}", k.file())), t) }
-/// Plays a script again after the cut changed. Nothing happens when it would sound the same.
-pub fn again(p: &Project, k: Kind) -> Res<Option<Vec<Audio>>> {
+/// Plays a script again after the cut changed. Nothing happens when it would sound the same, or when none of it is in the film.
+pub fn again(p: &Project, k: Kind, loose: bool) -> Res<Option<Made>> {
     let Some(s) = script(&p.id, k) else { return Ok(None) };
     let key = stamp(p, k, &s);
-    if p.audio.iter().any(|a| made(a, k) && a.file.contains(&key)) { return Ok(None) }
-    match perform(p, k, &s)? { Ok(m) => Ok(Some(m.clips)), Err(e) => no(e.first().cloned().unwrap_or_default()) }
+    // Every one of them: a scene that comes back from the bin brings some that were made for another cut.
+    if p.audio.iter().filter(|a| made(a, k)).all(|a| a.file.contains(&key)) { return Ok(None) }
+    match perform(p, k, &s, loose)? { Ok(m) => Ok(Some(m)), Err(e) => no(e.first().cloned().unwrap_or_default()) }
 }

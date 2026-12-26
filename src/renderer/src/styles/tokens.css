@@ -1,0 +1,92 @@
+/* The one place for colours, type, corners and timing. Everything else only names a role.
+   1. palette: the real values, named after what they are.  2. roles: what a colour is for. Each mode sets them once.
+   3. a few values that belong to one component. Nothing in a film can change any of this. */
+@font-face { font-family: 'Studio Text'; src: url('../../../../resources/fonts/studio-text.woff2'); font-weight: 200 800; font-display: block }
+@font-face { font-family: 'Studio Pencil'; src: url('../../../../resources/fonts/studio-pencil.woff2'); font-weight: 400 700; font-display: block }
+@font-face { font-family: 'Studio Type'; src: url('../../../../resources/fonts/type.woff2'); font-display: block }
+@font-face { font-family: 'Studio Tall'; src: url('../../../../resources/fonts/poster.woff2'); font-display: block }
+@font-face { font-family: 'Studio Marker'; src: url('../../../../resources/fonts/hand.woff2'); font-weight: 300 800; font-display: block }
+
+/* 1. palette ------------------------------------------------------------------------------------- */
+:root {
+  --white: #ffffff; --black: #000000;
+  /* light rooms */
+  --mist-1: #fbfbfa; --mist-3: #e8eae7; --mist-4: #dfe3de; --moss: #1b1f1d; --moss-2: #555d58; --moss-3: #474f4a;
+  --cobalt: #2347e0; --cobalt-2: #1b39ba; --cobalt-wash: #dfe6fd;
+  /* the desk of the script */
+  --desk-grey: #c9d2d5; --desk-pale: #dbe2e4; --paper: #fdfdfb; --paper-edge: #e6eae9; --ink: #1c2326; --ink-2: #48555a; --ink-3: #344046; --raspberry: #c2185b; --raspberry-2: #a3124b; 
+  --sheet-blue: #dbe8f4; --sheet-pink: #f8dde3; --sheet-yellow: #f8efbf; --sheet-green: #dcedd3;
+  --wood: #e9cfa4; --metal: #b9c0c2; --rubber: #efb6c2;
+  /* the cutting room */
+  --steel: #1d2527; --steel-0: #141a1b; --steel-2: #2b3639; --steel-3: #36444a; --chalk: #eaf0ee; --chalk-2: #a9b6b6; --camera-tape: #f4c62f; --camera-tape-2: #ffd850; --tape-ink: #1c1a0e; --masking: #f7f3e4; --masking-ink: #67614a; --masking-worn: #9c9e96; --celluloid: #15110e; --lightbox: #f3f7f0; --lightbox-edge: #bccac6; --rail-metal: #6b797c;
+  --tape-coral: #ef7b5a; --tape-sky: #7cc0e8; --tape-leaf: #8fd08a; --tape-rose: #e9a6d0;
+  /* the studio */
+  --night-0: #111214; --night-1: #17181a; --night-2: #1b1c1f; --night-3: #202225; --night-4: #2a2d31; --fog: #eceded; --fog-2: #a8adb1; --apricot: #ff9456; --apricot-2: #ffa775; --apricot-ink: #2a1204; --apricot-wash: #40291d; --rust: #b04209; --rust-2: #983807; --rust-wash: #f7e1d5;
+  /* what happened */
+  --leaf: #18704a; --leaf-light: #74d3a0; --amber: #855600; --amber-light: #ebbd6e; --brick: #b3261e; --brick-light: #ff8f82;
+
+  /* type, corners, time: the same in every mode, so it never feels like four apps */
+  --font: 'Studio Text', system-ui, sans-serif; --type: 'Studio Type', 'Courier New', monospace; --pencil-hand: 'Studio Pencil', cursive; --marker: 'Studio Marker', cursive; --tall: 'Studio Tall', 'Studio Text', sans-serif; --code: ui-monospace, 'DejaVu Sans Mono', monospace;
+  --s-11: 11px; --s-12: 12px; --s-13: 13px; --s-14: 14px; --s-15: 15px; --s-17: 17px; --s-21: 21px; --s-26: 26px;
+  --r-1: 3px; --r-2: 6px; --r-3: 9px; --h-bar: 46px; --h-state: 28px;
+  --out: cubic-bezier(0.22, 1, 0.36, 1); --glide: cubic-bezier(0.32, 0.72, 0.24, 1); --quick: 120ms; --calm: 200ms; --shift: 330ms;
+}
+
+/* 2. roles --------------------------------------------------------------------------------------- */
+:root, :root[data-mode='point'], :root[data-mode='studio'][data-tone='light'] {
+  color-scheme: light;
+  --ground: var(--mist-3); --bar: var(--mist-1); --side: var(--mist-3); --page: var(--white); --panel: var(--mist-1); --well: var(--mist-4); --raise: var(--white); --field: var(--white);
+  --text: var(--moss); --text-2: var(--moss-2); --text-press: var(--moss-3); --text-off: color-mix(in oklab, var(--moss) 42%, var(--mist-3));
+  --line: color-mix(in oklab, var(--moss) 11%, transparent); --line-2: color-mix(in oklab, var(--moss) 23%, transparent); --hover: color-mix(in oklab, var(--moss) 6%, transparent); --press: color-mix(in oklab, var(--moss) 12%, transparent);
+  --accent: var(--cobalt); --accent-2: var(--cobalt-2); --on-accent: var(--white); --accent-text: var(--cobalt); --wash: var(--cobalt-wash);
+  --send: var(--accent); --send-2: var(--accent-2); --on-send: var(--on-accent);
+  --good: var(--leaf); --warn: var(--amber); --bad: var(--brick); --on-bad: var(--white); --bad-wash: color-mix(in oklab, var(--brick) 9%, transparent);
+  --scrim: color-mix(in oklab, var(--moss) 38%, transparent); --shadow: 0 14px 38px color-mix(in oklab, var(--moss) 24%, transparent), 0 0 0 1px color-mix(in oklab, var(--moss) 11%, transparent); --shadow-s: 0 1px 2px color-mix(in oklab, var(--moss) 24%, transparent);
+  --title: 700 var(--s-21) / 1.25 var(--font);
+}
+:root[data-mode='script'] {
+  color-scheme: light;
+  --ground: var(--desk-grey); --bar: transparent; --side: transparent; --page: var(--paper); --panel: var(--paper); --well: color-mix(in oklab, var(--ink) 10%, var(--desk-grey)); --raise: var(--paper); --field: var(--white);
+  --text: var(--ink); --text-2: var(--ink-2); --text-press: var(--ink-3); --text-off: color-mix(in oklab, var(--ink) 45%, var(--desk-grey));
+  --line: color-mix(in oklab, var(--ink) 11%, transparent); --line-2: color-mix(in oklab, var(--ink) 26%, transparent); --hover: color-mix(in oklab, var(--ink) 7%, transparent); --press: color-mix(in oklab, var(--ink) 13%, transparent);
+  --accent: var(--ink); --accent-2: var(--ink-3); --on-accent: var(--paper); --accent-text: var(--ink); --wash: color-mix(in oklab, var(--ink) 9%, transparent);
+  --pencil: var(--raspberry); --send: var(--raspberry); --send-2: var(--raspberry-2); --on-send: var(--white);
+  --good: var(--leaf); --warn: var(--amber); --bad: var(--brick); --on-bad: var(--white); --bad-wash: color-mix(in oklab, var(--brick) 9%, transparent);
+  --scrim: color-mix(in oklab, var(--ink-2) 58%, transparent); --shadow: 0 18px 44px color-mix(in oklab, var(--ink) 30%, transparent), 0 0 0 1px color-mix(in oklab, var(--ink) 9%, transparent); --shadow-s: 0 1px 2px color-mix(in oklab, var(--ink) 26%, transparent);
+  --title: 400 25px / 1.2 var(--type);
+}
+:root[data-mode='cutting'] {
+  color-scheme: dark;
+  --ground: var(--steel); --bar: var(--steel); --side: var(--steel); --page: var(--steel); --panel: var(--steel); --well: var(--steel-0); --raise: var(--steel-2); --field: var(--steel-0);
+  --text: var(--chalk); --text-2: var(--chalk-2); --text-press: var(--chalk-2); --text-off: color-mix(in oklab, var(--chalk) 42%, var(--steel));
+  --line: color-mix(in oklab, var(--chalk) 11%, transparent); --line-2: color-mix(in oklab, var(--chalk) 24%, transparent); --hover: color-mix(in oklab, var(--chalk) 8%, transparent); --press: color-mix(in oklab, var(--chalk) 15%, transparent);
+  --accent: var(--camera-tape); --accent-2: var(--camera-tape-2); --on-accent: var(--tape-ink); --accent-text: var(--camera-tape); --wash: var(--steel-2);
+  --send: var(--accent); --send-2: var(--accent-2); --on-send: var(--on-accent);
+  --good: var(--leaf-light); --warn: var(--amber-light); --bad: var(--brick-light); --on-bad: var(--night-0); --bad-wash: color-mix(in oklab, var(--brick-light) 13%, transparent);
+  --scrim: color-mix(in oklab, var(--steel-0) 74%, transparent); --shadow: 0 16px 40px color-mix(in oklab, var(--black) 48%, transparent), 0 0 0 1px color-mix(in oklab, var(--chalk) 9%, transparent); --shadow-s: 0 1px 2px color-mix(in oklab, var(--black) 45%, transparent);
+  --title: 400 34px / 1 var(--tall);
+}
+:root[data-mode='studio'] {
+  color-scheme: dark;
+  --ground: var(--night-2); --bar: var(--night-2); --side: var(--night-2); --page: var(--night-3); --panel: var(--night-3); --well: var(--night-0); --raise: var(--night-4); --field: var(--night-1);
+  --text: var(--fog); --text-2: var(--fog-2); --text-press: var(--fog-2); --text-off: color-mix(in oklab, var(--fog) 40%, var(--night-3));
+  --line: color-mix(in oklab, var(--fog) 10%, transparent); --line-2: color-mix(in oklab, var(--fog) 21%, transparent); --hover: color-mix(in oklab, var(--fog) 7%, transparent); --press: color-mix(in oklab, var(--fog) 13%, transparent);
+  --accent: var(--apricot); --accent-2: var(--apricot-2); --on-accent: var(--apricot-ink); --accent-text: var(--apricot); --wash: var(--apricot-wash);
+  --send: var(--accent); --send-2: var(--accent-2); --on-send: var(--on-accent);
+  --good: var(--leaf-light); --warn: var(--amber-light); --bad: var(--brick-light); --on-bad: var(--night-0); --bad-wash: color-mix(in oklab, var(--brick-light) 13%, transparent);
+  --scrim: color-mix(in oklab, var(--black) 58%, transparent); --shadow: 0 16px 44px color-mix(in oklab, var(--black) 54%, transparent), 0 0 0 1px color-mix(in oklab, var(--fog) 11%, transparent); --shadow-s: 0 1px 2px color-mix(in oklab, var(--black) 45%, transparent);
+  --title: 700 var(--s-21) / 1.25 var(--font);
+  /* each kind of clip keeps one colour, one icon and one name everywhere */
+  --t-scene: #3d4b66; --t-scene-ink: #a9bfe6; --t-visual: #38536a; --t-visual-ink: #9ccaea; --t-text: #5d4a2a; --t-text-ink: #ecc684; --t-voice: #24564a; --t-voice-ink: #83dcbf; --t-music: #4a3f69; --t-music-ink: #c2b0f2; --t-sfx: #5e3a3b; --t-sfx-ink: #f0aca6;
+}
+:root[data-mode='studio'][data-tone='light'] {
+  --ground: var(--mist-3); --bar: var(--mist-3); --accent: var(--rust); --accent-2: var(--rust-2); --accent-text: var(--rust); --wash: var(--rust-wash);
+  --t-scene: #cbd6ee; --t-scene-ink: #2c4478; --t-visual: #c4dfee; --t-visual-ink: #1d5474; --t-text: #f0dcb2; --t-text-ink: #6d4c10; --t-voice: #bfe5d8; --t-voice-ink: #115843; --t-music: #ddd3f5; --t-music-ink: #4d3a86; --t-sfx: #f4d0cc; --t-sfx-ink: #84312b;
+}
+
+/* 3. components ----------------------------------------------------------------------------------- */
+:root {
+  --side-w: 212px; --rail-w: 60px;
+  /* marks lie on pictures of any colour, so they keep their own two colours in every mode */
+  --pin: var(--cobalt); --pin-ink: var(--white); 
+}

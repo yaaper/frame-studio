@@ -2,7 +2,7 @@
 use crate::js::{self, num};
 use crate::looks::{fonts, look};
 use crate::model::{Audio, Project, Scene, Span};
-use crate::timing::{abs_start, four, scene_start, total};
+use crate::timing::{abs_start, four, pace, scene_start, seen_at, shown, total};
 use indexmap::IndexMap;
 use regex::Regex;
 use serde::Serialize;
@@ -77,19 +77,17 @@ fn loud(p: &Project, s: &Scene) -> String {
     if voices.is_empty() { return String::new() }
     let n = (s.authored * crate::speech::LOUD).ceil() as usize;
     (0..n).map(|i| {
-        let t = i as f64 / crate::speech::LOUD / speed(s);
+        let t = seen_at(s, i as f64 / crate::speech::LOUD);
         voices.iter().filter(|(a, at)| t >= *at && t < at + a.duration).filter_map(|(a, at)| a.loud.as_bytes().get(((t - at + a.offset) * crate::speech::LOUD) as usize)).max().map_or('0', |b| *b as char)
     }).collect()
 }
-/// How much faster the time of a scene runs than the time of the film.
-fn speed(s: &Scene) -> f64 { if s.fit == "hold" { 1.0 } else { s.authored / s.duration } }
 /// The same words in the scene's own time, which is what a drawing needs.
-pub fn said(p: &Project, s: &Scene) -> Vec<(String, f64)> { spoken(p, s).into_iter().map(|(w, t)| (w, crate::js::trim(t * speed(s), 2))).collect() }
+pub fn said(p: &Project, s: &Scene) -> Vec<(String, f64)> { spoken(p, s).into_iter().map(|(w, t)| (w, crate::js::trim(shown(s).0 + t * pace(s), 2))).collect() }
 /// Words and moments of a scene, counted from its start on the timeline, which is what sound needs.
 pub struct Moments { pub said: Vec<(String, f64)>, pub hits: Vec<(String, f64)> }
 pub fn moments(p: &Project, s: &Scene) -> Moments {
     let t = |v: f64| crate::js::trim(v, 3);
-    Moments { said: spoken(p, s).into_iter().map(|(w, x)| (w, t(x))).collect(), hits: s.hits.iter().map(|h| (h.text.clone(), t(h.at / speed(s)))).filter(|(_, x)| *x <= s.duration).collect() }
+    Moments { said: spoken(p, s).into_iter().map(|(w, x)| (w, t(x))).collect(), hits: s.hits.iter().map(|h| (h.text.clone(), t(seen_at(s, h.at)))).filter(|(_, x)| *x >= 0.0 && *x <= s.duration).collect() }
 }
 /// Sounds that can be heard, with their place in the film, trimmed to it. Preview and export both use this list.
 pub fn mix_list(p: &Project) -> Vec<Clip> {
@@ -133,7 +131,8 @@ pub fn page(p: &Project, sources: &IndexMap<String, String>, quality: f64) -> St
     for (_, s, _) in &drawn {
         let text: Map<String, Value> = s.overrides.iter().filter_map(|(k, o)| o.get("text").map(|t| (k.clone(), t.clone()))).collect();
         let mut one = json!({"duration": s.authored, "slot": s.duration, "fit": s.fit, "overrides": s.overrides, "text": text});
-        let words = said(p, s);
+        if let Some(x) = &s.show { one["show"] = json!([x.from, x.to]) }
+        let words = if s.heard.is_empty() { said(p, s) } else { s.heard.iter().map(|w| (w.text.clone(), w.at)).collect() };
         if !words.is_empty() { one["said"] = json!(words) }
         let voice = loud(p, s);
         if !voice.is_empty() { one["loud"] = json!(voice) }

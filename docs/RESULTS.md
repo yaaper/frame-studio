@@ -1,28 +1,35 @@
 # Results
 
-Measured on 23 and 24 December 2026: Ubuntu 24.04, 13th Gen i5-13420H (12 threads), 31 GB memory.
+Measured on 23 and 24 December 2026, and everything about the window again on 26 December 2026: Ubuntu 24.04, 13th Gen i5-13420H (12 threads), 31 GB memory.
 
 ## Tests
 
 | | Result |
 |---|---|
-| Engine: film model, edits, checks and mixing against recorded answers; files, pictures, addresses, Claude's messages; choosing an encoder, black stretches, hooks, films that are alike, words for a post | 32 of 32 |
-| Engine: scenes tried out and exported in the real page engine, also with stand-ins for a video chip that dies halfway, shows a wrong picture, or has room for three films only, and with a full disk | 6 of 6 |
-| Window: timing, edits, captions, looks, moving parts | 23 of 23 |
-| Director: filmstrip, smooth movement, storyboard, reordering, adding and deleting scenes, playing in a card | 13 of 13 |
-| Directing: right scene, right part, attachments, questions, broken drawings, going back | 8 of 8 |
-| Editor: play, scrub, drag, trim, split, undo, move, turn, lock, inspector, sound, titles | 16 of 16 |
+| Engine: film model, edits, checks and mixing against recorded answers; files, pictures, addresses, Claude's messages; choosing an encoder, black stretches, hooks, films that are alike, words for a post | 48 of 48 |
+| Engine: scenes tried out and exported in the real page engine, also with stand-ins for a video chip that dies halfway, shows a wrong picture, or has room for three films only, and with a full disk; cuts that change no frame and no sound; undo, earlier drawings and sounds after a cut | 15 of 15 |
+| Window: timing, edits, cuts, captions, looks, moving parts | 37 of 37 |
+| Director: the three ways of directing, switching without losing anything, playing, the row of scenes, full screen, Find, the side bar | 18 of 18 |
+| Notes: written in every mode, one list, sent together, before and after, undo, failures, stop, the end of the app | 9 of 9 |
+| Cutting Room: strips, scissors, the bin, chapters, a cut scene that is drawn again, films that are half drawn | 12 of 12 |
+| What was typed, chosen and selected is what is kept; finding words in the script, less motion, everything without a mouse | 18 of 18 |
+| Directing: right scene, right part, attachments, questions, broken drawings, going back | 9 of 9 |
+| Studio: writing on the timeline, volume and fades on the clip, copy and paste, menus, tabs, asking Claude, other words | 8 of 8 |
+| Studio, one by one: every control of the inspector, every track, moving, cutting, snapping, zoom, handles | 13 of 13 |
+| Studio: play, scrub, drag, trim, split, undo, move, turn, lock, sound, titles, panels | 16 of 16 |
 | Story to film, single-scene changes, repair, stop and continue, plan limit, films told by a voice, hooks | 8 of 8 |
+| Plans to read first, finished scripts, ideas | 3 of 3 |
 | Films that are too much alike, the words and cover for a post, changing them after the export | 3 of 3 |
-| The five newest looks: open, move, draw any moment the same twice, spoken captions, narration switch, leaving Looks quickly | 8 of 8 |
-| Import, voice, library, versions, rename and delete, crash and kill recovery | 8 of 8 |
+| Looks: open, move, draw any moment the same twice, spoken captions, narration switch, leaving Looks quickly | 11 of 11 |
+| Import, voice, library, versions, rename and delete, crash and kill recovery | 11 of 11 |
+| Own music and sounds, a track of your own | 3 of 3 |
 | Recolour, resize, reword, hide, every transition, pictures, clean-up, whole-film direction | 6 of 6 |
-| Settings: every choice is kept and does what it says | 5 of 5 |
-| Folders: same disk, other disk, stopped halfway, no room, drive not connected, folders that must be refused | 7 of 7 |
-| Export sizes, rates and shapes, the result window, cancelling, security from inside a scene | 11 of 11 |
-| Every screen at 1920×1080, 1366×768 and 1080×680: overflow, names, target size, contrast | No findings |
-| The five examples imported, played and compared with their MP4 | Average difference 2 to 4 of 255 |
-| The packaged program, unpacked: make a film, export it | Works. Every page process has its own process space and a system-call filter |
+| Settings: every choice is kept and does what it says | 7 of 7 |
+| Folders and raw material: same disk, other disk, stopped halfway, no room, drive not connected, folders that must be refused | 11 of 11 |
+| Export sizes, rates and shapes, the result, cancelling, security from inside a scene | 11 of 11 |
+| Every screen at 1920×1080, 1366×768 and 1080×680: overflow, names, target size, contrast, things that are cut off or covered | No findings |
+| The five examples imported, played and compared with their MP4 | Average difference 3 to 5 of 255 |
+| The packaged program, unpacked and started with nothing but what the menu of the desktop gives it: find Claude Code, make a film, export it | Works. Every page process has its own process space and a system-call filter |
 
 All app tests run with the system's page lock on. They use a stand-in for Claude Code so that they repeat and cost nothing. The five example films and one single-scene change were made with the real one.
 
@@ -44,18 +51,21 @@ Measured on a hidden desktop with this laptop's own graphics. The NVIDIA card wa
 
 | | |
 |---|---|
-| Start to a usable Home screen | 0.8 to 0.9 s, including the test driver |
-| Opening a film | 0.2 to 1.3 s |
-| Preview, the first seven looks, and a 90 s film with 15 scenes | 59 to 61 frames a second. Films play at 30 |
-| Load while playing | 4 to 15% of the processor |
+| Start to a usable first screen | 0.9 s, including the test driver |
+| Opening a film | 0.2 to 1.4 s |
+| Preview, the first seven looks, and a 90 s film with 15 scenes | 58 to 61 frames a second. Films play at 30 |
+| Load while playing | 4 to 17% of the processor |
 | Jumping to any moment | typically under 3 ms, 6 to 10 ms in Cartoon world |
-| Next scene in the filmstrip | 63 frames a second, longest frame 19 ms |
-| Director to Editor | one frame of 66 ms while the panels are built, then smooth |
-| Editor to Director | 60 frames a second, longest frame 39 ms |
-| Saving one edit in a 15-scene film | 6 ms |
-| Memory on Home | 259 MB |
-| Memory with a film open and resting | 286 MB |
-| Memory while playing, after opening several films | 410 to 565 MB |
+| Next scene | 64 frames a second, longest frame 22 ms |
+| From one way of directing to another | the film glides at 47 to 64 frames a second, longest frame 62 ms while strips or pages are built |
+| Playing in the Marked Script, the Cutting Room and the Studio | 59 to 61 frames a second |
+| Director to Studio | one frame of 51 ms while the panels are built, then smooth |
+| Studio to Director | 62 frames a second, longest frame 26 ms |
+| Saving one edit in a 15-scene film | 9 ms |
+| Memory with all films on the screen | 180 MB |
+| Memory with a film open and resting | 197 MB |
+| Memory while playing, after opening several films | 400 to 520 MB |
+| Memory with a 90 s film in the Studio, after every mode was open | 522 MB |
 
 ### Exports
 

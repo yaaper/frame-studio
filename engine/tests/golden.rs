@@ -84,6 +84,21 @@ fn edits() {
         assert_eq!(js::json(&got), js::json(&g["anchors"]));
     }
 }
+/// Edits that are newer than the first engine. The window's answers were written down by `scripts/record-edits.ts`.
+#[test]
+fn cuts_the_bin_chapters_and_notes() {
+    for g in all("cuts") {
+        let mut p = Project::read(&serde_json::from_str(s(&g["first"])).unwrap()).unwrap();
+        same(&js::json(&p), s(&g["first"]), "the film before any edit");
+        for step in g["steps"].as_array().unwrap() {
+            let o = &step["op"];
+            match ops::Op::read(o) {
+                Err(e) => assert!(step["no"] == true, "{o}: {e}"),
+                Ok(op) => { assert!(step["no"].is_null(), "{o} should be refused"); p = ops::apply(&p, &op).unwrap().checked().unwrap(); same(&js::json(&p), s(&step["after"]), &o.to_string()) }
+            }
+        }
+    }
+}
 #[test]
 fn files_from_outside() {
     let settings = studio::settings::patch_shape();

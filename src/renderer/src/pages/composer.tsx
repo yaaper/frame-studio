@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import type { Idea, LibraryItem } from '../../../shared/api'
 import { FORMATS, MAX_SECONDS, MIN_SECONDS } from '../../../shared/model'
 import { STYLES, type VideoStyle } from '../../../shared/styles'
@@ -30,21 +30,22 @@ export function useDrawFilm() {
   return { start, busy, enough }
 }
 /** Stories to choose from, for a day without one. What is typed already gives them a direction. */
-export function Ideas() {
-  const claude = useStudio((s) => s.claude)
+export function Ideas({ children }: { children?: ReactNode }) {
   const [list, setList] = useState<Idea[]>([])
   const [busy, setBusy] = useState(false)
   const think = async () => {
-    if (claude.state !== 'ready') { toast(claude.detail || 'Connect Claude Code first', 'error'); goSettings('claude'); return }
-    const { style, seconds, story } = get().draft
     setBusy(true)
+    // Right after the start of the app Claude is still being looked for. That is worth a moment of waiting.
+    if (get().claude.state === 'checking') { const c = await attempt('claude.check'); if (c) set({ claude: c }) }
+    const { claude, draft: { style, seconds, story } } = get()
+    if (claude.state !== 'ready') { setBusy(false); toast(claude.detail || 'Connect Claude Code first', 'error'); goSettings('claude'); return }
     const got = await attempt('claude.ideas', { style, seconds, wish: list.some((i) => i.story === story) ? '' : story })
     setBusy(false)
     if (got?.length) setList(got)
   }
   return (
     <div className="ideas">
-      <div className="ideas-head"><Button kind="quiet" busy={busy} onClick={() => void think()}>{busy ? 'Thinking of stories' : list.length ? 'Other ideas' : 'Give me ideas'}</Button>{busy && <span className="quiet">About a minute</span>}</div>
+      <div className="ideas-head"><Button kind="quiet" busy={busy} onClick={() => void think()}>{busy ? 'Thinking of stories' : list.length ? 'Other ideas' : 'Give me ideas'}</Button>{busy ? <span className="quiet">About a minute</span> : children}</div>
       {list.length > 0 && <ul aria-label="Ideas">{list.map((i) => <li key={i.title}><button type="button" onClick={() => setDraft({ story: i.story })}><strong>{i.title}</strong><span>{i.hook}</span></button></li>)}</ul>}
     </div>
   )
@@ -83,6 +84,7 @@ export function Example({ id, name, moving, round = 0, onClick }: { id: string; 
 export const LookVideo = ({ id, name }: { id: string; name: string }) => (
   <figure className="look-video"><span className="cel"><Example id={id} name={name} moving={!calm()} /></span><figcaption>{name}</figcaption></figure>
 )
+export const SHAPES: { value: Draft['aspect']; label: ReactNode; title: string }[] = [['9:16', 'Tall'], ['4:5', 'Portrait'], ['1:1', 'Square'], ['16:9', 'Wide']].map(([value, name]) => ({ value: value as Draft['aspect'], title: `${name}, ${value}`, label: <><i className="shape" style={{ aspectRatio: value.replace(':', ' / ') }} />{name}</> }))
 export const SHAPE_NAMES: [Draft['aspect'], string][] = [['9:16', 'Tall, 9:16'], ['4:5', 'Portrait, 4:5'], ['1:1', 'Square, 1:1'], ['16:9', 'Wide, 16:9']]
 export const CAPTION_NAMES: [Draft['captions'], string][] = [['auto', 'Where they help'], ['off', 'None'], ['plain', 'Plain'], ['strip', 'On a strip'], ['words', 'Word by word'], ['spoken', 'Big, spoken word lit'], ['paper', 'On paper slips, word by word']]
 export const PACES: { value: Draft['pacing']; label: string }[] = [{ value: 'calm', label: 'Calm' }, { value: 'balanced', label: 'Balanced' }, { value: 'quick', label: 'Quick' }]
@@ -110,8 +112,7 @@ export function MoreSettings() {
       <Field label="Title" hint="Left empty, Claude suggests one"><input className="input" value={d.title} maxLength={100} onChange={(e) => setDraft({ title: e.target.value })} /></Field>
       <Field label="What should people take away?"><input className="input" value={d.message} maxLength={400} onChange={(e) => setDraft({ message: e.target.value })} /></Field>
       <Field label="Kind of story"><Select label="Kind of story" value={d.format ?? ''} onChange={(v) => setDraft({ format: (v || null) as never })}><option value="">Let Claude decide</option>{FORMATS.map((f) => <option key={f} value={f}>{f[0].toUpperCase() + f.slice(1)}</option>)}</Select></Field>
-      <Field label="Shape"><Select label="Shape" value={d.aspect} onChange={(v) => setDraft({ aspect: v as never })}>{options(SHAPE_NAMES)}</Select></Field>
-      <Field label="Pacing"><Segments label="Pacing" value={d.pacing} onChange={(pacing) => setDraft({ pacing })} options={PACES} /></Field>
+      <Field group label="Pacing"><Segments label="Pacing" value={d.pacing} onChange={(pacing) => setDraft({ pacing })} options={PACES} /></Field>
       <Field label="Captions"><Select label="Captions" value={d.captions} onChange={(v) => setDraft({ captions: v as never })}>{options(CAPTION_NAMES)}</Select></Field>
       <Field label="Language on screen"><input className="input" value={d.language} maxLength={60} onChange={(e) => setDraft({ language: e.target.value })} /></Field>
       <Field label="Colours" hint="For example: mostly grey, one warm yellow"><input className="input" value={d.colors} maxLength={200} onChange={(e) => setDraft({ colors: e.target.value })} /></Field>
@@ -125,4 +126,4 @@ export function MoreSettings() {
     </div>
   )
 }
-export const DrawButton = ({ enough, busy }: ReturnType<typeof useDrawFilm>) => <Button kind="main" className="btn-big" type="submit" busy={busy} disabled={!enough}>{busy ? 'Opening the project' : 'Create film'}</Button>
+export const DrawButton = ({ enough, busy }: ReturnType<typeof useDrawFilm>) => <Button kind="main" className="btn-big" type="submit" busy={busy} disabled={!enough}>{busy ? 'Opening the film' : 'Create film'}</Button>

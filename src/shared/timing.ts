@@ -21,6 +21,13 @@ export const sceneAt = (p: Pick<Project, 'scenes'>, t: number): Scene | null => 
 export const absStart = (p: Pick<Project, 'scenes'>, c: Pick<AudioClip | Caption, 'sceneId' | 'start'>) =>
   c.sceneId && p.scenes.some((s) => s.id === c.sceneId) ? sceneStart(p, c.sceneId) + c.start : c.start
 
+/** The stretch of its drawing that a scene shows, in the seconds it was animated for. */
+export const shown = (s: Pick<Scene, 'show' | 'authored'>) => s.show ?? { from: 0, to: s.authored }
+/** How many seconds of the drawing pass in one second of the film. */
+export const pace = (s: Pick<Scene, 'show' | 'authored' | 'fit' | 'duration'>) => (s.fit === 'hold' ? 1 : (shown(s).to - shown(s).from) / s.duration)
+/** The moment of the drawing that is seen t seconds into the scene. */
+export const drawnAt = (s: Pick<Scene, 'show' | 'authored' | 'fit' | 'duration'>, t: number) => { const { from, to } = shown(s); return Math.min(to, Math.max(from, from + t * pace(s))) }
+
 /** Re-anchor an absolute time to the scene underneath it, so the clip follows that scene. */
 export const anchor = (p: Pick<Project, 'scenes'>, abs: number, follow: boolean) => {
   const s = follow ? sceneAt(p, abs) : null
@@ -56,11 +63,8 @@ export const mmss = (t: number) => {
 }
 /** Every scene keeps this many small frames of itself. */
 export const THUMBS = 12
-/** The moment inside a scene that small frame i was taken at, so a still and the film can show the same instant. */
-export const thumbTime = (duration: number, fps: number, i: number) => {
-  const frames = Math.max(1, Math.round(duration * fps))
-  return i <= 0 ? 0 : Math.min(frames - 1, Math.floor(((i + 0.5) / THUMBS) * frames)) / fps
-}
+/** The small frame that shows what is seen t seconds into a scene. The frames cover the whole drawing, also when a scene shows only a stretch of it. */
+export const stillAt = (s: Pick<Scene, 'show' | 'authored' | 'fit' | 'duration'>, t: number) => thumbAt(s.show ? s.authored : s.duration, s.show ? drawnAt(s, t) : t)
 export const thumbAt = (duration: number, local: number) => Math.min(THUMBS - 1, Math.max(0, Math.floor((local / Math.max(0.01, duration)) * THUMBS)))
 
 const quoted = (l: string[]) => l.slice(0, 2).map((n) => `“${n}”`).join(' and ') + (l.length > 2 ? ` and ${l.length - 2} more` : '')

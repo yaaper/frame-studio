@@ -37,4 +37,5 @@ pub mod store;
 pub mod timing;
 pub mod variety;
 pub mod watch;
+pub mod wishes;
 pub mod words;

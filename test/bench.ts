@@ -9,7 +9,7 @@ import path from 'node:path'
 import { STYLES } from '../src/shared/styles.ts'
 
 process.env.REEL_APP ??= new URL('../engine/target/release/reel-maker', import.meta.url).pathname
-const { call, film, openFilm, plant, studio, until } = await import('./e2e/helpers.ts')
+const { allFilms, call, film, openFilm, plant, studio, until, view } = await import('./e2e/helpers.ts')
 const [workers, only] = [Number(process.argv[2] ?? 3), process.argv[3]?.split(',')]
 const rows: [string, string][] = []
 const add = (k: string, v: string) => { rows.push([k, v]); console.log(`${k}: ${v}`) }
@@ -72,12 +72,22 @@ for (const [name, label] of [...STYLES.map((x) => [x.id, x.name]), ['Ninety seco
       await start(); const g = await watch
       add(what, `${(1000 / (g.reduce((a, b) => a + b, 0) / g.length)).toFixed(0)} frames a second, longest frame ${Math.max(...g).toFixed(0)} ms`)
     }
-    await smooth('Moving to the next scene in the Filmstrip', () => s.page.keyboard.press('ArrowRight'), 400)
-    await smooth('Director to Editor', () => s.page.getByRole('radio', { name: 'Editor' }).click(), 500)
-    await wait(600); add('Memory with a 90 s film in the Editor', `${Math.round((await tree()).mb)} MB`)
-    await smooth('Editor to Director', () => s.page.getByRole('radio', { name: 'Director' }).click(), 500)
+    await smooth('Moving to the next scene', () => s.page.keyboard.press('ArrowRight'), 400)
+    const turn = (n: string) => () => s.page.getByRole('radio', { name: n, exact: true }).click()
+    await smooth('Point and Say to Marked Script', turn('Marked Script'), 500); await wait(400)
+    await smooth('Marked Script to Cutting Room', turn('Cutting Room'), 500); await wait(400)
+    await smooth('Cutting Room to Point and Say', turn('Point and Say'), 500); await wait(400)
+    await smooth('Director to Studio', turn('Studio'), 500)
+    await wait(600); add('Memory with a 90 s film in the Studio', `${Math.round((await tree()).mb)} MB`)
+    await smooth('Studio to Director', turn('Director'), 500)
+    for (const m of ['Marked Script', 'Cutting Room', 'Studio'] as const) {
+      await view(s.page, m); await s.page.keyboard.press('Home'); await s.page.keyboard.press('Space')
+      const g = (await gapsFor(1600)).slice(3); await s.page.keyboard.press('Space')
+      add(`Playing in ${m === 'Studio' ? 'the Studio' : m === 'Cutting Room' ? 'the Cutting Room' : m}`, `${(1000 / (g.reduce((a, b) => a + b, 0) / g.length)).toFixed(0)} frames a second, slowest 5% of frames ${p95(g).toFixed(0)} ms`)
+    }
+    await view(s.page, 'Director'); await view(s.page, 'Point and Say')
   }
-  await s.page.getByRole('button', { name: 'Back to projects' }).click()
+  await allFilms(s.page)
 }
 const saves: number[] = []
 await call(s.page, 'projects.open', { id: 'demo-long' })

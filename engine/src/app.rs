@@ -6,7 +6,7 @@ use crate::fail::{Res, no};
 use crate::files::log;
 use crate::production;
 use crate::serve;
-use crate::settings::{settings, user_dir};
+use crate::settings::{ground, settings, user_dir};
 use crate::storage;
 use crate::store;
 use crate::words::NAME;
@@ -23,6 +23,8 @@ use tauri_plugin_dialog::{DialogExt, MessageDialogButtons, MessageDialogKind};
 const MAIN: &str = "main";
 #[derive(Clone)]
 struct Around(AppHandle);
+/// How the window was opened. A change in Settings counts from the next start.
+static OWN_FRAME: AtomicBool = AtomicBool::new(false);
 /// Tests answer the system's dialogs through a file. Only builds for development look at it.
 #[cfg(debug_assertions)]
 fn planned() -> Option<Vec<PathBuf>> { serde_json::from_str(&std::fs::read_to_string(user_dir("picks.json")).ok()?).ok() }
@@ -31,6 +33,11 @@ fn planned() -> Option<Vec<PathBuf>> { None }
 
 impl Desk for Around {
     fn full_screen(&self, on: bool) { if let Some(w) = self.0.get_webview_window(MAIN) { if w.is_fullscreen().unwrap_or(false) != on { let _ = w.set_fullscreen(on); } } }
+    fn window(&self, what: &str) {
+        let Some(w) = self.0.get_webview_window(MAIN) else { return };
+        let _ = match what { "drag" => w.start_dragging(), "minimize" => w.minimize(), "maximize" => if w.is_maximized().unwrap_or(false) { w.unmaximize() } else { w.maximize() }, _ => w.close() };
+    }
+    fn frame(&self) -> (bool, String) { (OWN_FRAME.load(SeqCst), BUTTONS.get().cloned().unwrap_or_else(|| ":minimize,maximize,close".into())) }
     fn version(&self) -> String { self.0.package_info().version.to_string() }
     fn locked(&self) -> bool { locked() }
     fn pick_files(&self, name: &str, ext: &[&str], many: bool) -> Vec<PathBuf> {
@@ -100,6 +107,19 @@ fn news(app: &AppHandle) {
         match settings().export.after.as_str() { "folder" => desk.reveal(Path::new(file)), "play" => { let _ = desk.open(Path::new(file)); } _ => {} }
     });
 }
+/// Which buttons this computer puts on a title bar, and on which side: “:minimize,maximize,close”.
+static BUTTONS: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+/// A title bar of our own still gets the shadow and the edges of the system. On Wayland the window already has an empty title bar
+/// at this point, so decorating it again draws everything around the window and nothing on top of it.
+#[cfg(target_os = "linux")]
+fn dress(w: &tauri::WebviewWindow) {
+    use gtk::prelude::*;
+    if let Some(l) = gtk::Settings::default().and_then(|s| s.gtk_decoration_layout()) { let _ = BUTTONS.set(l.to_string()); }
+    let Ok(g) = w.gtk_window() else { return };
+    if OWN_FRAME.load(SeqCst) && g.display().type_().name().contains("Wayland") && g.titlebar().is_some() { g.set_decorated(true) }
+}
+#[cfg(not(target_os = "linux"))]
+fn dress(_: &tauri::WebviewWindow) {}
 /// The page engine of Linux needs a few things set that the others do by themselves.
 #[cfg(target_os = "linux")]
 fn prepare(w: &tauri::WebviewWindow) -> tauri::Result<()> {
@@ -119,17 +139,26 @@ fn prepare(w: &tauri::WebviewWindow) -> tauri::Result<()> {
 fn prepare(_: &tauri::WebviewWindow) -> tauri::Result<()> { Ok(()) }
 
 fn build(app: &AppHandle) -> tauri::Result<()> {
+    let s = settings();
+    let (r, g, b) = ground(&s);
+    OWN_FRAME.store(s.frame == "own", SeqCst);
     let w = WebviewWindowBuilder::new(app, MAIN, WebviewUrl::App("index.html".into()))
-        .title(NAME).inner_size(1440.0, 900.0).min_inner_size(1080.0, 680.0).background_color(tauri::window::Color(0x17, 0x19, 0x1b, 255)).focused(!quiet())
+        .title(NAME).inner_size(1440.0, 900.0).min_inner_size(1080.0, 680.0).background_color(tauri::window::Color(r, g, b, 255)).decorations(s.frame != "own").focused(!quiet())
         // Only the studio's own page and film pages. Everything else stays where it is.
         .on_navigation(|u| matches!(u.scheme(), "tauri" | "reel" | "about") || (u.scheme() == "http" && u.host_str().is_some_and(|h| h == "tauri.localhost" || h.starts_with("reel."))))
         .on_new_window(|_, _| NewWindowResponse::Deny)
         .disable_drag_drop_handler().data_directory(user_dir("window")).build()?;
     prepare(&w)?;
-    let (sure, full, app) = (Arc::new(AtomicBool::new(false)), Arc::new(AtomicBool::new(false)), app.clone());
+    dress(&w);
+    let (sure, full, large, app) = (Arc::new(AtomicBool::new(false)), Arc::new(AtomicBool::new(false)), Arc::new(AtomicBool::new(false)), app.clone());
     let me = w.clone();
     w.on_window_event(move |e| match e {
-        WindowEvent::Resized(_) => { let on = me.is_fullscreen().unwrap_or(false); if full.swap(on, SeqCst) && !on { bus::send("window.full", json!({"on": false})) } }
+        WindowEvent::Resized(_) => {
+            let on = me.is_fullscreen().unwrap_or(false);
+            if full.swap(on, SeqCst) && !on { bus::send("window.full", json!({"on": false})) }
+            let max = me.is_maximized().unwrap_or(false);
+            if large.swap(max, SeqCst) != max { bus::send("window.large", json!({"on": max})) }
+        }
         WindowEvent::CloseRequested { api, .. } => {
             let (moving, exporting) = (storage::is_moving(), exporter::is_exporting());
             if sure.load(SeqCst) || !(store::is_busy() || exporting || moving) { return }
@@ -151,7 +180,8 @@ fn end() { storage::stop_moving(); production::stop_all(); exporter::cancel(); c
 fn lock() -> Result<(), String> {
     if !locked() { return Ok(()) }
     let try_it = |more: &[&str]| { let mut c = crate::run::command("bwrap"); c.args(["--ro-bind", "/", "/", "--unshare-user", "--unshare-pid"]).args(more).arg("true"); crate::run::finish(c, "", 10).code == 0 };
-    if !try_it(&[]) { return Err("This computer does not let the studio lock scenes in, so it did not start.\n\nThe installed package sets this up by itself. If it is installed, install it once more, and make sure the package bubblewrap is there.\n\nWhen you run it from its source folder, see “Run from this folder” in docs/INSTALL.md.".into()) }
+    // While drives come and go, the first try can fail for no lasting reason.
+    if !(0..3).any(|k| { if k > 0 { std::thread::sleep(std::time::Duration::from_millis(200)) } try_it(&[]) }) { return Err("This computer does not let the studio lock scenes in, so it did not start.\n\nThe installed package sets this up by itself. If it is installed, install it once more, and make sure the package bubblewrap is there.\n\nWhen you run it from its source folder, see “Run from this folder” in docs/INSTALL.md.".into()) }
     // SAFETY: nothing else runs yet. The page engine reads this when it starts its own processes.
     unsafe { std::env::set_var("WEBKIT_FORCE_SANDBOX", "1") }
     Ok(())

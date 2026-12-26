@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import path from 'node:path'
 import { after, before, test } from 'node:test'
-import { call, openFilm, plant, studio, until } from './helpers.ts'
+import { allFilms, call, openFilm, plant, studio, until } from './helpers.ts'
 
 let s: Awaited<ReturnType<typeof studio>>
 const other = fs.mkdtempSync('/dev/shm/reel-test-')
@@ -33,7 +33,7 @@ test('moves the films on the same disk, and they still open and undo', async () 
   assert.deepEqual(both.map((f) => inside(path.join(to, f))), was); assert.deepEqual(ids(usual()), [])
   await openFilm(s.page, 'kinetic-type')
   assert.ok((await call(s.page, 'projects.open', { id: both[0] })).canUndo)
-  await s.page.getByRole('button', { name: 'Back to Projects' }).click()
+  await allFilms(s.page)
 })
 test('among other files the films get a folder of their own on the other disk, and the originals go last', async () => {
   fs.writeFileSync(path.join(other, 'notes.txt'), 'mine')
@@ -85,7 +85,7 @@ test('refuses folders that would not work', async () => {
 test('says so when the drive with the films is not connected, and finds them again', async () => {
   const from = path.join(other, 'Frame Studio films'); const away = path.join(other, 'unplugged')
   fs.renameSync(from, away)
-  await s.page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name: 'Projects' }).click()
+  await allFilms(s.page)
   await s.page.getByRole('heading', { name: 'Your films folder is not there' }).waitFor()
   await assert.rejects(call(s.page, 'projects.create', { story: 'A yellow square crosses an empty frame.', style: 'kinetic-type', seconds: 9 }), /folder is not there/)
   assert.ok(!fs.existsSync(from), 'nothing is made in its place')

@@ -15,20 +15,49 @@
 
   // ---- the film, as both scripts see it --------------------------------------------------
   const scenes = FILM.scenes.map((s) => Object.assign({}, s, { end: s.at + s.D }))
-  const sceneOf = (id) => { const s = scenes.find((x) => x.id === id); if (!s) throw new Error(`There is no scene called ${id}`); return s }
+  // The film may have been cut since the script was written. A scene can be several scenes now, and one can lie in the bin.
+  const away = FILM.away || []
+  const pieces = (id, l = scenes) => l.filter((s) => s.id === id || s.of === id)
+  let gone = 0
+  /** Something that is asked for and has no moment in the film any more. A time that is no time, so nothing is heard there. */
+  const nowhere = () => { gone++; return NaN }
+  const sceneOf = (id) => {
+    const l = pieces(id)
+    if (!l.length) {
+      if (FILM.loose || pieces(id, away).length) return { id, name: '', at: nowhere(), D: NaN, end: NaN, said: [], hits: [] }
+      throw new Error(`There is no scene called ${id}`)
+    }
+    if (l.length === 1) return l[0]
+    // Pieces that still follow each other are the scene that the script knew.
+    const last = l.reduce((a, s) => (Math.abs(s.at - a.end) < 0.01 ? s : a))
+    const from = (k) => l.flatMap((s) => s[k].map(([w, t]) => [w, s.at + t - l[0].at]))
+    return Object.assign({}, l[0], { end: last.end, D: last.end - l[0].at, said: from('said'), hits: from('hits') })
+  }
+  const find = (want, l, nth) => {
+    const all = l.flatMap((s) => s.said.map(([w, t]) => [plain(w), s.at + t]))
+    let left = nth
+    for (let i = 0; want.length && i + want.length <= all.length; i++) if (want.every((w, k) => all[i + k][0] === w) && --left < 1) return all[i]
+    return null
+  }
   function said(words, { scene, nth = 1, or } = {}) {
     const want = String(words).split(/\s+/).map(plain).filter(Boolean)
-    const all = scenes.filter((s) => !scene || s.id === scene).flatMap((s) => s.said.map(([w, t]) => [plain(w), s.at + t]))
-    let left = nth
-    for (let i = 0; want.length && i + want.length <= all.length; i++) if (want.every((w, k) => all[i + k][0] === w) && --left < 1) return all[i][1]
+    const at = find(want, scene ? pieces(scene) : scenes, nth)
+    if (at) return at[1]
     if (or != null) return or
+    if (FILM.loose || find(want, scene ? pieces(scene, away) : away, 1)) return nowhere()
     throw new Error(`The voice never says “${words}”${scene ? ` in ${scene}` : ''}`)
   }
   function hit(scene, name) {
-    const h = sceneOf(scene).hits.find(([n]) => n === name)
-    if (!h) throw new Error(`${scene} has no moment called “${name}”. It has: ${sceneOf(scene).hits.map(([n]) => n).join(', ') || 'none'}`)
-    return sceneOf(scene).at + h[1]
+    const s = sceneOf(scene)
+    const h = s.hits.find(([n]) => n === name)
+    if (h) return s.at + h[1]
+    if (FILM.loose || pieces(scene, away).some((a) => a.hits.some(([n]) => n === name))) return nowhere()
+    throw new Error(`${scene} has no moment called “${name}”. It has: ${s.hits.map(([n]) => n).join(', ') || 'none'}`)
   }
+  /** Whether something is left out because its moment is gone. Without that, a time that is no time is a mistake in the script. */
+  const lost = []
+  const drop = (name) => { if (name && !lost.includes(name)) lost.push(name); return true }
+  const skip = (at, name) => ((gone && !Number.isFinite(at)) || (FILM.loose && !(at >= -0.05 && at <= FILM.seconds)) ? drop(name) : false)
   const shared = { seconds: FILM.seconds, scenes, scene: sceneOf, said, hit, chance }
 
   // ---- music ------------------------------------------------------------------------------
@@ -57,6 +86,7 @@
       /** One note. loose is how far a human hand may be off, in seconds. Use 0.002 where it must hit a cut or a word. */
       note(who, at, len, k, vel = 80, loose = 0.007) {
         if (!players[who]) throw new Error(`“${who}” is not in the band`)
+        if (skip(at) || (gone && !Number.isFinite(len))) return kit
         if (![at, len, vel].every(Number.isFinite)) throw new Error(`A note of ${who} has no time or length`)
         if (at > FILM.seconds + 0.01 || at < -0.05) throw new Error(`${who} plays at ${at.toFixed(2)} s, and the film lasts ${FILM.seconds} s`)
         notes.push([who, +Math.max(0, at + bell() * loose).toFixed(4), +clamp(len, 0.03, 30).toFixed(3), key(k, who), Math.round(clamp(vel + bell() * 4, 12, 124))])
@@ -156,6 +186,7 @@
     /** A real recording. Without a number, each call brings the next one of its kind, so nothing is heard twice in a row. */
     const take = (id, n) => { const l = takes.get(id); if (!l) throw new Error(`There is no recording called “${id}”. Write its name directly in take('…'). See reference/takes.json`); const i = n == null ? (turn.get(id) || 0) : n - 1; turn.set(id, i + 1); return l[i % l.length].slice() }
     const place = (name, at, x, o, bed) => {
+      if (skip(at, name)) return
       if (!(x instanceof Float32Array) || !x.length) throw new Error(`“${name}” has no sound in it`)
       if (!Number.isFinite(at)) throw new Error(`“${name}” has no time`)
       if (x.some((v) => !Number.isFinite(v))) throw new Error(`“${name}” is broken: it holds numbers that are not finite`)
@@ -179,7 +210,7 @@
       /** A noise with a cause: its loud moment falls on `at`. */
       put: (name, at, x, o) => place(name, at, x, o, false),
       /** Something that lies under a stretch of the film: rain, a hall, an engine. */
-      bed: (name, from, to, x, o = {}) => { const s = Math.min(to, FILM.seconds) - Math.max(0, from); if (!(s > 0.2)) throw new Error(`“${name}” is too short to lie under anything`); place(name, Math.max(0, from), fade(x.length < len(s) ? loop(x, s) : x.slice(0, len(s)), o.in == null ? 0.4 : o.in, o.out == null ? 0.5 : o.out), o, true) }
+      bed: (name, from, to, x, o = {}) => { const s = Math.min(to, FILM.seconds) - Math.max(0, from); if (!(s > 0.2) && (FILM.loose || (gone && Number.isNaN(s)))) return void drop(name); if (!(s > 0.2)) throw new Error(`“${name}” is too short to lie under anything`); place(name, Math.max(0, from), fade(x.length < len(s) ? loop(x, s) : x.slice(0, len(s)), o.in == null ? 0.4 : o.in, o.out == null ? 0.5 : o.out), o, true) }
     }
   }
 
@@ -193,6 +224,7 @@
       takes.set(f.id, await Promise.all(f.takes.map(async (t) => { const r = await fetch(`assets/takes/${t.id}.mp3`); if (!r.ok) throw new Error(`The recording ${t.id} is missing`); return (await ac.decodeAudioData(await r.arrayBuffer())).getChannelData(0).slice() })))
     }))
     if (FILM.part === 'music') { if (!pending.music) throw new Error('music.js has to call RM.music((m) => { … }) once'); pending.music(musicKit()) } else { if (!pending.sounds) throw new Error('sounds.js has to call RM.sounds((f) => { … }) once'); pending.sounds(soundKit()) }
+    if (FILM.loose && FILM.part === 'music' && !notes.length) throw new Error('Nothing of this music has a moment in the film any more')
   }
   const b64 = (bytes) => { let s = ''; for (let i = 0; i < bytes.length; i += 32766) s += btoa(String.fromCharCode.apply(null, bytes.subarray(i, i + 32766))); return s }
   window.RM = {
@@ -202,6 +234,6 @@
     film: {}
   }
   window.RM.film.ready = new Promise((ok) => addEventListener('DOMContentLoaded', ok)).then(start).catch(fail).then(() => {
-    Object.assign(window.RM.built, FILM.part === 'music' ? { notes, players, tape, title, advice: errors.length ? [] : judge() } : { sounds: made.map((m) => ({ name: m.name, at: +m.at.toFixed(4), skip: +m.skip.toFixed(4), db: m.db, bed: m.bed, samples: m.pcm.length })) })
+    Object.assign(window.RM.built, FILM.part === 'music' ? { notes, players, tape, title, advice: errors.length || FILM.loose ? [] : judge() } : { lost, sounds: made.map((m) => ({ name: m.name, at: +m.at.toFixed(4), skip: +m.skip.toFixed(4), db: m.db, bed: m.bed, samples: m.pcm.length })) })
   })
 })()

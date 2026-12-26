@@ -121,6 +121,8 @@ pub fn switch(what: &str, dir: &str, bring: bool) -> Res<Value> {
     if what == "exportDir" || real(&to) == real(&from) { return done(save_one(what, dir)?, 0, 0) }
     if !bring { let s = save_one("projectsDir", dir)?; forget(None); return done(s, 0, films_in(&from).len()) }
     if MOVING.compare_exchange(0, 1, SeqCst, SeqCst).is_err() { return no("Your films are already being moved") }
+    // Work on a film that began a moment ago has seen nothing of this.
+    if crate::store::is_busy() { MOVING.store(0, SeqCst); return no("Wait until the current work is finished, then change the folder") }
     let all = kept_in(&from);
     let count = |l: &[String], at: &Path| l.iter().filter(|f| at.join(f).join("project.json").exists()).count();
     let (stay, go): (Vec<String>, Vec<String>) = all.into_iter().partition(|f| to.join(f).exists());

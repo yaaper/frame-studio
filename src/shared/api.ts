@@ -1,6 +1,9 @@
 import type { AudioClip, Brief, Project } from './model.ts'
 import type { Op } from './ops.ts'
 
+/** The three ways to direct a film. */
+export const MODES = ['point', 'script', 'cutting'] as const
+export type DirectorMode = (typeof MODES)[number]
 /** What a new film starts with. The look can also be “the one used last”, which is an empty string. */
 export type FilmDefaults = Pick<Brief, 'aspect' | 'seconds' | 'pacing' | 'captions' | 'language' | 'music' | 'sfx'> & { style: string; pictures: boolean }
 export interface ExportDefaults {
@@ -16,9 +19,13 @@ export interface ExportDefaults {
 export interface Settings {
   film: FilmDefaults
   export: ExportDefaults
-  /** Where a film opens, and the Director layout of a film that has none of its own yet. */
-  openIn: 'director' | 'editor'
-  layout: 'strip' | 'desk'
+  /** Where a film opens, and the Director mode of a film that has none of its own yet. */
+  openIn: 'director' | 'studio'
+  mode: DirectorMode | 'last'
+  /** The colours of the Studio. */
+  studio: 'dark' | 'light'
+  /** Who draws the title bar. Counts from the next start. */
+  frame: 'own' | 'system'
   motion: 'system' | 'less'
   claudePath: string
   model: 'default' | 'sonnet' | 'opus' | 'haiku'
@@ -55,7 +62,7 @@ export interface ClaudeStatus {
   tested: number | null
 }
 export interface ProjectCard {
-  id: string; name: string; style: string; seconds: number; scenes: number; ready: number
+  id: string; name: string; style: string; width: number; height: number; seconds: number; scenes: number; ready: number
   createdAt: number; updatedAt: number; stage: Project['gen']['stage']; frames: string[]
 }
 export interface Activity { at: number; text: string; sceneId: string | null; tone: 'work' | 'done' | 'warn' }
@@ -111,6 +118,10 @@ export type AudioTreatment = Partial<Pick<AudioClip, 'speed' | 'level' | 'clean'
 export type SceneAction =
   /** sceneId null means the whole film. element narrows the request to one part of that scene. */
   | { kind: 'direct'; sceneId: string | null; element?: string | null; text: string; files?: string[] }
+  /** Hands notes over, all together. They are worked through scene by scene, also when Claude is busy now. */
+  | { kind: 'send'; ids: string[] }
+  /** Other words for the voice of one scene. Spoken and captioned again, without Claude. */
+  | { kind: 'say'; sceneId: string; text: string }
   /** Answers the question Claude stopped on. */
   | { kind: 'answer'; text: string }
   | { kind: 'regenerate'; sceneId: string }
@@ -127,7 +138,10 @@ export type SceneAction =
 export interface Calls {
   /** The film alone on the whole screen. */
   'window.full': [{ on: boolean }, void]
-  'app.info': [void, { version: string; styles: string[] }]
+  /** What the buttons of a title bar do, when the app draws its own. */
+  'window.frame': [{ act: 'drag' | 'minimize' | 'maximize' | 'close' }, void]
+  /** buttons says what this computer puts on which side of a title bar, for example “:minimize,maximize,close”. */
+  'app.info': [void, { version: string; styles: string[]; ownFrame: boolean; buttons: string }]
   'app.diagnostics': [{ projectId?: string }, Diagnostics]
   'settings.get': [void, Settings]
   'settings.set': [SettingsPatch, Settings]
@@ -192,7 +206,7 @@ export interface Calls {
   'export.kit': [{ id: string }, { label: { needed: boolean; text: string }; files: string[] }]
 }
 export const CALLS = [
-  'window.full', 'app.info', 'app.diagnostics', 'settings.get', 'settings.set', 'settings.reset', 'settings.pick', 'storage.places', 'storage.choose', 'storage.use', 'storage.stop', 'storage.open', 'storage.usage', 'storage.clean', 'storage.raw', 'storage.clearRaw', 'claude.check', 'claude.login', 'claude.test', 'claude.ideas',
+  'window.full', 'window.frame', 'app.info', 'app.diagnostics', 'settings.get', 'settings.set', 'settings.reset', 'settings.pick', 'storage.places', 'storage.choose', 'storage.use', 'storage.stop', 'storage.open', 'storage.usage', 'storage.clean', 'storage.raw', 'storage.clearRaw', 'claude.check', 'claude.login', 'claude.test', 'claude.ideas',
   'projects.list', 'projects.create', 'projects.open', 'projects.rename', 'projects.duplicate', 'projects.delete', 'projects.import', 'projects.reveal',
   'project.op', 'project.undo', 'project.redo', 'project.act', 'project.stop', 'project.dismiss', 'project.attach', 'project.snapshot', 'project.versions', 'project.snapshots', 'project.restore',
   'audio.import', 'audio.use', 'audio.peaks', 'audio.treat', 'audio.speak', 'layer.image', 'library.list', 'library.import', 'library.delete', 'library.saveScene', 'library.useScene',
@@ -207,8 +221,10 @@ export interface Events {
   'storage.move': MoveState | null
   'toast': { text: string; tone: 'info' | 'error' }
   'window.full': { on: boolean }
+  /** The window fills the screen, or no longer does. */
+  'window.large': { on: boolean }
 }
-export const EVENTS = ['project.changed', 'project.activity', 'claude.status', 'export.state', 'storage.move', 'toast', 'window.full'] as const satisfies readonly (keyof Events)[]
+export const EVENTS = ['project.changed', 'project.activity', 'claude.status', 'export.state', 'storage.move', 'toast', 'window.full', 'window.large'] as const satisfies readonly (keyof Events)[]
 
 export interface StudioBridge {
   call<K extends keyof Calls>(name: K, ...args: Calls[K][0] extends void ? [] : [Calls[K][0]]): Promise<Calls[K][1]>

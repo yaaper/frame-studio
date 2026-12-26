@@ -1,38 +1,20 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type DragEvent, type ReactNode } from 'react'
 import type { LibraryItem } from '../../../shared/api'
 import type { AudioKind, Layer } from '../../../shared/model'
-import { styleById } from '../../../shared/styles'
-import { absStart, anchor, mmss, sceneStart, totalDuration } from '../../../shared/timing'
-import { goTo, selectScene, updateAudioClip } from '../lib/actions'
+import { absStart, mmss, sceneStart } from '../../../shared/timing'
+import { goTo, reorderScene, selectScene, updateAudioClip } from '../lib/actions'
 import { attempt } from '../lib/bridge'
-import { usePlayer } from '../lib/player'
-import { edit, get, set, toast, useProject, useStudio, type PanelTab } from '../lib/store'
-import { useListen } from '../pages/Library'
-import { Button, IconButton, Menu, Select, Switch, TextField } from '../ui/controls'
-import { frameUrl, StateWord, Still } from '../ui/frame'
-import { Icon, type IconName } from '../ui/icons'
-import { NewSound, Speak, useSceneMenu } from './Dialogs'
+import { chaptersOf } from '../lib/chapters'
 import { reel } from '../lib/host'
-
-const now = () => usePlayer.getState().t
-export const newId = () => Math.random().toString(36).slice(2, 10)
-export function addTitle() {
-  const p = get().live!.project
-  const total = totalDuration(p)
-  const start = Math.min(now(), Math.max(0, total - 1))
-  const id = newId()
-  const light = p.brief.style === 'ink-line' || p.brief.style === 'pencil-sketch' || p.brief.style === 'stickman'
-  void edit({ type: 'layer.add', layer: { id, kind: 'text', name: 'Title', text: 'Your title', file: null, start, duration: Math.min(3, total - start), x: p.width / 2, y: Math.round(p.height * 0.18), width: Math.round(p.width * 0.84), fontSize: Math.round(p.width * 0.09), font: styleById(p.brief.style).fonts[0].family, color: light ? '#1d1f1e' : '#ffffff', rotation: 0, opacity: 1, enter: 'rise', weight: 700, align: 'center', stroke: null, strokeWidth: 8, background: null, hidden: false, locked: false } })
-  set({ sel: { kind: 'layer', id } })
-}
-export function addCaption() {
-  const p = get().live!.project
-  const id = newId()
-  void edit({ type: 'caption.add', caption: { id, text: 'New caption', duration: 2, ...anchor(p, Math.min(now(), Math.max(0, totalDuration(p) - 0.5)), true) } })
-  set({ sel: { kind: 'caption', id } })
-}
-const bring = async (kind: AudioKind) => { const r = await attempt('audio.import', { id: get().live!.project.id, kind, at: kind === 'music' ? 0 : now() }); if (r?.added) toast(r.added === 1 ? 'Added to the timeline' : `${r.added} sounds added`) }
-export const placeItem = (i: Pick<LibraryItem, 'id' | 'kind'>, at: number) => attempt(...(i.kind === 'image' ? ['layer.image', { id: get().live!.project.id, at, item: i.id }] as const : ['audio.use', { id: get().live!.project.id, item: i.id, at }] as const) as ['audio.use', { id: string; item: string; at: number }])
+import { useSpoken } from '../lib/spoken'
+import { edit, set, toast, useProject, useStudio, type PanelTab } from '../lib/store'
+import { wordsOf } from '../lib/words'
+import { askScene, sceneItems } from '../film/sceneMenu'
+import { useListen } from '../pages/Library'
+import { Button, IconButton, Menu, popMenu, Select, Switch, TextField } from '../ui/controls'
+import { frameUrl, isWide, StateWord, Still } from '../ui/frame'
+import { Icon, type IconName } from '../ui/icons'
+import { addCaption, addTitle, bringPicture, bringSound, now, placeItem } from './clips'
 
 function useLibrary() {
   const [items, setItems] = useState<LibraryItem[]>([])
@@ -51,7 +33,7 @@ function MediaTab() {
   const pictures = list.filter((i) => i.kind === 'image')
   const sounds = list.filter((i) => i.kind !== 'image')
   const bringIn = async (k: Exclude<Filter, 'all'>) => { const r = await attempt('library.import', { kind: k }); if (r?.added) { setKind(k); load(); toast(r.added === 1 ? 'Imported' : `${r.added} files imported`) } }
-  const drag = (i: LibraryItem) => ({ draggable: !busy, onDragStart: (e: React.DragEvent) => { e.dataTransfer.effectAllowed = 'copy'; e.dataTransfer.setData('reel/media', JSON.stringify({ id: i.id, kind: i.kind })) } })
+  const drag = (i: LibraryItem) => ({ draggable: !busy, onDragStart: (e: DragEvent) => { e.dataTransfer.effectAllowed = 'copy'; e.dataTransfer.setData('reel/media', JSON.stringify({ id: i.id, kind: i.kind })) } })
   return <>
     <div className="panel-tools"><input className="input" type="search" placeholder="Search" aria-label="Search media" value={q} onChange={(e) => setQ(e.target.value)} />
       <Menu label="Import" icon="download" items={[{ label: 'Pictures', icon: 'image', run: () => void bringIn('image') }, { label: 'Music', icon: 'music', run: () => void bringIn('music') }, { label: 'Sound effects', icon: 'wave', run: () => void bringIn('sfx') }, { label: 'Voice recordings', icon: 'voice', run: () => void bringIn('narration') }]} /></div>
@@ -60,7 +42,7 @@ function MediaTab() {
     {sounds.length > 0 && <ul className="rows">{sounds.map((i) => (
       <li key={i.id} {...drag(i)} data-on={on === i.id || undefined}>
         <IconButton icon={on === i.id ? 'pause' : 'play'} size={16} label={on === i.id ? `Stop ${i.name}` : `Hear ${i.name}`} onClick={() => listen(i)} />
-        <span className="row-name" title={i.note}><Icon name={i.kind === 'music' ? 'music' : i.kind === 'narration' ? 'voice' : 'wave'} size={14} data-kind={i.kind} /><span>{i.name}</span></span><small className="mono">{i.duration < 10 ? `${i.duration.toFixed(1)}s` : mmss(i.duration)}</small>
+        <span className="row-name" title={i.note}><Icon name={i.kind === 'music' ? 'music' : i.kind === 'narration' ? 'voice' : 'wave'} size={14} data-kind={i.kind} /><span>{i.name}</span></span><small className="num">{i.duration < 10 ? `${i.duration.toFixed(1)}s` : mmss(i.duration)}</small>
         <IconButton icon="plus" size={16} label={`Add ${i.name} at the playhead`} disabled={busy} onClick={() => void placeItem(i, i.kind === 'music' ? 0 : now())} />
       </li>))}</ul>}
     {!list.length && <p className="quiet">{q ? 'Nothing by that name.' : 'Nothing here yet. Import a file to start.'}</p>}
@@ -70,16 +52,33 @@ function ScenesTab() {
   const p = useProject()
   const busy = useStudio((s) => s.live!.busy)
   const sceneId = useStudio((s) => s.sceneId)
-  const { items, dialogs, add } = useSceneMenu()
+  const chapters = chaptersOf(p)
+  const list = useRef<HTMLDivElement>(null)
+  useEffect(() => { list.current?.querySelector('[data-on]')?.scrollIntoView({ block: 'nearest' }) }, [sceneId])
   return <>
-    <ul className="scene-rows">{p.scenes.map((s, i) => (
-      <li key={s.id} data-on={s.id === sceneId || undefined}>
-        <button type="button" onClick={() => selectScene(s.id)}><span className="thumb" style={{ aspectRatio: `${p.width} / ${p.height}` }}>{s.rev > 0 && <Still src={frameUrl(p.id, s)} />}</span><span><strong>{s.name}</strong><small className="mono">{String(i + 1).padStart(2, '0')}  {mmss(sceneStart(p, s.id))}  {s.duration.toFixed(1)}s</small>{s.state !== 'ready' && <StateWord state={s.state} />}</span></button>
-        <Menu label={`Actions for ${s.name}`} items={items(s)} size={16} />
-      </li>))}</ul>
-    <Button icon="plus" disabled={busy || !p.scenes.length} onClick={() => add(p.scenes[p.scenes.length - 1].id)}>Add scene</Button>
-    {dialogs}
+    <div ref={list} className="su-scenes" data-wide={isWide(p) || undefined}>{chapters.map((c) => <section key={c.i}>{chapters.length > 1 && <h3>{c.name}</h3>}<ul className="scene-rows">{c.scenes.map((s) => { const i = p.scenes.indexOf(s); return (
+      <li key={s.id} data-on={s.id === sceneId || undefined} onContextMenu={(e) => popMenu(e, sceneItems(s))}>
+        <button type="button" aria-label={`Scene ${i + 1}, ${s.name}`} aria-current={s.id === sceneId ? 'true' : undefined} onClick={() => selectScene(s.id)} onKeyDown={(e) => { if (e.altKey && !busy && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) { e.preventDefault(); e.stopPropagation(); reorderScene(s.id, i + (e.key === 'ArrowDown' ? 1 : -1)) } }}>
+          <span className="thumb" style={{ aspectRatio: `${p.width} / ${p.height}` }}>{s.rev > 0 && <Still src={frameUrl(p.id, s)} loading="lazy" />}</span><i className="num">{i + 1}</i><strong>{s.name}</strong>{s.state === 'ready' ? <small className="num">{s.duration.toFixed(1)}</small> : <StateWord state={s.state} />}
+        </button>
+        <Menu label={`Actions for ${s.name}`} items={() => sceneItems(s)} size={16} />
+      </li>) })}</ul></section>)}</div>
+    <Button icon="plus" disabled={busy || !p.scenes.length} onClick={() => askScene({ kind: 'add', after: p.scenes[p.scenes.length - 1].id })}>Add scene</Button>
   </>
+}
+/** Everything that is said, to read and to jump by. The words light up as they are spoken. */
+function ScriptTab() {
+  const p = useProject()
+  const sceneId = useStudio((s) => s.sceneId)
+  const busy = useStudio((s) => s.live!.busy)
+  const box = useRef<HTMLDivElement>(null)
+  useSpoken(box, [p.scenes, p.captions, p.audio])
+  useEffect(() => { box.current?.querySelector('[data-on]')?.scrollIntoView({ block: 'nearest' }) }, [sceneId])
+  return <div className="su-script" ref={box}>{p.scenes.map((s, i) => { const from = sceneStart(p, s.id); const { lines, own } = wordsOf(p, s); return (
+    <article key={s.id} data-scene={s.id} data-until={from + s.duration} data-on={s.id === sceneId || undefined}>
+      <header><button type="button" onClick={() => selectScene(s.id)}><i className="num">{i + 1}</i><strong>{s.name}</strong></button><IconButton icon="pencil" size={14} label={`Change what is said in ${s.name}`} title={own ? 'Change what is said here' : 'One recording speaks over several scenes, so its words cannot be changed for a single scene'} disabled={busy || !own} onClick={() => askScene({ kind: 'say', id: s.id })} /></header>
+      {lines.length ? <p>{lines.map((l, k) => <button key={k} type="button" className="line-text" onClick={() => { if (l.at == null) selectScene(s.id); else goTo(from + l.at + 0.02) }}>{l.words.map((w) => <span key={w.i} data-at={w.at == null ? undefined : from + w.at}>{w.text} </span>)}</button>)}</p> : <p className="quiet">Nobody speaks here.</p>}
+    </article>) })}</div>
 }
 const KIND: Record<string, IconName> = { text: 'text', background: 'image', figure: 'person', shape: 'pencil', prop: 'box', image: 'image' }
 function Row({ icon, name, on, hidden, locked, changed, busy, onPick, onHide, onLock, onName, children }: { icon: IconName; name: string; on: boolean; hidden: boolean; locked: boolean; changed?: boolean; busy: boolean; onPick: () => void; onHide: () => void; onLock: () => void; onName: (v: string) => void; children?: ReactNode }) {
@@ -110,7 +109,7 @@ function LayersTab() {
       </Row>) })}</ul></section>}
     {s && <section><h3>{s.name}</h3>
       {s.elements.length ? <ul>{s.elements.map((e) => { const m = s.marks[e.id] ?? {}; const o = s.overrides[e.id]; return <Row key={e.id} icon={KIND[e.type] ?? 'box'} name={m.name ?? e.name} changed={!!o && Object.keys(o).some((k) => k !== 'hidden')} on={sel?.kind === 'element' && sel.id === e.id && sel.sceneId === s.id} hidden={!!o?.hidden} locked={!!m.locked} busy={busy} onPick={() => set({ sel: { kind: 'element', id: e.id, sceneId: s.id } })}
-        onHide={() => void edit({ type: 'scene.override', id: s.id, element: e.id, patch: { hidden: o?.hidden ? undefined : true } })} onLock={() => void edit({ type: 'scene.mark', id: s.id, element: e.id, patch: { locked: !m.locked } }, { live: true })} onName={(name) => void edit({ type: 'scene.mark', id: s.id, element: e.id, patch: { name } }, { live: true })} /> })}</ul>
+        onHide={() => void edit({ type: 'scene.override', id: s.id, element: e.id, patch: { hidden: o?.hidden ? null : true } })} onLock={() => void edit({ type: 'scene.mark', id: s.id, element: e.id, patch: { locked: !m.locked } }, { live: true })} onName={(name) => void edit({ type: 'scene.mark', id: s.id, element: e.id, patch: { name } }, { live: true })} /> })}</ul>
         : <p className="quiet">{s.rev ? 'This scene has no parts that can be picked out by hand. Claude can still change it.' : 'This scene is not drawn yet.'}</p>}</section>}
   </>
 }
@@ -120,26 +119,22 @@ function AudioTab() {
   const busy = useStudio((s) => s.live!.busy)
   const sel = useStudio((s) => s.sel)
   const voice = useStudio((s) => !!s.settings?.voiceCommand)
-  const [speak, setSpeak] = useState(false)
-  const [anew, setAnew] = useState<'music' | 'sounds' | null>(null)
   const { on, listen } = useListen()
   return <>
     {SOUND.map((k) => {
       const list = p.audio.filter((a) => a.kind === k.kind).sort((a, b) => absStart(p, a) - absStart(p, b))
       return <section key={k.kind}>
-        <h3>{k.name}{k.kind === 'narration' && voice && <IconButton icon="voice" size={15} label="Record a line in the computer’s voice" disabled={busy} onClick={() => setSpeak(true)} />}<IconButton icon="plus" size={15} label={`Import ${k.name.toLowerCase()} from a file`} disabled={busy} onClick={() => void bring(k.kind)} /></h3>
+        <h3>{k.name}{k.kind === 'narration' && voice && <IconButton icon="voice" size={15} label="Record a line in the computer’s voice" disabled={busy} onClick={() => askScene({ kind: 'speak' })} />}<IconButton icon="plus" size={15} label={`Import ${k.name.toLowerCase()} from a file`} disabled={busy} onClick={() => void bringSound(k.kind)} /></h3>
         {list.length ? <ul className="rows">{list.map((a) => <li key={a.id} data-on={(sel?.kind === 'audio' && sel.id === a.id) || undefined} data-hidden={a.muted || p.mutedTracks.includes(a.kind) || undefined}>
           <IconButton icon={on === a.id ? 'pause' : 'play'} size={16} label={on === a.id ? `Stop ${a.name}` : `Hear ${a.name}`} onClick={() => listen({ id: a.id, url: reel(`p-${p.id}`, encodeURI(a.file)) })} />
-          <button type="button" className="row-name" onClick={() => { goTo(absStart(p, a)); set({ sel: { kind: 'audio', id: a.id } }) }}><span>{a.name}</span></button><small className="mono">{mmss(absStart(p, a))}</small>
+          <button type="button" className="row-name" onClick={() => { goTo(absStart(p, a)); set({ sel: { kind: 'audio', id: a.id } }) }}><span>{a.name}</span></button><small className="num">{mmss(absStart(p, a))}</small>
           <IconButton icon={a.muted ? 'mute' : 'sound'} size={16} label={a.muted ? `Turn ${a.name} on` : `Mute ${a.name}`} aria-pressed={a.muted} onClick={() => updateAudioClip(a.id, { muted: !a.muted })} />
         </li>)}</ul> : <p className="quiet">None in this film.</p>}
       </section>
     })}
     <Switch on={p.normalize} onChange={(normalize) => void edit({ type: 'project.patch', patch: { normalize } })} hint="Exports at the loudness phones expect">Even out the loudness</Switch>
-    <section><h3>Made for this film</h3><div className="btn-row"><Button icon="music" disabled={busy || !p.scenes.length} onClick={() => setAnew('music')}>New music</Button><Button icon="wave" disabled={busy || !p.scenes.length} onClick={() => setAnew('sounds')}>New sounds</Button></div>
+    <section><h3>Made for this film</h3><div className="btn-row"><Button icon="music" disabled={busy || !p.scenes.length} onClick={() => askScene({ kind: 'score', what: 'music' })}>New music</Button><Button icon="wave" disabled={busy || !p.scenes.length} onClick={() => askScene({ kind: 'score', what: 'sounds' })}>New sounds</Button></div>
       {p.audio.some((a) => a.id.startsWith('mu-') || a.id.startsWith('fx-')) && <><Button kind="quiet" icon="loop" disabled={busy} onClick={() => void attempt('project.act', { id: p.id, action: { kind: 'fit' } })}>Fit them to the cut again</Button><p className="quiet">After you moved or trimmed scenes by hand. Quick, and without Claude.</p></>}</section>
-    {anew && <NewSound what={anew} onClose={() => setAnew(null)} />}
-    {speak && <Speak onClose={() => setSpeak(false)} />}
   </>
 }
 function AssetsTab() {
@@ -148,19 +143,19 @@ function AssetsTab() {
   const { items, load } = useLibrary()
   const saved = items.filter((i) => i.kind === 'scene' && i.style === p.brief.style)
   return <>
-    <section><h3>Text</h3><div className="text-assets"><button type="button" disabled={busy} onClick={addTitle}><b>Title</b><small>Over the film</small></button><button type="button" disabled={busy} onClick={addCaption}><span>Caption</span><small>In the caption style</small></button></div></section>
+    <section><h3>Over the film</h3><div className="text-assets"><button type="button" disabled={busy} onClick={addTitle}><b>Title</b><small>Over the film</small></button><button type="button" disabled={busy} onClick={addCaption}><span>Caption</span><small>In the caption style</small></button><button type="button" disabled={busy} onClick={() => void bringPicture()}><Icon name="image" size={18} /><small>Picture from a file</small></button></div></section>
     {!!p.pictures?.length && <section><h3>Reference pictures</h3><ul className="tiles">{p.pictures.map((r) => <li key={r.id} title={r.prompt}><img src={reel(`p-${p.id}`, encodeURI(r.drawing ?? r.file))} alt={r.name} draggable={false} /><span>{r.name}</span></li>)}</ul><p className="quiet">Claude looks at these while it draws. They are not in the film.</p></section>}
     <section><h3>Saved scenes</h3>{saved.length ? <ul className="tiles">{saved.map((i) => <li key={i.id}><img src={i.url} alt="" /><span>{i.name}</span><IconButton icon="plus" size={16} label={`Add ${i.name} to the end`} disabled={busy} onClick={() => void attempt('library.useScene', { id: p.id, item: i.id }).then((r) => { if (r !== null) toast(`“${i.name}” added to the end`); load() })} /></li>)}</ul> : <p className="quiet">Save a scene from its menu to use it again in another film with this look.</p>}</section>
   </>
 }
 const TABS: { id: PanelTab; name: string; icon: IconName; body: () => ReactNode }[] = [
-  { id: 'media', name: 'Media', icon: 'folder', body: () => <MediaTab /> }, { id: 'scenes', name: 'Scenes', icon: 'film', body: () => <ScenesTab /> }, { id: 'layers', name: 'Layers', icon: 'layers', body: () => <LayersTab /> }, { id: 'audio', name: 'Audio', icon: 'wave', body: () => <AudioTab /> }, { id: 'assets', name: 'Assets', icon: 'box', body: () => <AssetsTab /> }
+  { id: 'scenes', name: 'Scenes', icon: 'film', body: () => <ScenesTab /> }, { id: 'script', name: 'Script', icon: 'script', body: () => <ScriptTab /> }, { id: 'media', name: 'Media', icon: 'folder', body: () => <MediaTab /> }, { id: 'layers', name: 'Layers', icon: 'layers', body: () => <LayersTab /> }, { id: 'audio', name: 'Audio', icon: 'wave', body: () => <AudioTab /> }, { id: 'assets', name: 'Assets', icon: 'box', body: () => <AssetsTab /> }
 ]
 export function Panels({ open, onFold }: { open: boolean; onFold: () => void }) {
   const tab = useStudio((s) => s.tab)
-  const now = TABS.find((t) => t.id === tab)!
+  const at = TABS.find((t) => t.id === tab)!
   return <>
-    <nav className="rail" role="tablist" aria-label="Panels" aria-orientation="vertical">{TABS.map((t) => <button key={t.id} type="button" role="tab" aria-selected={open && t.id === tab} onClick={() => { if (!open) onFold(); set({ tab: t.id }) }}><Icon name={t.icon} size={18} /><span>{t.name}</span></button>)}</nav>
-    {open && <aside className="panel" aria-label={now.name}><header><h2>{now.name}</h2><IconButton icon="panelL" size={16} label="Fold this panel away" onClick={onFold} /></header><div className="panel-body" data-tab={tab}>{now.body()}</div></aside>}
+    <nav className="su-rail" role="tablist" aria-label="Panels" aria-orientation="vertical" onKeyDown={(e) => { const by = { ArrowDown: 1, ArrowUp: -1 }[e.key]; if (!by) return; e.preventDefault(); e.stopPropagation(); const next = TABS[(TABS.indexOf(at) + by + TABS.length) % TABS.length]; set({ tab: next.id }); (e.currentTarget.children[TABS.indexOf(next)] as HTMLElement).focus() }}>{TABS.map((t) => <button key={t.id} type="button" role="tab" tabIndex={t.id === tab ? 0 : -1} aria-selected={open && t.id === tab} onClick={() => { if (!open || t.id === tab) onFold(); set({ tab: t.id }) }}><Icon name={t.icon} size={18} /><span>{t.name}</span></button>)}</nav>
+    {open && <aside className="su-panel" aria-label={at.name}><header><h2>{at.name}</h2><IconButton icon="panelL" size={16} label="Fold this panel away" onClick={onFold} /></header><div className="su-panel-body" data-tab={tab}>{at.body()}</div></aside>}
   </>
 }

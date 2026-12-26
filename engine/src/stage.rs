@@ -7,6 +7,7 @@ use crate::model::*;
 use crate::settings::resources;
 use crate::sound::{self, Kind};
 use crate::store::{self, at, project, rev_source, save_rev};
+use crate::timing::as_seen;
 use serde_json::{Value, json};
 use std::fs;
 use std::path::PathBuf;
@@ -141,7 +142,8 @@ pub fn hook_problems(board: &Board, direction: &Direction, narrated: bool) -> Ve
 pub fn read_new_plan(id: &str) -> Result<(Board, Direction), Vec<String>> {
     let (board, direction) = read_plan(id)?;
     let narrated = project(id).map_err(|e| vec![e.to_string()])?.brief.narration;
-    let missing = hook_problems(&board, &direction, narrated);
+    let mut missing = hook_problems(&board, &direction, narrated);
+    if board.scenes.len() > MAX_PLANNED { missing.push(format!("storyboard.json: {} scenes are too many for a new film. Plan {MAX_PLANNED} at most", board.scenes.len())) }
     if missing.is_empty() { Ok((board, direction)) } else { Err(missing) }
 }
 pub fn read_publish(id: &str) -> Option<Publish> { crate::publish::tidy(&read_json(&path(id, "publish.json")).ok()?) }
@@ -167,7 +169,8 @@ pub fn mark_of(id: &str, scene: &str) -> Option<(String, String, String)> {
     Some((hash(format!("{html}{meta}{shared}")), html, meta))
 }
 /// A scene file changed. If it works, it becomes the scene's next version. Otherwise the exact errors come back.
-pub fn take_in(id: &str, scene_id: &str, html: &str, meta: &str, why: &str) -> Res<Result<String, Vec<String>>> {
+/// `anew` says that the scene is drawn again from nothing.
+pub fn take_in(id: &str, scene_id: &str, html: &str, meta: &str, why: &str, anew: bool) -> Res<Result<String, Vec<String>>> {
     let wrong = take_parts(id)?;
     let p = project(id)?;
     let Some(scene) = p.scene(scene_id).cloned() else { return Ok(Ok(String::new())) };
@@ -182,7 +185,10 @@ pub fn take_in(id: &str, scene_id: &str, html: &str, meta: &str, why: &str) -> R
     if !odd.is_empty() { return Ok(Err(odd)) }
     // A redrawn scene that matches its slot plays straight, with no stretching.
     let authored = if scene.rev == 0 { scene.duration } else { meta.duration };
-    let trial = Scene { authored, elements: meta.elements.clone(), overrides: Default::default(), ..scene.clone() };
+    // A scene that was cut goes on showing the same stretch, as long as the new drawing has the length of the old one.
+    // One that is drawn from nothing was drawn for just what is seen.
+    let cut = scene.show.is_some() && !anew && (authored - scene.authored).abs() < 0.05;
+    let trial = Scene { authored, elements: meta.elements.clone(), overrides: Default::default(), ..if cut { scene.whole() } else { Scene { show: None, heard: vec![], ..scene.clone() } } };
     let tmp = at(id, &format!("previews/{scene_id}/incoming"));
     remove(&tmp);
     let Seen { errors, warnings, hits, sights } = inspect(&p, &trial, html, &tmp);
@@ -196,8 +202,9 @@ pub fn take_in(id: &str, scene_id: &str, html: &str, meta: &str, why: &str) -> R
     let stills = at(id, &format!("previews/{scene_id}/r{rev}"));
     remove(&stills);
     fs::rename(&tmp, &stills)?;
+    if let Some(s) = project(id)?.scene(scene_id) { store::keep_cut(id, s)? }
     let lost: Vec<String> = project(id)?.scene(scene_id).map(|s| s.overrides.keys().filter(|k| !meta.elements.iter().any(|e| e.id == **k) && !html.contains(&format!("data-el=\"{k}\"")) && !html.contains(&format!("'{k}'"))).map(|k| format!("“{k}”")).collect()).unwrap_or_default();
-    set(store::How::default(), &|s| { s.rev = rev; s.authored = authored; s.elements = meta.elements.clone(); s.hits = hits.clone(); s.sights = sights.clone(); s.state = if warnings.is_empty() { "ready" } else { "review" }.into(); s.problems = warnings.clone() })?;
+    set(store::How::default(), &|s| { s.rev = rev; if !cut { s.plan = as_seen(s).plan; s.show = None; s.heard.clear() } s.authored = authored; s.elements = meta.elements.clone(); s.hits = hits.clone(); s.sights = sights.clone(); s.state = if warnings.is_empty() { "ready" } else { "review" }.into(); s.problems = warnings.clone() })?;
     if !lost.is_empty() { store::studio_says(id, Some(scene_id), format!("Your own changes to {} no longer apply, because the new drawing does not have {}. The earlier version is still under Versions.", lost.join(", "), if lost.len() > 1 { "them" } else { "it" })) }
     Ok(Ok(scene.name))
 }

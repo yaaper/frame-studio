@@ -46,7 +46,7 @@ With reference pictures switched on, the descriptions Claude wrote for them go t
 - **Stop** ends the whole process group. Finished scenes stay
 - **Continue** draws only what is missing, in the same session if it still exists
 - **Silence** of five minutes ends the run with a message. During normal work something arrives every few seconds
-- **Raw output** is kept in the project's `logs/` folder and shown under Diagnostics
+- **Raw output** is kept in the project's `logs/` folder and shown under **Details**, beside what Claude is doing
 
 ## Skills
 
@@ -54,4 +54,4 @@ With reference pictures switched on, the descriptions Claude wrote for them go t
 
 ## Cost
 
-A film is one storyboard, one drawing run and one review. The examples took 7 to 14 minutes each. Turn off **Review every film** in Settings for a cheaper, rougher result. A direction for one scene is one short run.
+A film is one storyboard, one drawing run and one review. The examples took 7 to 14 minutes each. Turn off **Review every film before it is done** under **Settings → Claude** for a cheaper, rougher result. A direction for one scene is one short run.

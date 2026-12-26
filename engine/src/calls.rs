@@ -26,6 +26,10 @@ use std::sync::{LazyLock, Mutex};
 /// What only the system around the engine can do: its windows, its file dialogs, its other programs.
 pub trait Desk: Send + Sync {
     fn full_screen(&self, on: bool);
+    /// What the buttons of the window do when the app draws them itself: drag, minimize, maximize, close.
+    fn window(&self, what: &str);
+    /// Whether the app draws the title bar itself, and which buttons this computer puts on which side of it.
+    fn frame(&self) -> (bool, String);
     fn version(&self) -> String;
     fn locked(&self) -> bool;
     fn pick_files(&self, name: &str, ext: &[&str], many: bool) -> Vec<PathBuf>;
@@ -45,13 +49,14 @@ static SHAPES: LazyLock<HashMap<&'static str, Option<Shape>>> = LazyLock::new(||
     let act = || By("kind", vec![
         ("direct", obj(vec![("kind", words(20)), ("sceneId", or_null(scene_id())), ("element", maybe(or_null(item()))), ("text", Text(1, 4000)), ("files", maybe(list(crate::shape::like(240, r"\Aassets/notes/[^/\\]+\z"), 0, 6)))])),
         ("answer", obj(vec![("kind", words(20)), ("text", Text(1, 1000))])),
+        ("send", obj(vec![("kind", words(20)), ("ids", list(words(40), 1, 300))])), ("say", obj(vec![("kind", words(20)), ("sceneId", scene_id()), ("text", words(1200))])),
         ("regenerate", obj(vec![("kind", words(20)), ("sceneId", scene_id())])),
         ("add", obj(vec![("kind", words(20)), ("after", or_null(scene_id())), ("text", Text(1, 1200)), ("seconds", Num(1.0, 60.0))])),
         ("publish", obj(vec![("kind", words(20))])), ("fit", obj(vec![("kind", words(20))])), ("score", obj(vec![("kind", words(20)), ("what", one(&["music", "sounds"])), ("text", crate::shape::text(1000))])), ("resume", obj(vec![("kind", words(20))])),
     ]);
     let options = || obj(vec![("height", Of(&[720.0, 1080.0])), ("fps", Of(FPS)), ("quality", one(&["draft", "good", "best"])), ("shape", one(&["film", "9:16", "4:5", "1:1", "16:9"])), ("sound", Bool), ("kit", crate::shape::otherwise(Bool, json!(false))), ("dir", Text(1, 500)), ("name", Text(1, 120))]);
     HashMap::from([
-        ("window.full", Some(obj(vec![("on", Bool)]))), ("app.info", None), ("app.diagnostics", Some(obj(vec![("projectId", maybe(pid()))]))),
+        ("window.full", Some(obj(vec![("on", Bool)]))), ("window.frame", Some(obj(vec![("act", one(&["drag", "minimize", "maximize", "close"]))]))), ("app.info", None), ("app.diagnostics", Some(obj(vec![("projectId", maybe(pid()))]))),
         ("settings.get", None), ("settings.set", Some(S::patch_shape())), ("settings.reset", None), ("settings.pick", Some(obj(vec![("what", one(&["claudePath"]))]))),
         ("storage.places", None), ("storage.choose", Some(obj(vec![what(), ("usual", maybe(Bool))]))), ("storage.use", Some(obj(vec![what(), ("dir", Text(1, 500)), ("bring", Bool)]))), ("storage.stop", None), ("storage.open", Some(obj(vec![what()]))), ("storage.usage", None), ("storage.clean", None), ("storage.raw", None), ("storage.clearRaw", Some(obj(vec![("ids", list(pid(), 1, 500))]))),
         ("claude.check", None), ("claude.login", None), ("claude.test", None), ("claude.ideas", Some(obj(vec![("style", item()), ("seconds", Num(crate::model::MIN_SECONDS, crate::model::MAX_SECONDS)), ("wish", crate::shape::text(8000))]))),
@@ -93,7 +98,8 @@ fn refill(id: &str) -> Res {
         if P::is_running(id) { return Ok(()) }
         let dir = at(id, &format!("previews/{}/r{}", s.id, s.rev));
         if dir.join("11.jpg").exists() { continue }
-        if let (Some(html), Ok(p)) = (store::rev_source(id, &s.id, s.rev), store::project(id)) { checks::inspect(&p, s, &html, &dir); }
+        // The small frames cover the whole drawing, also when the scene shows only a stretch of it.
+        if let (Some(html), Ok(p)) = (store::rev_source(id, &s.id, s.rev), store::project(id)) { checks::inspect(&p, &s.whole(), &html, &dir); }
     }
     Ok(())
 }
@@ -101,6 +107,7 @@ fn refill(id: &str) -> Res {
 fn insert_scene(id: &str, item: &str) -> Res {
     let saved = M::saved_scene(item)?;
     let p = store::project(id)?;
+    store::room(&p)?;
     let new = store::fresh_scene_id(id)?;
     let html = saved.html.replace(saved.meta["id"].as_str().unwrap_or("scene-000"), &new);
     let said = saved.meta["description"].as_str().filter(|d| !d.is_empty()).unwrap_or(&saved.name).to_string();
@@ -154,7 +161,8 @@ pub fn call(desk: &dyn Desk, name: &str, payload: Option<Value>) -> Res<Value> {
     let done = |r: Res| r.map(|_| Value::Null);
     match name {
         "window.full" => { desk.full_screen(a["on"] == true); Ok(Value::Null) }
-        "app.info" => Ok(json!({"version": desk.version(), "styles": crate::looks::on_offer()})),
+        "window.frame" => { desk.window(s("act")); Ok(Value::Null) }
+        "app.info" => { let (own, buttons) = desk.frame(); Ok(json!({"version": desk.version(), "styles": crate::looks::on_offer(), "ownFrame": own, "buttons": buttons})) }
         "app.diagnostics" => diagnostics(desk, a["projectId"].as_str()),
         "settings.get" => Ok(json!(settings())),
         "settings.set" => Ok(json!(S::save(a.as_object().unwrap_or(&Default::default()))?)),
@@ -192,7 +200,7 @@ pub fn call(desk: &dyn Desk, name: &str, payload: Option<Value>) -> Res<Value> {
         "claude.ideas" => Ok(json!(crate::ideas::think(s("style"), a["seconds"].as_f64().unwrap_or(30.0), s("wish"))?)),
         "claude.login" => { let r = claude::login()?; if let Some(u) = r["url"].as_str().filter(|u| claude::is_sign_in(u)) { desk.browse(u) } Ok(r) }
         "projects.list" => Ok(json!(store::list())),
-        "projects.create" => { reachable()?; let id = store::create(serde_json::from_value(a.clone())?)?; let k = id.clone(); background(move || P::produce(&k)); Ok(json!({"id": id})) }
+        "projects.create" => { reachable()?; let id = store::create(serde_json::from_value(a.clone())?)?; let k = id.clone(); background(move || { let r = P::produce(&k); P::go_on(&k); r }); Ok(json!({"id": id})) }
         "projects.open" => { let l = store::live(id)?; let k = id.to_string(); background(move || refill(&k)); Ok(json!(l)) }
         "projects.rename" => done(store::rename(id, s("name"))),
         "projects.duplicate" => Ok(json!({"id": store::duplicate(id)?})),
@@ -201,14 +209,20 @@ pub fn call(desk: &dyn Desk, name: &str, payload: Option<Value>) -> Res<Value> {
         "projects.reveal" => { let _ = desk.open(&store::dir(id)); Ok(Value::Null) }
         "project.op" => {
             let op = match OP.check(Some(&a["op"])) { Ok(v) => Op::read(&v)?, Err(i) => return no(i.first().map_or("That request was not valid".into(), |i| i.message.clone())) };
-            if P::is_running(id) && !["audio.patch", "track.mute", "track.hide", "caption.style", "project.patch"].contains(&op.kind()) { return no("Claude is changing this film. Your edit was not applied. Wait a moment, or stop Claude first.") }
+            if P::is_running(id) && !["audio.patch", "track.mute", "track.hide", "caption.style", "project.patch", "wish.add", "wish.patch", "wish.delete"].contains(&op.kind()) { return no("Claude is changing this film. Your edit was not applied. Wait a moment, or stop Claude first.") }
             done(store::edit(id, op, a["live"] == true, a["merge"].as_str().map(String::from)))
         }
         "project.undo" => done(store::step(id, true)),
         "project.redo" => done(store::step(id, false)),
-        "project.act" => { if P::is_running(id) { return no("Claude is still working on this film. Wait for it to finish, or stop it.") } let (k, act) = (id.to_string(), serde_json::from_value::<P::Action>(a["action"].clone())?); background(move || P::act(&k, act)); Ok(Value::Null) }
+        "project.act" => {
+            let (k, act) = (id.to_string(), serde_json::from_value::<P::Action>(a["action"].clone())?);
+            // Notes can always be handed over. They wait until it is their turn.
+            if P::is_running(id) && !matches!(act, P::Action::Send { .. }) { return no("Claude is still working on this film. Wait for it to finish, or stop it.") }
+            background(move || { let r = P::act(&k, act); P::go_on(&k); r });
+            Ok(Value::Null)
+        }
         "project.stop" => { P::stop(id); Ok(Value::Null) }
-        "project.dismiss" => done(P::dismiss(id)),
+        "project.dismiss" => { P::dismiss(id)?; let k = id.to_string(); background(move || { P::go_on(&k); Ok(()) }); Ok(Value::Null) }
         "project.attach" => { let ext: Vec<&str> = M::IMAGE_EXT.iter().chain(M::NOTE_EXT).copied().collect(); desk.pick_files("Pictures and notes", &ext, true).iter().take(6).map(|f| M::attach(id, f)).collect::<Res<Vec<_>>>().map(Value::Array) }
         "project.snapshot" => done(store::snapshot(id, s("label"))),
         "project.versions" => Ok(store::versions(id, s("sceneId"))),

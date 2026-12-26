@@ -654,14 +654,18 @@
           if (!applyOverride(host, key, ov)) continue
           if (ov.enter && ENTRANCES[ov.enter]) presets.push([host.querySelector(`[data-ov="${key}"]`), ENTRANCES[ov.enter], ov.enterAt || 0, ov.enterDur || 0.6, window.RMEngine.ease({ soft: 'sine.inOut', even: 'none', spring: 'back.out(1.6)' }[ov.enterEase] || 'power3.out'), ov.enterFrom])
         }
-        const speed = cfg.fit === 'hold' ? 1 : D / slot
+        // A scene that was cut shows a stretch of its drawing. Without a cut it is all of it.
+        const [first, last] = cfg.show || [0, D]
+        const speed = cfg.fit === 'hold' ? 1 : (last - first) / slot
         /** t is seconds since the scene appeared on the timeline. */
         const seek = (t) => {
-          let local = clamp(t * speed, 0, D)
+          let local = clamp(first + t * speed, first, last)
+          // Entrances set by hand are timed from the start of the whole scene.
+          const since = first ? t + first / speed : t
           // Drawn frames: the picture holds for a beat, like animation shot by hand.
           if (ctx.held) local = Math.floor(local * ctx.held + 1e-4) / ctx.held
           tl.seek(local)
-          for (const [w, fn, at, dur, ease, from] of presets) fn(w, ease(clamp((t - at) / dur)), from)
+          for (const [w, fn, at, dur, ease, from] of presets) fn(w, ease(clamp((since - at) / dur)), from)
           for (const fn of frame) fn(local)
           for (const fn of late) fn(local)
           const sx = cam.shake ? jit(Math.floor(local * 24), 3) * cam.shake : 0

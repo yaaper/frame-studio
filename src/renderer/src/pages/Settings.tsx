@@ -3,7 +3,8 @@ import type { Diagnostics, FolderKind, Offer, RawMaterial, SettingsPatch } from 
 import { MAX_SECONDS, MIN_SECONDS } from '../../../shared/model'
 import { STYLES } from '../../../shared/styles'
 import { attempt } from '../lib/bridge'
-import { goSettings, refreshPlaces, refreshProjects, set, takeSettings, toast, useStudio, type SettingsTab } from '../lib/store'
+import { KEYS, MODE_LIST } from '../lib/keys'
+import { closeProject, goSettings, refreshPlaces, refreshProjects, set, takeSettings, toast, useStudio, type SettingsTab } from '../lib/store'
 import { Button, Confirm, Dialog, NumberField, Segments, Select, Switch, TextField } from '../ui/controls'
 import { Icon } from '../ui/icons'
 import { CAPTION_NAMES, options, PACES, SHAPE_NAMES } from './composer'
@@ -48,9 +49,9 @@ function MoveDialog({ offer, onClose, onUse }: { offer: Offer; onClose: () => vo
     <Dialog title={`Bring your ${films(offer.moving)} along?`} onClose={onClose}>
       <div className="move">
         <p className="path">{offer.dir}</p>
-        <p className="dialog-text">{offer.sameDisk ? `${size(offer.bytes)} on the same disk, so this takes a moment.` : `${size(offer.bytes)} will be copied to the other disk. The originals are removed only after every film has arrived.`}{offer.films > 0 && ` There are already ${films(offer.films)} in this folder. They will show up in Projects too.`}</p>
+        <p className="dialog-text">{offer.sameDisk ? `${size(offer.bytes)} on the same disk, so this takes a moment.` : `${size(offer.bytes)} will be copied to the other disk. The originals are removed only after every film has arrived.`}{offer.films > 0 && ` There are already ${films(offer.films)} in this folder. They will show up in All films too.`}</p>
         {!offer.room && <p className="problem"><Icon name="warn" size={16} />There is not enough room there: {size(offer.bytes)} are needed and {size(offer.free ?? 0)} are free.</p>}
-        <footer><Button kind="quiet" onClick={onClose}>Cancel</Button><span className="spacer" /><Button busy={busy === 'leave'} title="They stay in the old folder and leave the Projects page" onClick={() => void use(false)}>Leave them there</Button><Button kind="main" disabled={!offer.room || !!busy} onClick={() => void use(true)}>Move my films</Button></footer>
+        <footer><Button kind="quiet" onClick={onClose}>Cancel</Button><span className="spacer" /><Button busy={busy === 'leave'} title="They stay in the old folder and are no longer listed here" onClick={() => void use(false)}>Leave them there</Button><Button kind="main" disabled={!offer.room || !!busy} onClick={() => void use(true)}>Move my films</Button></footer>
       </div>
     </Dialog>
   )
@@ -66,7 +67,7 @@ function RawDialog({ list, onClose, onCleared }: { list: RawMaterial[]; onClose:
       <div className="move">
         <p className="problem" role="alert"><Icon name="warn" size={16} />This cannot be undone. The drawings, recordings, 3D files and pictures you choose here are deleted for good, and those parts of a video can then not be made again or changed.</p>
         <p className="dialog-text">Your films stay in the app and can still be played, edited and exported. Exported videos stay too.</p>
-        <ul className="raw-list">{list.map((r) => <li key={r.id}><label><input type="checkbox" checked={ids.includes(r.id)} disabled={busy} onChange={(e) => setIds(e.target.checked ? [...ids, r.id] : ids.filter((i) => i !== r.id))} /><span><strong>{r.name}</strong>{!r.film && <small>Only raw material, no film in the app</small>}</span><span className="mono">{size(r.bytes)}</span></label></li>)}</ul>
+        <ul className="raw-list">{list.map((r) => <li key={r.id}><label><input type="checkbox" checked={ids.includes(r.id)} disabled={busy} onChange={(e) => setIds(e.target.checked ? [...ids, r.id] : ids.filter((i) => i !== r.id))} /><span><strong>{r.name}</strong>{!r.film && <small>Only raw material, no film in the app</small>}</span><span className="num">{size(r.bytes)}</span></label></li>)}</ul>
         <footer><Button kind="quiet" autoFocus disabled={busy} onClick={onClose}>Keep everything</Button><span className="spacer" /><Button kind="danger" icon="trash" busy={busy} disabled={!ids.length} onClick={() => void clear()}>{ids.length ? `Delete ${size(bytes)} for good` : 'Delete for good'}</Button></footer>
       </div>
     </Dialog>
@@ -83,7 +84,7 @@ function Storage() {
     const r = await attempt('storage.use', { what, dir, bring })
     if (r) {
       takeSettings(r.settings)
-      if (what === 'projectsDir') { set({ live: null, thumbs: {} }); await refreshProjects() }
+      if (what === 'projectsDir') { closeProject(); await refreshProjects() }
       toast(what === 'exportDir' ? 'New exports are saved here from now on' : bring ? `${films(r.moved)} moved${r.stayed ? `. ${films(r.stayed)} had a copy there already, so the old one was left alone.` : ''}` : 'New films are kept here from now on')
     }
     await count()
@@ -128,7 +129,7 @@ function Export() {
   const x = useStudio((s) => s.settings!.export)
   const out = (patch: Partial<typeof x>) => save({ export: patch })
   return (
-    <Part title="Export" note={<>What the export window starts with. Videos are saved in the folder set under <button type="button" className="text-btn" onClick={() => goSettings('storage')}>Storage</button>.</>}>
+    <Part title="Export" note={<>What an export starts with. Videos are saved in the folder set under <button type="button" className="text-btn" onClick={() => goSettings('storage')}>Storage</button>.</>}>
       <Row name="Resolution"><Segments label="Resolution" value={x.height} onChange={(height) => void out({ height })} options={[{ value: 1080, label: '1080p' }, { value: 720, label: '720p' }]} /></Row>
       <Pick name="Frames a second" value={String(x.fps)} list={[['0', 'As the film was made'], ...['24', '25', '30', '50', '60'].map((f): [string, string] => [f, f])]} onChange={(v) => out({ fps: Number(v) as typeof x.fps })} />
       <Row name="Quality"><Segments label="Quality" value={x.quality} onChange={(quality) => void out({ quality })} options={[{ value: 'draft', label: 'Quick draft' }, { value: 'good', label: 'Good' }, { value: 'best', label: 'Best' }]} /></Row>
@@ -142,8 +143,10 @@ function Space() {
   const s = useStudio((x) => x.settings!)
   return (
     <Part title="Workspace">
-      <Row name="Open films in" hint="A film that is still being drawn always opens in Director."><Segments label="Open films in" value={s.openIn} onChange={(openIn) => void save({ openIn })} options={[{ value: 'director', label: 'Director' }, { value: 'editor', label: 'Editor' }]} /></Row>
-      <Row name="Director layout" hint="For films you have not arranged yourself yet. Each film remembers its own."><Segments label="Director layout" value={s.layout} onChange={(layout) => void save({ layout })} options={[{ value: 'strip', label: 'Filmstrip' }, { value: 'desk', label: 'Storyboard' }]} /></Row>
+      <Row name="Open films in" hint="Each film remembers where you left it. A film that is still being drawn always opens in Director."><Segments label="Open films in" value={s.openIn} onChange={(openIn) => void save({ openIn })} options={[{ value: 'director', label: 'Director' }, { value: 'studio', label: 'Studio' }]} /></Row>
+      <Pick name="Way of directing" hint="For films you have not directed yet." value={s.mode} list={[...MODE_LIST.map((m): [typeof s.mode, string] => [m.id, m.name]), ['last', 'The one used last']]} onChange={(mode) => save({ mode })} />
+      <Row name="Colours of the Studio"><Segments label="Colours of the Studio" value={s.studio} onChange={(studio) => void save({ studio })} options={[{ value: 'dark', label: 'Dark' }, { value: 'light', label: 'Light' }]} /></Row>
+      <Row name="Title bar" hint="The app’s own bar leaves more room for the film. Counts from the next start."><Segments label="Title bar" value={s.frame} onChange={(frame) => void save({ frame })} options={[{ value: 'own', label: 'In the app' }, { value: 'system', label: 'From my computer' }]} /></Row>
       <Row name="Movement in the app" hint="Your films always keep their motion."><Segments label="Movement in the app" value={s.motion} onChange={(motion) => void save({ motion })} options={[{ value: 'system', label: 'Same as my computer' }, { value: 'less', label: 'Less' }]} /></Row>
     </Part>
   )
@@ -204,13 +207,8 @@ function Speed() {
 }
 
 // ---- shortcuts, help -----------------------------------------------------------------------
-const KEYS: [string, [string, string[]][]][] = [
-  ['Everywhere in a film', [['Play or pause', ['Space']], ['Undo', ['Ctrl', 'Z']], ['Redo', ['Ctrl', 'Shift', 'Z']], ['Export', ['Ctrl', 'E']], ['Go to the start', ['Home']], ['Leave full screen', ['Esc']]]],
-  ['Director', [['Previous or next scene', ['←', '→']]]],
-  ['Editor', [['One frame back or on', ['←', '→']], ['One second back or on', ['Shift', '← →']], ['Go to the end', ['End']], ['Split the selected clip', ['S']], ['Remove what is selected', ['Delete']]]]
-]
 const Keys = () => (
-  <Part title="Shortcuts">
+  <Part title="Shortcuts" note="Everything can also be done with a button on the screen.">
     {KEYS.map(([where, list]) => <div key={where} className="keys-group"><h3>{where}</h3><dl className="keys">{list.map(([name, keys]) => <div key={name}><dt>{name}</dt><dd>{keys.map((k) => <kbd key={k}>{k}</kbd>)}</dd></div>)}</dl></div>)}
   </Part>
 )
@@ -226,7 +224,7 @@ function Help() {
       {diag && <><ul className="checks">{diag.rows.map((r) => <li key={r.name} data-ok={r.ok || undefined}><Icon name={r.ok ? 'check' : 'flag'} size={18} /><strong>{r.name}</strong><span>{r.value}</span></li>)}</ul>
         <details><summary>Technical log</summary><pre tabIndex={0}>{diag.log.join('\n') || 'Nothing yet'}</pre></details></>}
       <Row name="Start over with the settings" hint="Folders, the voice and the Claude Code program stay as they are."><Button onClick={() => setSure(true)}>Reset settings</Button></Row>
-      <Row name="Version"><span className="mono">{version}</span></Row>
+      <Row name="Version"><span className="num">{version}</span></Row>
       {sure && <Confirm title="Reset the settings?" body="New films, export, workspace, Claude and performance go back to how they were at first. Your films and folders are not touched." action="Reset settings" onClose={() => setSure(false)} onYes={async () => { setSure(false); const s = await attempt('settings.reset'); if (s) { takeSettings(s); toast('Settings are back to how they were at first') } }} />}
     </Part>
   )
@@ -240,8 +238,7 @@ export function SettingsPage() {
   const Body = TABS.find(([id]) => id === tab)![2]
   return (
     <div className="settings">
-      <header className="page-head"><h1>Settings</h1></header>
-      <nav className="settings-nav" aria-label="Settings">{TABS.map(([id, name]) => <button key={id} type="button" aria-current={id === tab ? 'page' : undefined} onClick={() => goSettings(id)}>{name}</button>)}</nav>
+      <nav className="settings-nav" aria-label="Settings"><h1>Settings</h1>{TABS.map(([id, name]) => <button key={id} type="button" aria-current={id === tab ? 'page' : undefined} onClick={() => goSettings(id)}>{name}</button>)}</nav>
       <Body key={tab} />
     </div>
   )

@@ -90,7 +90,7 @@ if (/New words for the voice/.test(prompt)) {
 }
 if (/Write \d+ ideas into ideas\.json/.test(prompt)) { await write('ideas.json', JSON.stringify({ ideas: [1, 2, 3, 4, 5].map((k) => ({ title: `Idea ${k}`, hook: `A lamp burns in an empty lighthouse, night ${k}.`, story: `A keeper finds the lamp burning on night ${k}, though nobody has climbed the stairs. She waits behind the door and sees her own brother.` })) })); finish('DONE') }
 if (/Now draw the film|You draw these|does not work yet|Draw scene-|Add a new scene|and said:|person said:/.test(prompt)) {
-  const jobs = /Now draw the film|You draw these/.test(prompt) ? [...prompt.matchAll(/^- (scene-\d{3}) “[^”]*”: ([\d.]+) s/gm)].map((m) => [m[1], Number(m[2])]) : (() => { const id = /scene-\d{3}/.exec(prompt)[0]; const f = `scenes/${id}/scene.json`; const len = /([\d.]+) s\b/.exec(prompt); return [[id, fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, 'utf8')).duration : Number(len?.[1] ?? 3)]] })()
+  const jobs = /Now draw the film|You draw these/.test(prompt) ? [...prompt.matchAll(/^- (scene-\d{3}) “[^”]*”: ([\d.]+) s/gm)].map((m) => [m[1], Number(m[2])]) : (() => { const id = /scene-\d{3}/.exec(prompt)[0]; const f = `scenes/${id}/scene.json`; const len = /([\d.]+) s\b/.exec(prompt); const anew = /again from nothing, ([\d.]+) s long/.exec(prompt); return [[id, anew ? Number(anew[1]) : fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, 'utf8')).duration : Number(len?.[1] ?? 3)]] })()
   // “Break it” stays broken through every repair of that request.
   const flag = path.join(process.cwd(), '../logs/stuck')
   if (/Break it/.test(prompt)) fs.writeFileSync(flag, ''); else if (!/does not work yet/.test(prompt)) fs.rmSync(flag, { force: true })

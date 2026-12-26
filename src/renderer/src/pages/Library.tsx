@@ -34,7 +34,7 @@ export function LibraryPage() {
   const info = KINDS.find((k) => k.value === kind)!
   return (
     <div className="library">
-      <header className="page-head row"><h1>Library</h1><span className="spacer" />{kind !== 'scene' && <Button icon="download" onClick={async () => { const r = await attempt('library.import', { kind }); if (r?.added) { toast(r.added === 1 ? 'Added to the library' : `${r.added} files added`); void load() } }}>Import {info.label.toLowerCase()}</Button>}</header>
+      <header className="page-head"><h1>Library</h1><p className="quiet">Sounds, pictures and scenes to use in every film.</p><span className="spacer" />{kind !== 'scene' && <Button icon="download" onClick={async () => { const r = await attempt('library.import', { kind }); if (r?.added) { toast(r.added === 1 ? 'Added to the library' : `${r.added} files added`); void load() } }}>Import {info.label.toLowerCase()}</Button>}</header>
       <Segments label="Show" value={kind} onChange={setKind} options={KINDS} />
       {items && !list.length && <div className="empty small"><Icon name={kind === 'scene' ? 'film' : kind === 'image' ? 'image' : 'voice'} size={30} /><p>{info.empty}</p></div>}
       {kind === 'image' || kind === 'scene' ? (

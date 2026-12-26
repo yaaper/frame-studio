@@ -3,8 +3,8 @@
 Write a story. Claude draws it as a short vertical film, scene by scene, on your own computer. Then direct it in plain words, or edit it by hand on a timeline, and export an MP4.
 
 - **Eight looks:** Living scrapbook, Paper theatre, Stickman, Ink line, Pencil sketch, Chalkboard, Silhouette, Kinetic type
-- **Director:** watch the film as a living filmstrip, or lay the whole of it out on a storyboard, and say what should change
-- **Editor:** the same film with layers, an inspector, a six-track timeline and handles on everything in the picture
+- **Director:** watch the film and say what should change, in one of three modes: Marked Script to mark words in the script, Cutting Room to move and cut the scenes as strips of film, Point and Say to click what bothers you in the picture. Claude works through all your notes, scene by scene
+- **Studio:** the same film with layers, an inspector, a six-track timeline and handles on everything in the picture
 - **Light:** the engine is written in Rust and uses the page engine your system already has
 - **Local:** films are ordinary folders, kept where you choose, on an external drive too. The only thing that goes online is your own Claude Code
 
@@ -26,7 +26,7 @@ The command and the data folders keep their old names, `reel-maker` and `Reel Ma
 
 ## Look around
 
-Five finished films are in [`examples/`](examples), each as an MP4 and as a project you can open: **Projects → Import a project folder**.
+Five finished films are in [`examples/`](examples), each as an MP4 and as a project you can open: **All films → Bring in a film folder**.
 
 | Film | Look | Length |
 |---|---|---|
@@ -44,5 +44,5 @@ All five were made by the app from a written story. One scene of the first film 
 - [ARCHITECTURE](docs/ARCHITECTURE.md): how the parts fit, and how scenes are kept locked in
 - [CLAUDE-INTEGRATION](docs/CLAUDE-INTEGRATION.md): exactly how Claude Code is started and what it can reach
 - [RESULTS](docs/RESULTS.md): tests, measurements and known limits
-- [CHECKLIST](docs/CHECKLIST.md): what is done and what is not
+- [CHECKLIST](docs/CHECKLIST.md): what is done and what is not, to go through before a release
 - [Third-party notices](THIRD-PARTY-NOTICES.md): licences that have to travel with the app

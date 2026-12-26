@@ -4,12 +4,12 @@ import { call, film, newest, openFilm, plant, seekFrame, studio, until, view } f
 
 let s: Awaited<ReturnType<typeof studio>>
 const id = 'demo-kinetic-type'
-before(async () => { s = await studio((h) => plant(h, 'kinetic-type', [3, 3, 3])); await openFilm(s.page, 'kinetic-type'); await view(s.page, 'Editor') })
+before(async () => { s = await studio((h) => plant(h, 'kinetic-type', [3, 3, 3])); await openFilm(s.page, 'kinetic-type'); await view(s.page, 'Studio') })
 after(() => s.close())
 const near = (a: number, b: number, d = 0.02) => assert.ok(Math.abs(a - b) < d, `${a} is not ${b}`)
 
 test('plays, pauses and steps by one frame', async () => {
-  const time = () => s.page.locator('.ed-bar .timecode').innerText()
+  const time = () => s.page.locator('.clock').innerText()
   await s.page.keyboard.press('Home')
   await s.page.keyboard.press('ArrowRight'); await s.page.keyboard.press('ArrowRight')
   assert.match(await time(), /^00:00:02/)
@@ -29,10 +29,10 @@ test('scrubs exactly, by ruler and by playhead, and selects the scene under it',
   await s.page.locator('.scene-clip').nth(1).click(); await s.page.waitForTimeout(200)
 })
 test('a change swaps the page behind the picture, and the moment on screen survives it', async () => {
-  const before = await s.page.locator('.ed-bar .timecode').innerText(); const same = await s.page.locator('.screen iframe[data-on]').getAttribute('src')
+  const before = await s.page.locator('.clock').innerText(); const same = await s.page.locator('.screen iframe[data-on]').getAttribute('src')
   await call(s.page, 'project.op', { id, op: { type: 'scene.patch', id: 'scene-003', patch: { name: 'Scene three' } } })
   await s.page.waitForFunction((old) => document.querySelector('.screen iframe[data-on]')?.getAttribute('src') !== old, same); await newest(s.page)
-  assert.equal(await s.page.locator('.ed-bar .timecode').innerText(), before)
+  assert.equal(await s.page.locator('.clock').innerText(), before)
   await until(async () => (await film(s.page).evaluate(() => (window as any).RM.film.time)) > 1, 'the new page to stand at the same moment')
 })
 test('moves an element by hand, shows it at once, saves it, and undoes it', async () => {
@@ -61,8 +61,9 @@ test('adds sound, moves it, mutes the track, changes only its volume', async () 
   await call(s.page, 'audio.use', { id, item: 'thud-1', at: 1 })
   await until(() => s.project(id).audio.length === 1, 'the sound')
   const clip = s.page.locator('.clip[data-tone=sfx]')
+  // It is held right on the line of its volume. A sideways pull moves the sound all the same.
   const r = (await clip.boundingBox())!
-  await s.page.mouse.move(r.x + 12, r.y + 20); await s.page.mouse.down(); await s.page.mouse.move(r.x + 470, r.y + 20, { steps: 6 }); await s.page.mouse.up()
+  await s.page.mouse.move(r.x + 12, r.y + 20); await s.page.mouse.down(); await s.page.mouse.move(r.x + 470, r.y + 22, { steps: 6 }); await s.page.mouse.up()
   await until(() => s.project(id).audio[0].sceneId !== 'scene-001', 'the sound to belong to a later scene')
   const before = s.project(id).audio[0]
   await call(s.page, 'project.op', { id, op: { type: 'audio.patch', id: before.id, patch: { volume: 0.3 } } })
@@ -128,10 +129,10 @@ test('hides a track in the film, and shows it again', async () => {
   await s.page.getByRole('button', { name: 'Show text and captions' }).click(); await until(async () => (await shown().catch(() => 0)) > 0, 'the text to come back')
 })
 test('panels fold, resize and stay that way', async () => {
-  const w = async () => (await s.page.locator('.ed-left').boundingBox())!.width; const a = await w()
+  const w = async () => (await s.page.locator('.su-left').boundingBox())!.width; const a = await w()
   const p = (await s.page.getByRole('separator', { name: 'Media panel width' }).boundingBox())!; await s.page.mouse.move(p.x + 4, p.y + 200); await s.page.mouse.down(); await s.page.mouse.move(p.x + 64, p.y + 200, { steps: 4 }); await s.page.mouse.up()
   near(await w(), a + 60, 3); await s.page.getByRole('button', { name: 'Fold this panel away' }).click(); assert.ok((await w()) < 60)
-  await view(s.page, 'Director'); await view(s.page, 'Editor'); assert.ok((await w()) < 60); await s.page.getByRole('tab', { name: 'Media' }).click(); near(await w(), a + 60, 3)
+  await view(s.page, 'Director'); await view(s.page, 'Studio'); assert.ok((await w()) < 60); await s.page.getByRole('tab', { name: 'Media' }).click(); near(await w(), a + 60, 3)
 })
 test('zooming the timeline keeps the clips out of sight out of the page', async () => {
   for (let i = 0; i < 12; i++) await s.page.getByRole('button', { name: 'Zoom in' }).click({ force: true, timeout: 500 }).catch(() => {})

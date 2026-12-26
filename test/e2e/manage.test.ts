@@ -4,7 +4,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { after, before, test } from 'node:test'
 import { launch } from '../app.ts'
-import { brief, call, openFilm, plant, settled, studio, until } from './helpers.ts'
+import { allFilms, brief, call, openFilm, plant, settled, studio, until } from './helpers.ts'
 
 let s: Awaited<ReturnType<typeof studio>>
 const id = 'demo-ink-line'
@@ -68,7 +68,7 @@ test('goes back to an earlier version of a scene, and of the whole film', async 
   assert.equal(s.project(id).scenes.length, 1, 'going back can itself be undone')
 })
 test('renames, copies and deletes a film, asking first', async () => {
-  await s.page.getByRole('button', { name: 'Back to projects' }).click()
+  await allFilms(s.page)
   const menu = (n: string) => s.page.getByRole('button', { name: `Actions for ${n}`, exact: true }).click()
   await menu('kinetic-type'); await s.page.getByRole('menuitem', { name: 'Rename' }).click()
   await s.page.getByRole('textbox', { name: 'Name' }).fill('My <b>film</b> / 2'); await s.page.getByRole('button', { name: 'Save name' }).click()
@@ -80,7 +80,7 @@ test('renames, copies and deletes a film, asking first', async () => {
   await s.page.getByRole('button', { name: 'Keep it' }).click()
   assert.equal((await names()).length, 3, 'nothing goes without a yes')
   await menu(copy); await s.page.getByRole('menuitem', { name: 'Delete' }).click()
-  await s.page.getByRole('button', { name: 'Delete the project' }).click()
+  await s.page.getByRole('button', { name: 'Delete the film' }).click()
   await until(async () => (await names()).length === 2, 'the delete')
   assert.ok(fs.existsSync(s.file('demo-kinetic-type', 'project.json')), 'the original stays')
 })

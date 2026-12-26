@@ -5,9 +5,10 @@ use crate::files::{now, text, write};
 use crate::film::{origin, page};
 use crate::js::{json as js_json, num};
 use crate::lint;
-use crate::model::{Project, Scene, Word};
+use crate::model::{Audio, Caption, Project, Scene, Word};
 use crate::run::{command, ffmpeg, kill_tree, run};
 use crate::store::at;
+use crate::timing::{abs_start, pace, scene_start, shown, total};
 use serde_json::Value;
 use std::io::{BufRead, BufReader, Write};
 use std::path::{Path, PathBuf};
@@ -53,13 +54,28 @@ pub fn inspect(p: &Project, scene: &Scene, html: &str, out: &Path) -> Seen {
     if !errors.is_empty() { return Seen { errors, ..Seen::default() } }
     let r = (|| -> Res<Seen> {
         let _one = PAGE.lock().unwrap_or_else(|e| e.into_inner());
-        let trial = Project { scenes: vec![Scene { rev: scene.rev.max(1), ..scene.clone() }], ..p.clone() };
+        let trial = alone(p, scene);
         write(&at(&p.id, "film-check.html"), page(&trial, &[(scene.id.clone(), html.to_string())].into_iter().collect(), 1.0))?;
         let v = ask(&Job::Inspect { url: format!("{}/film-check.html?solo={}&export&v={}", origin(&format!("p-{}", p.id)), scene.id, num(now())), scene: scene.id.clone(), width: p.width, height: p.height, duration: scene.duration, fps: p.fps, kinetic: p.brief.style == "kinetic-type", band: p.captions.iter().any(|c| c.scene_id.as_deref() == Some(&scene.id)).then_some(p.caption_style.y), out: out.to_path_buf() })?;
         let l = |k: &str| v[k].as_array().map(|a| a.iter().filter_map(Value::as_str).map(String::from).collect()).unwrap_or_default();
         Ok(Seen { errors: l("errors"), warnings: l("warnings"), hits: serde_json::from_value(v["hits"].clone()).unwrap_or_default(), sights: serde_json::from_value(v["sights"].clone()).unwrap_or_default() })
     })();
     r.unwrap_or_else(|e| Seen { errors: vec![e.to_string()], ..Seen::default() })
+}
+/// The film with nothing but this scene, and the voice and the words that belong to it. When all of a cut drawing is looked at,
+/// they lie where they are said in the drawing.
+fn alone(p: &Project, scene: &Scene) -> Project {
+    let cut = p.scene(&scene.id).filter(|s| s.show.is_some() && scene.show.is_none());
+    let from = p.scene(&scene.id).map_or(total(p), |s| scene_start(p, &s.id));
+    let place = |k: Option<&str>, start: f64, long: f64| {
+        let t = abs_start(p, k, start) - from;
+        (t < p.scene(&scene.id).map_or(0.0, |s| s.duration) && t + long > 0.0).then(|| cut.map_or(t, |s| shown(s).0 + t * pace(s)))
+    };
+    Project {
+        audio: p.audio.iter().filter_map(|a| place(a.scene_id.as_deref(), a.start, a.duration).map(|start| Audio { scene_id: Some(scene.id.clone()), start, ..a.clone() })).collect(),
+        captions: p.captions.iter().filter_map(|c| place(c.scene_id.as_deref(), c.start, c.duration).map(|start| Caption { scene_id: Some(scene.id.clone()), start, ..c.clone() })).collect(),
+        scenes: vec![Scene { rev: scene.rev.max(1), ..scene.clone() }], ..p.clone()
+    }
 }
 /// The check page of a film is one file, so only one scene can be on it.
 static PAGE: Mutex<()> = Mutex::new(());
@@ -88,10 +104,9 @@ pub fn ask(job: &Job) -> Res<Value> {
 }
 /// The frames of a scene that the review looks at: the first, the moments the scene names itself, and the last.
 pub fn review_frames(s: &Scene) -> Vec<(String, f64, String)> {
-    let k = if s.authored > 0.0 { s.duration / s.authored } else { 1.0 };
-    let still = |i: usize| (format!("{i:02}.jpg"), crate::timing::thumb_time(s.duration, 30.0, i), String::new());
+    let still = |i: usize| (format!("{:02}.jpg", crate::timing::still(s, i)), crate::timing::thumb_time(s.duration, 30.0, i), String::new());
     if s.sights.is_empty() { return [0, 3, 6, 9, 11].map(still).into() }
-    let mut l: Vec<(String, f64, String)> = s.sights.iter().enumerate().map(|(i, x)| (format!("sight-{i}.jpg"), x.at * k, x.text.clone())).collect();
+    let mut l: Vec<(String, f64, String)> = s.sights.iter().enumerate().map(|(i, x)| (format!("sight-{i}.jpg"), if s.show.is_none() && s.authored > 0.0 { x.at * (s.duration / s.authored) } else { crate::timing::seen_at(s, x.at) }, x.text.clone())).filter(|(_, t, _)| s.show.is_none() || (0.0..=s.duration).contains(t)).collect();
     l.sort_by(|a, b| a.1.total_cmp(&b.1));
     l.insert(0, still(0));
     // Few moments leave room for a look in between.
@@ -121,8 +136,8 @@ pub fn cut_sheets(p: &Project, dir: &Path) -> Vec<(String, Vec<(String, String)>
     let pairs: Vec<(&Scene, &Scene)> = p.scenes.windows(2).filter(|w| w[0].rev > 0 && w[1].rev > 0).map(|w| (&w[0], &w[1])).collect();
     pairs.chunks(CUTS).enumerate().map(|(i, l)| {
         let name = format!("cuts-{}.jpg", i + 1);
-        let still = |s: &Scene, n: &str| at(&p.id, &format!("previews/{}/r{}/{n}.jpg", s.id, s.rev));
-        beside(&l.iter().flat_map(|(a, b)| [still(a, "11"), still(b, "00")]).collect::<Vec<_>>(), &dir.join(&name), l.len());
+        let still = |s: &Scene, i: usize| at(&p.id, &format!("previews/{}/r{}/{:02}.jpg", s.id, s.rev, crate::timing::still(s, i)));
+        beside(&l.iter().flat_map(|(a, b)| [still(a, 11), still(b, 0)]).collect::<Vec<_>>(), &dir.join(&name), l.len());
         (name, l.iter().map(|(a, b)| (a.id.clone(), b.id.clone())).collect())
     }).collect()
 }

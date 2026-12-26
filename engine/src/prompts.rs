@@ -3,6 +3,8 @@ use crate::js::{fixed, head, num, round};
 use crate::film::{moments, said};
 use crate::looks::look;
 use crate::model::{Project, Scene};
+use crate::ops::next_scene_id;
+use crate::timing::as_seen;
 use crate::variety::{ARCS, ENDINGS, Past};
 use crate::words::NAME;
 use regex::Regex;
@@ -210,7 +212,12 @@ pub fn repair(id: &str, errors: &[String]) -> String {
 Find the cause and fix that file. Keep the picture, the duration and the element ids. Reply with one short sentence.", bullets(&errors[..errors.len().min(6)], |e| head(e, 400)))
 }
 fn context(p: &Project, fresh: bool) -> String {
-    format!("{}storyboard.json is up to date with the edits the person made by hand (order, lengths, captions, sounds).{}", when(fresh, format!("You are the director and animator inside {NAME}. You work only with the files in this folder. {} read creative-direction.json and storyboard.json first. Load reel:scene-contract, reel:motion-design and reel:style-{}, and read reference/kit.md.\n\n", if p.scenes.iter().all(|s| s.rev == 0) { "This film is only a plan so far:" } else { "This is a finished film:" }, p.brief.style)), when(p.scenes.iter().all(|s| s.rev == 0), " NOTHING IS DRAWN YET. The person is reading the plan and wants it changed. Change only storyboard.json, creative-direction.json, pictures.json and publish.json, so that the whole plan stays true: the rule, starts and ends, the words of the voice. Write no scene files.")) + &when(!p.pictures.is_empty(), format!("\n\n{}", pictures_text(p).trim_end())) + &when(!p.parts.is_empty(), format!("\n\n{}", shared_text(p).trim_end()))
+    format!("{}storyboard.json is up to date with the edits the person made by hand (order, lengths, captions, sounds).{}", when(fresh, format!("You are the director and animator inside {NAME}. You work only with the files in this folder. {} read creative-direction.json and storyboard.json first. Load reel:scene-contract, reel:motion-design and reel:style-{}, and read reference/kit.md.\n\n", if p.scenes.iter().all(|s| s.rev == 0) { "This film is only a plan so far:" } else { "This is a finished film:" }, p.brief.style)), when(p.scenes.iter().all(|s| s.rev == 0), " NOTHING IS DRAWN YET. The person is reading the plan and wants it changed. Change only storyboard.json, creative-direction.json, pictures.json and publish.json, so that the whole plan stays true: the rule, starts and ends, the words of the voice. Write no scene files.")) + &when(!p.pictures.is_empty(), format!("\n\n{}", pictures_text(p).trim_end())) + &when(!p.parts.is_empty(), format!("\n\n{}", shared_text(p).trim_end())) + &binned_text(p)
+}
+/// Scenes in the bin are not in the storyboard, and their numbers are still taken.
+fn binned_text(p: &Project) -> String {
+    let next = next_scene_id(p.scenes.iter().chain(p.bin.iter().map(|b| &b.scene)).map(|s| s.id.as_str()));
+    when(next != next_scene_id(p.scenes.iter().map(|s| s.id.as_str())), format!("\n\nThe next free scene id is {next}."))
 }
 const RULES: &str = r#"Rules:
 - Touch as little as possible. Do not rewrite scenes that are not affected.
@@ -225,11 +232,13 @@ const RULES: &str = r#"Rules:
 - If the request cannot be done with these files, change nothing and say so plainly.
 - If the request can mean two very different things and a wrong guess would waste the person's time, change nothing and write question.json: { "text": "one short question", "options": ["two to four short answers"] }. Do this rarely. When there is a sensible reading, take it."#;
 fn shown(files: &[String]) -> String { when(!files.is_empty(), format!("\nThey attached: {}. Read each one first. They are references: do not link to them from a scene.\n", files.join(", "))) }
-fn labelled(s: &Scene, el: &str) -> String {
+pub fn labelled(s: &Scene, el: &str) -> String {
     let e = s.elements.iter().find(|x| x.id == el);
     let name = s.marks.get(el).and_then(|m| m.name.as_deref()).or(e.map(|e| e.name.as_str())).unwrap_or(el);
     format!("“{name}” (element id {el}{})", e.map(|e| format!(", {}", e.kind)).unwrap_or_default())
 }
+/// A scene that was cut shows only a stretch of its drawing. The rest is there and may be seen in another scene.
+fn cut_text(s: &Scene) -> String { s.show.map_or(String::new(), |x| format!("{} was cut by hand: the film shows only seconds {} to {} of its drawing, which is {} s long. Change what is seen there, and keep the length in scene.json.\n", s.id, fixed(x.from, 2), fixed(x.to, 2), fixed(s.authored, 2))) }
 pub fn direct_scene(p: &Project, s: &Scene, text: &str, fresh: bool, element: Option<&str>, files: &[String]) -> String {
     let id = &s.id;
     let locked: Vec<&str> = s.marks.iter().filter(|(_, m)| m.locked == Some(true)).map(|(k, _)| k.as_str()).collect();
@@ -240,13 +249,13 @@ The person selected {id} “{}” ({} s){} and said:
 {}
 {}
 {}
-{}{}
+{}{}{}
 {RULES}
 
 {FINISH}", context(p, fresh), s.name, fixed(s.duration, 3), element.map(|e| format!(", and in it {},", labelled(s, e))).unwrap_or_default(), quote(text), shown(files),
         if element.is_some() { format!("Change only that element in scenes/{id}/scene.html: how it looks, moves or reads. Leave everything else in the scene exactly as it is.") } else { format!("Change only this scene: scenes/{id}/, and its entry in storyboard.json if needed. Files of other scenes will not be taken in.{}", when(p.audio.iter().any(|a| !a.said.is_empty()), format!("\n\n{}", voice_text(p, std::slice::from_ref(s)).trim_end())) + &when(s.plan.is_some(), format!("\n\n{}", plan_text(p, std::slice::from_ref(s)).trim_end()))) },
         when(!locked.is_empty(), format!("They have locked these elements, so leave them alone: {}.\n", locked.join(", "))),
-        when(!by_hand.is_empty(), format!("They have adjusted these elements by hand: {}. Those adjustments are added on top of your drawing, so keep the elements in place unless the request is about them.\n", by_hand.join(", "))))
+        when(!by_hand.is_empty(), format!("They have adjusted these elements by hand: {}. Those adjustments are added on top of your drawing, so keep the elements in place unless the request is about them.\n", by_hand.join(", "))), cut_text(s))
 }
 pub fn direct_film(p: &Project, text: &str, fresh: bool, files: &[String]) -> String {
     format!("{}
@@ -255,10 +264,10 @@ About the whole film, the person said:
 {}
 {}
 Scenes now: {}.
-
+{}
 {RULES}
 
-{FINISH}", context(p, fresh), quote(text), shown(files), p.scenes.iter().map(|s| format!("{} “{}” {} s", s.id, s.name, fixed(s.duration, 2))).collect::<Vec<_>>().join("; "))
+{FINISH}", context(p, fresh), quote(text), shown(files), p.scenes.iter().map(|s| format!("{} “{}” {} s", s.id, s.name, fixed(s.duration, 2))).collect::<Vec<_>>().join("; "), p.scenes.iter().map(cut_text).collect::<String>())
 }
 /// The words for the post, for a film that has none yet or needs others.
 pub fn publish(p: &Project, fresh: bool) -> String {
@@ -269,6 +278,7 @@ Reply with one short sentence.", when(fresh, format!("You work inside {NAME}, on
 /// The first request again, now with the answer to Claude's question.
 pub fn answered(request: &str, question: &str, answer: &str) -> String { format!("{request}\n\nYou asked: {question}\nThe answer: {answer}") }
 pub fn redraw(p: &Project, s: &Scene, fresh: bool) -> String {
+    let s = &as_seen(s);
     let id = &s.id;
     format!("{}
 

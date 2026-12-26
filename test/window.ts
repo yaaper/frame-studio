@@ -198,7 +198,8 @@ export async function open(program: string, env: Record<string, string>): Promis
   process.on('exit', stop)
   const root = `http://127.0.0.1:${port}`
   await Promise.race([over, (async () => { for (let i = 0; i < 100; i++) { try { await fetch(`${root}/status`); return } catch { await sleep(50) } } throw new Error('The page driver did not start') })()])
-  const r = await fetch(`${root}/session`, { method: 'POST', body: JSON.stringify({ capabilities: { alwaysMatch: { 'webkitgtk:browserOptions': { binary: program, args: [] } } } }) })
+  // A studio that never opens its window says so after a while, and does not hold up everything.
+  const r = await fetch(`${root}/session`, { method: 'POST', signal: AbortSignal.timeout(45000), body: JSON.stringify({ capabilities: { alwaysMatch: { 'webkitgtk:browserOptions': { binary: program, args: [] } } } }) }).catch((e) => { stop(); throw new Error(`The studio did not open its window: ${(e as Error).message}`) })
   const { value } = await r.json() as { value: { sessionId: string; error?: string; message?: string } }
   if (!value.sessionId) { stop(); throw new Error(`The studio did not open. ${value.error}: ${value.message}`) }
   const page = new Page(`${root}/session/${value.sessionId}`)

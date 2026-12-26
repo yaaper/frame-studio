@@ -58,9 +58,11 @@ test('an export brings its cover and words, and they follow every change', async
   fs.writeFileSync(path.join(dir, 'kinetic-type.txt'), 'mine')
   await openFilm(s.page, 'kinetic-type')
   await s.page.getByRole('button', { name: 'Export', exact: true }).click()
+  // The cover and the words can be worked on before there is a video. Nothing is saved for them in the folder yet.
+  await s.page.locator('.kit').getByRole('button', { name: 'Let Claude write the words' }).waitFor(); assert.ok(await s.page.getByRole('radio', { name: 'Scene 1, first frame' }).isChecked()); assert.deepEqual(fs.readdirSync(dir), ['kinetic-type.txt'])
   await s.page.getByRole('radio', { name: '720p' }).click(); await s.page.getByRole('radio', { name: 'Quick draft' }).click()
   await s.page.getByRole('button', { name: 'Export the film' }).click()
-  await s.page.locator('.kit').waitFor(60000 as never)
+  await s.page.locator('.ex-run[data-stage=done]').waitFor({ timeout: 60000 })
   const has = (n: string) => fs.existsSync(path.join(dir, n))
   const read = () => fs.readFileSync(path.join(dir, 'kinetic-type 2.txt'), 'utf8')
   assert.ok(has('kinetic-type 2.mp4') && has('kinetic-type 2 cover.jpg'), fs.readdirSync(dir).join())
@@ -91,13 +93,13 @@ test('an export brings its cover and words, and they follow every change', async
   await s.page.getByRole('button', { name: 'Copy the title' }).click()
   await until(async () => /Copied/.test(await s.page.evaluate(() => document.querySelector('.kit')?.textContent ?? '')), 'the copy')
 
-  // Text that is still being typed is kept when the window closes, and the kit can be opened again.
+  // Text that is still being typed is kept when the page is left, and the last export can be opened again.
   await s.page.getByRole('textbox', { name: 'First comment' }).fill('Did you see it?')
-  await s.page.getByRole('button', { name: 'Close', exact: true }).click()
+  await s.page.getByRole('button', { name: 'Back to the film' }).click(); await s.page.locator('.ps').waitFor()
   await until(() => /FIRST COMMENT\nDid you see it\?/.test(read()), 'the comment on disk')
   await s.page.getByRole('button', { name: 'Export', exact: true }).click()
   await s.page.getByRole('button', { name: 'Last export' }).click()
-  await s.page.locator('.kit').waitFor()
+  await s.page.locator('.ex-run[data-stage=done]').waitFor(); assert.match(await s.page.locator('.ex-run').innerText(), /kinetic-type 2\.mp4/)
   assert.equal(await s.page.getByRole('textbox', { name: 'Title' }).inputValue(), 'My own title')
   assert.deepEqual(fs.readdirSync(dir).sort(), ['kinetic-type 2 cover.jpg', 'kinetic-type 2.mp4', 'kinetic-type 2.txt', 'kinetic-type.txt'])
 })

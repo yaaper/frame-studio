@@ -1,71 +1,83 @@
 import { useEffect } from 'react'
-import { NAME } from '../../shared/brand'
+import { createPortal } from 'react-dom'
 import { attempt, call, on } from './lib/bridge'
-import { dropToast, get, go, goSettings, refreshPlaces, refreshProjects, set, takeLive, takeSettings, toast, type Page, useStudio } from './lib/store'
-import { Explore } from './pages/Explore'
-import { Home } from './pages/Home'
+import { dropToast, refreshPlaces, refreshProjects, set, takeActivity, takeLive, takeSettings, toast, useStudio } from './lib/store'
+import { Films } from './pages/Films'
 import { LibraryPage } from './pages/Library'
-import { NewVideo } from './pages/NewVideo'
-import { Projects } from './pages/Projects'
+import { Looks } from './pages/Looks'
+import { NewFilm } from './pages/NewFilm'
 import { SettingsPage } from './pages/Settings'
-import { Workspace } from './studio/Workspace'
-import { Button } from './ui/controls'
+import { Band } from './shell/Band'
+import { FilmDialogs } from './shell/filmMenu'
+import { Find } from './shell/Find'
+import { SideBar, sideWidth } from './shell/SideBar'
+import { TitleBar } from './shell/TitleBar'
+import { useKeys } from './shell/useKeys'
+import { Workspace } from './film/Workspace'
+import { Popped, useOnTop } from './ui/controls'
 import { Icon } from './ui/icons'
-import { Wordmark } from './ui/logo'
 
-const NAV: [Page, string][] = [['home', 'Home'], ['projects', 'Projects'], ['explore', 'Looks'], ['library', 'Library'], ['settings', 'Settings']]
-
-export function ClaudeChip() {
-  const c = useStudio((s) => s.claude)
-  if (c.state === 'ready') return <button type="button" className="chip" data-tone="ok" onClick={() => goSettings('claude')} title={`Claude Code ${c.version}`}><i />Claude connected</button>
-  if (c.state === 'checking') return <span className="chip"><i />Checking Claude</span>
-  return <button type="button" className="chip" data-tone="bad" onClick={() => goSettings('claude')} title={c.detail}><i />{{ missing: 'Claude Code not found', outdated: 'Update Claude Code', 'signed-out': 'Sign in to Claude', error: 'Claude has a problem' }[c.state]}</button>
-}
-
+document.documentElement.style.setProperty('--side-w', `${sideWidth()}px`)
 export function App() {
   const page = useStudio((s) => s.page)
-  const toasts = useStudio((s) => s.toasts)
+  const live = useStudio((s) => !!s.live)
+  const studio = useStudio((s) => s.view === 'studio')
+  const fold = useStudio((s) => s.fold)
+  const find = useStudio((s) => s.find)
+  const cinema = useStudio((s) => s.cinema)
+  useKeys()
+  // In a small window the side bar folds by itself, until someone chooses.
+  useEffect(() => { const fit = () => { if (localStorage.getItem('fold') === null) set({ fold: innerWidth < 1200 }) }; fit(); addEventListener('resize', fit); return () => removeEventListener('resize', fit) }, [])
   useEffect(() => {
     const off = [
-      on('project.changed', takeLive),
-      on('project.activity', ({ id, activity }) => { if (get().live?.project.id === id) set({ activity }) }),
+      on('project.changed', (l) => { takeLive(l); if (!l.busy) void refreshProjects().catch(() => {}) }),
+      on('project.activity', ({ id, activity }) => takeActivity(id, activity)),
       on('claude.status', (claude) => set({ claude })),
       on('export.state', (exporting) => set({ exporting })),
       on('storage.move', (move) => set({ move })),
       on('toast', (t) => toast(t.text, t.tone))
     ]
-    void refreshProjects().catch((e) => toast(e.message, 'error'))
+    // Without any film the app begins with a new one. When the folder is gone, that has to be said first.
+    void Promise.all([refreshProjects(), refreshPlaces().catch(() => {})]).then(() => { const { projects, places } = useStudio.getState(); if (!projects?.length && !places?.projectsDir.problem) set({ page: 'new' }) }, (e) => toast(e.message, 'error'))
     void call('settings.get').then(takeSettings)
     void call('claude.check').then((claude) => set({ claude }))
-    return () => off.forEach((f) => f())
+    // Nothing moves and nothing is drawn behind a window that cannot be seen.
+    const sleep = () => { const d = document.documentElement.dataset; if (document.hidden) d.asleep = ''; else delete d.asleep }
+    document.addEventListener('visibilitychange', sleep)
+    return () => { off.forEach((f) => f()); document.removeEventListener('visibilitychange', sleep) }
   }, [])
-  useEffect(() => {
-    if (page === 'home' || page === 'projects') { void attempt('projects.list').then((projects) => projects && set({ projects })); void refreshPlaces().catch(() => {}) }
-  }, [page])
-
+  useEffect(() => { if (page === 'films' || page === 'new') { void attempt('projects.list').then(() => refreshProjects().catch(() => {})); void refreshPlaces().catch(() => {}) } }, [page])
+  const film = live && (page === 'film' || page === 'export')
   return (
-    <div className="app" data-page={page}>
-      {page === 'studio' ? <Workspace /> : (
-        <>
-          <header className="topbar">
-            <button type="button" className="brand" onClick={() => go('home')} aria-label={`${NAME}, home`}><Wordmark /></button>
-            <nav aria-label="Main">{NAV.map(([id, label]) => <button key={id} type="button" aria-current={page === id ? 'page' : undefined} onClick={() => go(id)}>{label}</button>)}</nav>
-            <ClaudeChip />
-            {page !== 'new' && page !== 'home' && <Button kind="main" icon="plus" onClick={() => go('new')}>New film</Button>}
-          </header>
-          <main className="page" key={page}>
-            {page === 'home' && <Home />}
-            {page === 'explore' && <Explore />}
-            {page === 'new' && <NewVideo />}
-            {page === 'projects' && <Projects />}
-            {page === 'library' && <LibraryPage />}
-            {page === 'settings' && <SettingsPage />}
-          </main>
-        </>
+    <div className="app" data-page={page} data-bare={(film && studio) || undefined} data-fold={fold || undefined} data-cinema={cinema || undefined}>
+      <TitleBar />
+      {!(film && studio) && <SideBar />}
+      {film ? <Band /> : null}
+      {live && <Workspace shown={film} />}
+      {!film && (
+        <main className="page" key={page}>
+          {page === 'films' && <Films />}
+          {page === 'new' && <NewFilm />}
+          {page === 'looks' && <Looks />}
+          {page === 'library' && <LibraryPage />}
+          {page === 'settings' && <SettingsPage />}
+        </main>
       )}
-      <div className="toasts" role="status" aria-live="polite">
-        {toasts.map((t) => <div key={t.id} className="toast" data-tone={t.tone}><Icon name={t.tone === 'error' ? 'warn' : 'check'} size={16} /><span>{t.text}</span>{t.action && <button type="button" className="text-btn" onClick={() => { dropToast(t.id); t.action!.run() }}>{t.action.label}</button>}</div>)}
-      </div>
+      <FilmDialogs />
+      {find && <Find />}
+      <Popped />
+      <Toasts />
     </div>
   )
+}
+/** Short messages. While a dialog is open they lie in it, where they can be read and pressed. */
+function Toasts() {
+  const toasts = useStudio((s) => s.toasts)
+  const top = useOnTop((s) => s.list.at(-1))
+  const all = (
+    <div className="toasts" role="status" aria-live="polite">
+      {toasts.map((t) => <div key={t.id} className="toast" data-tone={t.tone}><Icon name={t.tone === 'error' ? 'warn' : 'check'} size={16} /><span>{t.text}</span>{t.action && <button type="button" className="text-btn" onClick={() => { dropToast(t.id); t.action!.run() }}>{t.action.label}</button>}</div>)}
+    </div>
+  )
+  return top ? createPortal(all, top) : all
 }

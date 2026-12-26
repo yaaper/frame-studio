@@ -3,8 +3,8 @@
 ```
  window (React)                engine (Rust)                      outside
 ┌───────────────────┐ one     ┌──────────────────────────┐
-│ Home, Looks, …    │ checked │ store      one project    │
-│ Director │ Editor │ request │            state, saved   │
+│ All films, Looks… │ checked │ store      one project    │
+│ Director │ Studio │ request │            state, saved   │
 │   └ one store ┘   │────────▶│ production story → film   │──▶ Claude Code
 │                   │◀────────│ checks     tries scenes   │──▶ drawing process
 │ film page         │  events │ exporter   frames → MP4   │──▶ drawing processes ──▶ ffmpeg
@@ -20,6 +20,7 @@ The window uses the page engine that comes with the system (WebKitGTK on Linux),
 | `store`, `storage`, `files`, `settings` | saving, undo, versions, moving films to another disk |
 | `film`, `serve` | the film page, and what a page may load |
 | `production`, `stage`, `prompts`, `agent`, `claude` | working with Claude Code |
+| `wishes` | the notes of the person, put into words for Claude |
 | `speech`, `sketch` | where the words of a recording are and how loud it is; reference pictures |
 | `sound`, `band` | the music and the noises made for a film; the band that plays |
 | `variety`, `publish` | keeping a new film apart from the last ones; the words, cover and AI label for a post |
@@ -57,20 +58,65 @@ A few seconds of music for the preview go into `scripts/scores/<id>.js`. The uni
 
 ## One project, two views
 
-`engine/src/model.rs` describes a project. Every change is one of the operations in `engine/src/ops.rs`, applied by a function that changes nothing else. The engine holds the truth: check the operation, apply it, save `project.json` atomically, rebuild the film page, tell the window. The window has the same operations in `src/shared/ops.ts`, to show an edit at once. `engine/tests/golden.rs` holds both to the same recorded answers.
+`engine/src/model.rs` describes a project. Every change is one of the operations in `engine/src/ops.rs`, applied by a function that changes nothing else. The engine holds the truth: check the operation, apply it, save `project.json` atomically, rebuild the film page, tell the window. The window has the same operations in `src/shared/ops.ts`, to show an edit at once. `engine/tests/golden.rs` holds both to the same recorded answers. A new operation gets its steps in `scripts/record-edits.ts`, which writes the window's answers into `engine/tests/golden.json`.
 
-Director and Editor are two layouts over that same state and the same player. The film page sits on one stage that glides between them and is never loaded again for a switch, so selection, playhead and undo stay. When a film changes, the new page loads behind the old one and they swap at the same moment.
+The window lays an edit over every copy of the film that arrives, until the engine has confirmed it. So an edit has to give the same film when it is applied twice. Copying, cutting and trimming a scene would not, and only the engine knows what belongs to an earlier version of one. For these four, listed in `ANSWERED` in `src/shared/ops.ts`, the window waits for the engine's answer.
 
-| Part of the window (`src/renderer/src/studio`) | |
+Director and Studio are two views of that same state, with the same player. Director is there to watch the film and say what should change, in one of three modes: Marked Script shows the film as a screenplay to mark, Cutting Room shows the scenes as strips of film to move and cut, and Point and Say shows the picture to click on. Studio is the full editor. A film opens in the view and the mode that Settings names, and after that the way it was left. A film that is still being drawn opens in Director.
+
+There is one live film page. It lies on one stage that glides to the place each view keeps free for it (`useSpot`), and is never loaded again for a switch, so selection, playhead, playback and undo stay. When a film changes, the new page loads behind the old one and they swap at the same moment.
+
+| Part of the window (`src/renderer/src`) | |
 |---|---|
-| `Workspace`, `Header` | the frame both views share, shortcuts, switching |
-| `Director`, `Desk`, `Composer` | filmstrip, storyboard, talking to Claude |
-| `Editor`, `Panels`, `Inspector`, `Timeline`, `Handles` | the Editor's panels and the handles on the picture |
-| `Stage` | the one film page, and where it sits on the screen |
+| `shell` | what is around every film: title bar, side bar with the films, Claude's progress, the band for what waits for the person, find anything |
+| `film` | the one film page and where it lies, everything that plays it, the ruler, the menu of a scene |
+| `modes` | the three modes of Director, and the notes they share |
+| `studio` | the Studio: panels, inspector, timeline, menus, and the handles on the picture |
+| `pages` | All films, New film, Looks, Library, Settings, Export |
+| `lib` | the one store, every edit, the player, notes, chapters, the spoken words |
+| `ui`, `styles` | buttons, fields and menus; colours, type and layout |
 
-Only the scene in the middle plays. Its neighbours, the storyboard and the timeline use the small stills every scene keeps of itself.
+Everything else that shows the film uses the small stills every scene keeps of itself: the row of scenes, the script, the strips, the ruler, the timeline and the lists. The playhead, the clock and the words being said move by themselves, so playing does not draw the whole window again.
 
-Sounds and captions belong to a scene and are placed relative to it, so they follow when scenes move. A scene that is too short for its voice is made longer before it is drawn. When the words of the voice change, only those scenes are spoken and captioned again.
+**Shortcuts.** `lib/keys.ts` lists all of them for the person. `shell/useKeys.ts` does them, except those of one thing on the screen, such as Alt and an arrow key on a strip or a clip.
+
+**Title bar.** The app draws its own, which leaves more room for the film. Its buttons stand on the side where the system puts them. Settings can give the bar back to the system, and that counts from the next start.
+
+**Colours.** `styles/tokens.css` holds every colour of the window in three layers: a palette, the roles that colours have, and a few values that belong to one component. The mode stands on the root of the page (`data-mode`) and changes only the roles. Each mode also has its own prefix for class names (`ps-`, `ms-`, `cr-`, `su-`), so it cannot change another one by accident. Older parts of the Studio, such as the timeline, still have names without one.
+
+`test/e2e/director.test.ts` and `studio.test.ts` try the views in the running app. `test/stories.ts` makes up the films for that: with a voice, tall or wide, as long as wanted.
+
+Sounds and captions belong to a scene and are placed relative to it, so they follow when scenes move. A scene that is too short for its voice is made longer before it is drawn. When the words of the voice change, only those scenes are spoken and captioned again. The words of a single scene can also be typed by hand (`say`): they are spoken and captioned without Claude, music and sounds are fitted to the new length, and the picture stays as it is. This is refused where one recording speaks over several scenes.
+
+## One list of notes (`wishes.rs`)
+
+What a person wants changed is a note. In the project it is a *wish* (`Project.wishes` in `src/shared/model.ts`), because `notes` is the conversation with Claude. A wish is about one scene or the whole film. It can name a moment, a part, a place or an area in the picture, a line drawn around something, or words of the script. It has a text and up to six attached files.
+
+All modes show the same list, each in its own way: pins on the picture, pencil marks on the script, tape on the strips, numbers on the ruler of the Studio. Notes are saved with the film while they are typed, also while Claude is working. Writing one is no step for undo, and undo leaves them alone.
+
+They are sent together (`project.act` with `send`), and `production.rs` works through them (`send`, `next`, `go_on`, `hand_in`): first those about the whole film, then one scene after another. All that wait for the same scene are one request and one step for undo. `wishes.rs` tells Claude what was written and what it is about: the second in the time of the drawing, the part, the place, the words.
+
+| When | What happens |
+|---|---|
+| It worked | The note keeps what Claude said and the versions before and after, so the change can be compared, taken back and put back |
+| It failed | The note says why and can be sent again. The others go on |
+| Claude asks something | Everything waits until the person answers, or puts the question away |
+| Nobody is signed in, or the plan's limit is reached | What still waits is taken back, because it would fail as well |
+| The person stops it | What still waits is taken back, and the scene in work stays as it was |
+| The app is closed or crashes | Every note is still there. What was sent and not finished can be sent again |
+
+Notes that are sent while Claude is busy get their turn when that work is done. `test/e2e/notes.test.ts` tries all of this in the running app.
+
+## Cutting, the bin and chapters (`ops.rs`)
+
+A scene can be cut without drawing it again. `Scene.show` is the stretch of its drawing that a scene shows, in the time it was animated for. Without it, the scene shows all of it.
+
+- **Cutting** (`scene.cut`) makes two scenes of one. Each has the whole drawing with all its versions, and shows its own stretch. Sounds and captions are divided between them, and what sounds across the cut is split there
+- **Trimming** (`scene.trim`) takes seconds off the front of a scene, or gives them back
+- **The bin** (`Project.bin`) holds scenes that are out of the film, with their sounds and captions. `scene.aside` puts one there, `scene.back` brings it back to its old place, and `bin.delete` throws it away
+- **Chapters** (`Project.chapters`) have a name and the scene they begin with. When that scene goes somewhere else, the chapter begins with the one after it. A film without any is one chapter. The app shows them and keeps them right when scenes move, but it has no way to make them yet
+
+A cut must not change the picture, so both halves remember the words that the drawing went by (`heard`). The small stills always cover the whole drawing, and `stillAt` in `src/shared/timing.ts` finds the one that belongs to a moment. When Claude draws such a scene again, the film goes on showing the same stretch of it, as long as the new drawing has the length of the old one. `test/e2e/cutting.test.ts` tries this in the running app.
 
 ## The voice leads (`speech.rs`)
 
@@ -119,7 +165,7 @@ A person drawn in parts becomes a figure with `look: 'drawn'`. The joints come f
 
 ## Hand edits stay out of Claude's files
 
-Moving or recolouring something in the Editor stores an *override* next to the scene. The player applies it on top. Claude can redraw a scene without erasing your edits, and you can remove them without touching the drawing. The Inspector offers only what a part really has. A locked part refuses hand edits, in the window and in the engine.
+Moving or recolouring something in the Studio stores an *override* next to the scene. The player applies it on top. Claude can redraw a scene without erasing your edits, and you can remove them without touching the drawing. The Inspector offers only what a part really has. A locked part refuses hand edits, in the window and in the engine.
 
 ## Versions and undo
 
@@ -135,11 +181,11 @@ Moving or recolouring something in the Editor stores an *override* next to the s
    **No two films alike** (`variety.rs`). Claude gets the titles, first words and story shapes of the last eight films, and names the shape and ending of this one (`arc`). The engine then compares: a title of the same form, the same first words, the same opening, story and ending together, or one kind of opening three times in a row. What is too close goes back, at most twice. After that the film is made anyway, with a note. The look is never compared, and what the person wrote themselves is never held against them. Films made before `arc` existed are compared by title, and by their hook if they have one
    **The words for the post** are written in the same step, into `publish.json`, so they cost no extra run
    **Handover.** Every scene is planned with one sentence that works without sound, two to four beats, and the state of its first and last frame: who is where, holding what, what is open or gone. The end of one is the start of the next
-2. **Scenes.** The first scene is drawn alone, with everything the scenes share. The rest is drawn by two or three branches of the same conversation at once (`--fork-session`), neighbours together. Asked for the whole film in one go, Claude thought it all through before the first line, which took nine minutes in a film of six scenes. Each finished file is checked at once and appears in the filmstrip
+2. **Scenes.** The first scene is drawn alone, with everything the scenes share. The rest is drawn by two or three branches of the same conversation at once (`--fork-session`), neighbours together. Asked for the whole film in one go, Claude thought it all through before the first line, which took nine minutes in a film of six scenes. Each finished file is checked at once and appears in the film
 3. **Checks** (`lint.rs`, `checks.rs`). First the text: no network, timers, clock, randomness or outside code. Then the scene is really drawn at 12 moments, looking for errors, empty frames, things outside the picture, and motion longer than the scene. `watch.rs` looks twice a second and names stretches over 2.5 s in which nothing happens, faces and words that the buttons of a phone app or the captions would cover, and text on text. Exact errors go back to Claude, at most twice
 4. **Review.** Claude looks at real frames and fixes what is wrong. A scene names its own moments, `s.check('her hand is on the lock', 2.4)`, and the sheet shows exactly those, with what should be seen and what the voice says there. Another sheet shows the two sides of every cut
 
-A change to one scene only hands over that scene, and only that scene is taken back, whatever else was touched. If something fails, the last good version stays in the film. When Claude has to ask something, the question appears where you direct, and nothing changes until you answer.
+A change to one scene only hands over that scene, and only that scene is taken back, whatever else was touched. If something fails, the last good version stays in the film. When Claude has to ask something, the question appears above the film in every mode, and nothing changes until you answer.
 
 ## Moving the films (`storage.rs`)
 
@@ -155,7 +201,7 @@ A copy of this repository can hold its films itself, in `projects/`: git ignores
 
 ## What goes with a video (`publish.rs`)
 
-An export also saves a cover and a text file with title, description, tags, first comment and the AI label reminder, named like the video. The cover is a frame of that very video, the first one unless another was picked. Changes in the export window are saved in the film (`publish` in `project.json`) and written again beside the last video. A file that was there before is never overwritten: the video, the cover and the words take the next free name together.
+An export also saves a cover and a text file with title, description, tags, first comment and the AI label reminder, named like the video. The cover is a frame of that very video, the first one unless another was picked. Changes on the Export page are saved in the film (`publish` in `project.json`) and written again beside the last video. A file that was there before is never overwritten: the video, the cover and the words take the next free name together.
 
 The reminder is based on what the app knows: a voice it made itself needs the label. It cannot know where an imported recording came from, and says so.
 

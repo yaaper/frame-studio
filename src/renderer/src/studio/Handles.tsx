@@ -11,13 +11,18 @@ interface From { base: Override; layer: LayerBase | null }
 interface Change { dx: number; dy: number; k: number; turn: number }
 const isLayer = (id: string) => id.startsWith('layer:')
 const still: Change = { dx: 0, dy: 0, k: 1, turn: 0 }
+/** The same limits that the film has, so what is seen while dragging is what is kept. */
+const within = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v))
+const turned = (v: number) => (Math.abs(v) > 720 ? v % 360 : v)
 
 /** Outlines and handles over the film. Everything here ends up as the same edit the inspector makes. */
 export function Handles({ k }: { k: number }) {
   const p = useProject()
   const sel = useStudio((s) => s.sel)
   const busy = useStudio((s) => s.live!.busy)
-  const { boxes, boxScene, playing } = usePlayer()
+  const boxes = usePlayer((s) => s.boxes)
+  const boxScene = usePlayer((s) => s.boxScene)
+  const playing = usePlayer((s) => s.playing)
   const outlines = usePlace((s) => s.outlines)
   const drag = useRef<{ mode: Mode; x: number; y: number; box: Box; moved: boolean; cx: number; cy: number; a0: number; from: From } | null>(null)
   const [shift, setShift] = useState<({ id: string } & Change) | null>(null)
@@ -28,14 +33,14 @@ export function Handles({ k }: { k: number }) {
     if (isLayer(b.id)) {
       const l = p.layers.find((x) => x.id === b.id.slice(6))
       if (!l || !from.layer) return
-      const patch: Partial<LayerBase> = c.turn ? { rotation: Math.round(from.layer.rotation + c.turn) } : c.k !== 1 ? (l.kind === 'image' ? { width: Math.round(from.layer.width * c.k) } : { fontSize: Math.max(6, Math.round(from.layer.fontSize * c.k)) }) : { x: Math.round(from.layer.x + c.dx), y: Math.round(from.layer.y + c.dy) }
+      const patch: Partial<LayerBase> = c.turn ? { rotation: turned(Math.round(from.layer.rotation + c.turn)) } : c.k !== 1 ? (l.kind === 'image' ? { width: within(Math.round(from.layer.width * c.k), 10, 4000) } : { fontSize: within(Math.round(from.layer.fontSize * c.k), 6, 600) }) : { x: within(Math.round(from.layer.x + c.dx), -4000, 4000), y: within(Math.round(from.layer.y + c.dy), -4000, 4000) }
       player.layer(l.id, { ...(patch.x != null ? { left: `${patch.x}px`, top: `${patch.y}px` } : {}), ...(patch.width ? { width: `${patch.width}px` } : {}), ...(patch.fontSize ? { fontSize: `${patch.fontSize}px` } : {}), ...(patch.rotation != null ? { transform: `translate(-50%,-50%) rotate(${patch.rotation}deg)` } : {}) })
       const op = { type: 'layer.patch' as const, id: l.id, patch }
       if (done) void edit(op, { live: true }); else draftOp(op)
       return
     }
     if (!scene) return
-    const patch: Override = c.turn ? { rotation: Math.round((from.base.rotation ?? 0) + c.turn) } : c.k !== 1 ? { scale: +((from.base.scale ?? 1) * c.k).toFixed(3) } : { x: Math.round((from.base.x ?? 0) + c.dx), y: Math.round((from.base.y ?? 0) + c.dy) }
+    const patch: Override = c.turn ? { rotation: turned(Math.round((from.base.rotation ?? 0) + c.turn)) } : c.k !== 1 ? { scale: within(+((from.base.scale ?? 1) * c.k).toFixed(3), 0.05, 10) } : { x: within(Math.round((from.base.x ?? 0) + c.dx), -4000, 4000), y: within(Math.round((from.base.y ?? 0) + c.dy), -4000, 4000) }
     player.override(scene.id, b.id, { ...from.base, ...patch })
     const op = { type: 'scene.override' as const, id: scene.id, element: b.id, patch }
     if (done) void edit(op, { live: true }); else draftOp(op)
@@ -85,7 +90,7 @@ export function Handles({ k }: { k: number }) {
       <button key={b.id} type="button" className="box" data-on={on || undefined} data-shown={outlines || undefined} data-fixed={fixed || undefined} data-low={(b.y + (s?.dy ?? 0)) * k < 10 || undefined} aria-label={`Select ${name}${locked ? ', locked' : ''}`}
         style={{ left: (b.x + (s?.dx ?? 0)) * k - (w - b.w * k) / 2, top: (b.y + (s?.dy ?? 0)) * k - (h - b.h * k) / 2, width: w, height: h, transform: s?.turn ? `rotate(${s.turn}deg)` : undefined }}
         onPointerDown={(e) => down(e, b, 'move', fixed)} onPointerMove={move} onPointerUp={(e) => move(e, true)}
-        onDoubleClick={() => { if (words) setTimeout(() => document.querySelector<HTMLTextAreaElement>('.inspect textarea')?.focus(), 30) }}
+        onDoubleClick={() => { if (words) setTimeout(() => document.querySelector<HTMLTextAreaElement>('.inspect .words')?.focus(), 30) }}
         onKeyDown={(e) => {
           const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key]
           if (!d) { if (e.key === 'Enter') pick(b); return }
