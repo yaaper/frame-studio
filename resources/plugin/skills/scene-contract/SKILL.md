@@ -44,6 +44,14 @@ Read `reference/kit.md` for the whole kit API and `reference/example.html` for a
 
 Nothing in a scene makes a sound by itself. Mark every moment where something would be heard, with the exact time of the contact: `tl.to('.cup', { y: 0, duration: 0.2, ease: 'power3.in' }, 1.1); s.hit('cup lands on the table', 1.3)`. Two to six in a scene: steps, hands on things, doors, paper, a coat, something that falls. Name what touches what. The sounds are built from these names later.
 
+## Moments that must be right
+
+`s.check('her hand is on the lock', 2.4)` for the two to four moments that carry the scene. The review looks at exactly these frames. Say what must be seen, not what the code does.
+
+## Shared drawings
+
+A thing, a room or a drawn person that several scenes show lies in `parts/` and comes in with `s.place` or `look: 'drawn'`, see reel:shared-drawings. Do not draw it again.
+
 ## Editable elements
 
 Give the 3 to 8 things a person would want to change a `data-el="short-id"`, and list them in `scene.json`. Figures made with `s.figure` register themselves under their cast name.

@@ -4,7 +4,7 @@ import { mmss } from '../../../shared/timing'
 import { go, openProject, setDraft, useStudio } from '../lib/store'
 import { Button } from '../ui/controls'
 import { FilmCard } from '../ui/frame'
-import { DrawButton, LengthPicker, LookPicker, LookVideo, useDrawFilm } from './composer'
+import { DrawButton, Ideas, LengthPicker, LookPicker, LookVideo, useDrawFilm } from './composer'
 
 export const filmState = (p: { stage: string; frames: string[] }) => (p.frames.length ? undefined : p.stage === 'failed' ? 'Stopped before the first scene' : p.stage === 'done' ? undefined : 'Not drawn yet')
 export function Home() {
@@ -23,6 +23,7 @@ export function Home() {
             <textarea ref={area} className="story" value={story} maxLength={8000} autoFocus aria-labelledby="ask" placeholder="Who is in it, what changes, and how does it end?" onChange={(e) => setDraft({ story: e.target.value })} onKeyDown={(e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) void film.start() }} />
             {!story.trim() && <button type="button" className="text-btn" onClick={() => { setDraft({ story: style.prompt }); area.current?.focus() }}>Use an example story</button>}
           </div>
+          <Ideas />
           <LookPicker />
           <div className="start-foot"><LengthPicker /><span className="spacer" /><Button kind="quiet" onClick={() => go('new')}>More settings</Button><DrawButton {...film} /></div>
         </form>

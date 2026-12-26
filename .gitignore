@@ -8,3 +8,5 @@ release/
 .idea/
 engine/target/
 engine/gen/
+# Films and their raw material, when they are kept in this folder
+/projects/

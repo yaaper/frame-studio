@@ -15,7 +15,7 @@ const GAP: usize = 14;
 
 /// What was found in a recording. Times are in seconds from the start of the file.
 #[derive(Clone, Debug, Default, PartialEq)]
-pub struct Heard { pub speech: Vec<Span>, pub said: Vec<Word>, pub ends: Vec<f64>, pub level: f64 }
+pub struct Heard { pub speech: Vec<Span>, pub said: Vec<Word>, pub ends: Vec<f64>, pub level: f64, pub loud: String }
 
 fn decibels(pcm: &[i16]) -> Vec<f64> { pcm.chunks(80).map(|c| 10.0 * (c.iter().map(|x| f64::from(*x).powi(2)).sum::<f64>() / c.len() as f64 / 1_073_741_824.0 + 1e-12).log10()).collect() }
 fn mean(l: impl Iterator<Item = f64>) -> f64 {
@@ -96,6 +96,17 @@ fn place(words: &[&str], speech: &[Span]) -> Option<Vec<(f64, f64)>> {
     }
     Some(out)
 }
+/// How often the loudness for mouths is noted, for each second.
+pub const LOUD: f64 = 25.0;
+/// How far a mouth is open while this is said. It opens fast and closes a little slower, and stays shut for breath and noise.
+fn mouth(db: &[f64]) -> String {
+    let mut sorted = db.to_vec();
+    sorted.sort_by(f64::total_cmp);
+    let Some(top) = sorted.get(sorted.len() * 95 / 100).copied().filter(|t| *t > -60.0) else { return String::new() };
+    let mut open = 0.0f64;
+    let all: Vec<f64> = db.iter().map(|d| { let want = ((d - top + 21.0) / 19.0).clamp(0.0, 1.0); open += (want - open) * if want > open { 0.55 } else { 0.28 }; open }).collect();
+    all.chunks((RATE / LOUD) as usize).map(|c| char::from_digit((c.iter().sum::<f64>() / c.len() as f64 * 35.0).round() as u32, 36).unwrap_or('0')).collect()
+}
 fn listen(pcm: &[i16], text: &str) -> Heard {
     let db = decibels(pcm);
     let parts = stretches(&db);
@@ -103,7 +114,7 @@ fn listen(pcm: &[i16], text: &str) -> Heard {
     let speech: Vec<Span> = parts.iter().map(|(a, b)| Span { from: *a as f64 / RATE, to: *b as f64 / RATE }).collect();
     let words: Vec<&str> = text.split_whitespace().collect();
     let at = place(&words, &speech).unwrap_or_default();
-    Heard { said: words.iter().zip(&at).map(|(w, (a, _))| Word { text: crate::js::head(w, 80), at: trim(*a, 3) }).collect(), ends: at.iter().map(|(_, b)| trim(*b, 3)).collect(), speech, level }
+    Heard { said: words.iter().zip(&at).map(|(w, (a, _))| Word { text: crate::js::head(w, 80), at: trim(*a, 3) }).collect(), ends: at.iter().map(|(_, b)| trim(*b, 3)).collect(), loud: if speech.is_empty() { String::new() } else { mouth(&db) }, speech, level }
 }
 /// Listens to a recording of these words. Without words it still finds where someone speaks.
 pub fn hear(file: &Path, text: &str) -> Heard { samples(file).map(|pcm| listen(&pcm, text)).unwrap_or_default() }
@@ -134,6 +145,14 @@ mod tests {
         let h = listen(&voice(&[(0.9, true), (0.4, false), (0.6, true), (0.7, false), (1.6, true)]), "I took all of it, slowly. Then I walked out of the door.");
         let at = |w: &str| h.said.iter().find(|x| x.text == w).unwrap().at;
         assert!((at("Then") - 2.6).abs() < 0.03, "{h:?}");
+    }
+    #[test]
+    fn a_mouth_is_open_while_someone_speaks_and_shut_in_the_pauses() {
+        let h = listen(&voice(&[(0.4, false), (1.0, true), (0.8, false), (0.6, true)]), "Hello there. You.");
+        assert_eq!(h.loud.len(), 70, "25 for each second");
+        let at = |t: f64| (h.loud.as_bytes()[(t * LOUD) as usize] as char).to_digit(36).unwrap();
+        assert!(at(0.2) < 3 && at(0.9) > 25 && at(1.9) < 3 && at(2.5) > 25, "{}", h.loud);
+        assert_eq!(listen(&voice(&[(1.0, false)]).iter().map(|x| x / 40).collect::<Vec<_>>(), "").loud, "");
     }
     #[test]
     fn silence_and_odd_input_are_no_problem() {

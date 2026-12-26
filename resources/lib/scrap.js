@@ -572,7 +572,7 @@
         const [a, b] = i ? [cross - worry, -cross * 0.2] : [-cross * 0.2, cross - worry]
         e.brow.setAttribute('d', taper(curve([cx - hw * 1.12, y + a + (i ? 0 : 9)], [cx, y - 13 + (a + b) / 2], [cx + hw * 1.12, y + b + (i ? 9 : 0)]), (o.soft ? 9 : 14) * e.k))
       })
-      const say = s.talk * (0.35 + 0.65 * Math.abs(Math.sin(t * 9.1 + seed) * 0.6 + Math.sin(t * 14.3) * 0.4))
+      const say = s.talk * (ctx.loud ? ctx.loud(t) : 0.35 + 0.65 * Math.abs(Math.sin(t * 9.1 + seed) * 0.6 + Math.sin(t * 14.3) * 0.4))
       const j = clamp(s.jaw + say)
       const [mx, my, mw] = [70, 122, 36 * (1 - j * 0.18)]
       const bow = s.mood * 11

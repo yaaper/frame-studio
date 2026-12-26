@@ -22,7 +22,7 @@ export const Op = z.discriminatedUnion('type', [
   /** Cut a sound, caption, title or picture in two at a moment of the film. */
   z.object({ type: z.literal('split'), what: z.enum(['audio', 'caption', 'layer']), id: key, at: z.number().min(0).max(3600), as: key }),
   z.object({ type: z.literal('audio.add'), clip: AudioClip }),
-  z.object({ type: z.literal('audio.patch'), id: key, patch: only(AudioClip.omit({ id: true, file: true, source: true, raw: true, speed: true, level: true, clean: true, speech: true, said: true })) }),
+  z.object({ type: z.literal('audio.patch'), id: key, patch: only(AudioClip.omit({ id: true, file: true, source: true, raw: true, speed: true, level: true, clean: true, speech: true, said: true, loud: true })) }),
   z.object({ type: z.literal('audio.delete'), id: key }),
   z.object({ type: z.literal('track.mute'), kind: z.enum(AUDIO_KINDS), muted: z.boolean() }),
   z.object({ type: z.literal('track.hide'), kind: z.enum(HIDEABLE), hidden: z.boolean() }),

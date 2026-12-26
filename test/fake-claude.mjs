@@ -10,7 +10,7 @@ if (args[0] === '--help') { console.log('--restricted --output-format --plugin-d
 if (args[0] === 'auth') { console.log(JSON.stringify({ loggedIn: true, subscriptionType: 'test' })); process.exit() }
 const prompt = fs.readFileSync(0, 'utf8')
 const session = args.includes('--resume') ? args[args.indexOf('--resume') + 1] : 'fake-session'
-fs.appendFileSync(path.join(process.cwd(), '../logs/fake-calls.jsonl'), `${JSON.stringify({ args, prompt, env: Object.keys(process.env).filter((k) => /CLAUDE/.test(k)) })}\n`)
+if (fs.existsSync('../logs')) fs.appendFileSync(path.join(process.cwd(), '../logs/fake-calls.jsonl'), `${JSON.stringify({ args, prompt, env: Object.keys(process.env).filter((k) => /CLAUDE/.test(k)) })}\n`)
 const out = (m) => process.stdout.write(`${JSON.stringify({ session_id: session, ...m })}\n`)
 const wait = (ms) => new Promise((r) => setTimeout(r, ms))
 let n = 0
@@ -88,17 +88,19 @@ if (/New words for the voice/.test(prompt)) {
   await write('storyboard.json', JSON.stringify(b))
   finish('The voice says something new.')
 }
-if (/Now draw the film|does not work yet|Draw scene-|Add a new scene|and said:|person said:/.test(prompt)) {
-  const jobs = /Now draw the film/.test(prompt) ? [...prompt.matchAll(/^- (scene-\d{3}) “[^”]*”: ([\d.]+) s/gm)].map((m) => [m[1], Number(m[2])]) : (() => { const id = /scene-\d{3}/.exec(prompt)[0]; const f = `scenes/${id}/scene.json`; const len = /([\d.]+) s\b/.exec(prompt); return [[id, fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, 'utf8')).duration : Number(len?.[1] ?? 3)]] })()
+if (/Write \d+ ideas into ideas\.json/.test(prompt)) { await write('ideas.json', JSON.stringify({ ideas: [1, 2, 3, 4, 5].map((k) => ({ title: `Idea ${k}`, hook: `A lamp burns in an empty lighthouse, night ${k}.`, story: `A keeper finds the lamp burning on night ${k}, though nobody has climbed the stairs. She waits behind the door and sees her own brother.` })) })); finish('DONE') }
+if (/Now draw the film|You draw these|does not work yet|Draw scene-|Add a new scene|and said:|person said:/.test(prompt)) {
+  const jobs = /Now draw the film|You draw these/.test(prompt) ? [...prompt.matchAll(/^- (scene-\d{3}) “[^”]*”: ([\d.]+) s/gm)].map((m) => [m[1], Number(m[2])]) : (() => { const id = /scene-\d{3}/.exec(prompt)[0]; const f = `scenes/${id}/scene.json`; const len = /([\d.]+) s\b/.exec(prompt); return [[id, fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, 'utf8')).duration : Number(len?.[1] ?? 3)]] })()
   // “Break it” stays broken through every repair of that request.
   const flag = path.join(process.cwd(), '../logs/stuck')
   if (/Break it/.test(prompt)) fs.writeFileSync(flag, ''); else if (!/does not work yet/.test(prompt)) fs.rmSync(flag, { force: true })
   const stuck = fs.existsSync(flag)
   let k = 0
   for (const [id, s] of jobs) {
-    if (mode === 'crash' && k === 1) { console.error('lost connection'); process.exit(1) }
+    // One of the hands that draw at the same time breaks off, once.
+    if (mode === 'crash' && id === 'scene-003' && !fs.existsSync('../logs/crashed')) { fs.writeFileSync('../logs/crashed', ''); console.error('lost connection'); process.exit(1) }
     const first = !/does not work yet/.test(prompt)
-    await draw(id, s, stuck ? true : mode === 'always-broken' ? k === 0 : mode === 'broken-once' && first && k === 0)
+    await draw(id, s, stuck ? true : mode === 'always-broken' ? id === 'scene-001' : mode === 'broken-once' && first && k === 0)
     k++
   }
   finish('Drawn.')

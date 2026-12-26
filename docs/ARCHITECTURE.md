@@ -20,9 +20,11 @@ The window uses the page engine that comes with the system (WebKitGTK on Linux),
 | `store`, `storage`, `files`, `settings` | saving, undo, versions, moving films to another disk |
 | `film`, `serve` | the film page, and what a page may load |
 | `production`, `stage`, `prompts`, `agent`, `claude` | working with Claude Code |
-| `speech`, `sketch` | where the words of a recording are; reference pictures |
+| `speech`, `sketch` | where the words of a recording are and how loud it is; reference pictures |
 | `sound`, `band` | the music and the noises made for a film; the band that plays |
 | `variety`, `publish` | keeping a new film apart from the last ones; the words, cover and AI label for a post |
+| `ideas` | stories to choose from, for someone who has none |
+| `watch` | looks at a scene twice a second, the way a viewer would |
 | `lint`, `checks`, `draw`, `canvas_linux`, `picture` | trying scenes out and drawing exact frames |
 | `exporter`, `encoder`, `mix`, `media` | MP4, the video chip, sound, voice, pictures, the library |
 | `calls`, `app`, `bus` | the requests of the window, the window itself, news for it |
@@ -38,6 +40,7 @@ Each scene is one HTML file: drawing, styles, and one call to `RM.scene(id, buil
 - `resources/lib/hand.js`: pencil, chalk, marker and pen lines, paper and boards, about fifty small ready drawings
 - `resources/lib/scrap.js`: the evidence page with its route and camera, brush ink, printed dots, close-up portraits, hands and comic figures
 - `resources/lib/paper.js`: the paper theatre, cut layers, jointed puppets, lamp light
+- `resources/lib/drawn.js`: drawings that scenes share, and people drawn in parts who get a skeleton. Only loaded for films that have such drawings
 - `resources/lib/score.js`: what music and sounds are written with
 - `resources/lib/player.js`: puts scenes in order, adds transitions, captions, titles and hand edits, plays sound, answers the window
 
@@ -82,10 +85,11 @@ Measured on 338 captions of five narrated films whose word times are known (one 
 
 The numbers in `odd` were chosen on these films. Chosen on four of them and tried on the fifth, 0 to 10% of the captions were more than half a second off.
 
-The times are kept with the recording (`speech` and `said` in `project.json`), and three things use them:
+The times are kept with the recording (`speech` and `said` in `project.json`), together with how loud it is, 25 times a second (`loud`). Four things use them:
 
 - **Captions** appear with their first word, and the word being said is lit when it is said
 - **Pictures.** Claude is told when each word begins. A scene asks for the moment with `s.said('ticket')`, so it stays right when the voice is recorded again. A word that nobody says is reported, and never breaks a scene
+- **Mouths.** `fig.talk` opens a mouth as far as the voice is loud at that moment, and shuts it in the pauses. Without a recording it moves by itself, as before
 - **Music** goes down 5 dB while someone speaks and comes back in the pauses. `Clip::duck` holds the curve, and preview and export both follow it. The level comes from measuring the voice and the track: 9.5 dB under the voice while it speaks, 4.5 dB in the pauses. The switch is in the Inspector, and films made before are left as they are
 
 ## Every film has its own sound (`sound.rs`, `band.rs`, `score.js`)
@@ -107,6 +111,12 @@ Optional, for each film. Claude writes `pictures.json` next to the storyboard: u
 
 A picture itself never gets into the film: a scene that links to one is refused (`lint.rs`). An SVG that holds anything but shapes is thrown away. A picture that fails is left out, and the film is made without it.
 
+## Shared drawings (`stage.rs`, `drawn.js`)
+
+A thing, a room or a person that several scenes show is drawn once, as `parts/<id>.svg` in Claude's folder. The app checks it like a reference drawing, keeps it in the film under the name of its content (`parts` in `project.json`), and puts it into the film page. A scene asks for it by name: `s.place('.things', 'suitcase', { … })`. So the thing stays the same thing, undo brings the old one back, and no scene holds a copy. When a drawing changes, every scene that shows it is tried out again. The drawing of a reference picture is a shared drawing from the start.
+
+A person drawn in parts becomes a figure with `look: 'drawn'`. The joints come from marks in the drawing, or are found by slicing the limbs across. Head and body move as a whole. Arms and legs are redrawn for every frame: each point of the outline follows the two bones next to it, so limbs bend without a seam. The near arm is drawn a second time over the body and fades in while it crosses the chest. All poses, the walk, `reach` and `hold` are those of the kit.
+
 ## Hand edits stay out of Claude's files
 
 Moving or recolouring something in the Editor stores an *override* next to the scene. The player applies it on top. Claude can redraw a scene without erasing your edits, and you can remove them without touching the drawing. The Inspector offers only what a part really has. A locked part refuses hand edits, in the window and in the engine.
@@ -119,19 +129,29 @@ Moving or recolouring something in the Editor stores an *override* next to the s
 
 ## From story to film (`production.rs`)
 
+0. **An idea or a script** (`prompts.rs`, `is_script`). Text with scene numbers, times or speakers, or with enough words to fill the film, is a finished script: its events, order and words stay, and Claude only stages it. An idea is worked out first: the rule that causes everything, and what is different after each scene. With **Show me the plan first**, an idea waits as a plan (`gen.stage` is `plan`): nothing is recorded or drawn until the person says so, and every request changes the plan alone
 1. **Storyboard.** Claude writes a creative direction and a storyboard. Both are checked. Lengths are fitted to the exact number of frames.
    **Every film needs a hook**: what the first frame shows, the question it opens, and the later scene that pays it off. With narration, the hook is also the first words. A plan without one goes back to Claude with what is missing, at most twice, and no scene is drawn before it has one. The hook is kept in the creative direction (`stage.rs`, `hook_problems`), so later requests know it too
    **No two films alike** (`variety.rs`). Claude gets the titles, first words and story shapes of the last eight films, and names the shape and ending of this one (`arc`). The engine then compares: a title of the same form, the same first words, the same opening, story and ending together, or one kind of opening three times in a row. What is too close goes back, at most twice. After that the film is made anyway, with a note. The look is never compared, and what the person wrote themselves is never held against them. Films made before `arc` existed are compared by title, and by their hook if they have one
    **The words for the post** are written in the same step, into `publish.json`, so they cost no extra run
-2. **Scenes.** Claude draws them in order. Each finished file is checked at once, and appears in the filmstrip while the next is being drawn
-3. **Checks** (`lint.rs`, `checks.rs`). First the text: no network, timers, clock, randomness or outside code. Then the scene is really drawn at 12 moments, looking for errors, empty frames, things outside the picture, and motion longer than the scene. Exact errors go back to Claude, at most twice
-4. **Review.** Claude looks at sheets of the real frames and fixes what is wrong
+   **Handover.** Every scene is planned with one sentence that works without sound, two to four beats, and the state of its first and last frame: who is where, holding what, what is open or gone. The end of one is the start of the next
+2. **Scenes.** The first scene is drawn alone, with everything the scenes share. The rest is drawn by two or three branches of the same conversation at once (`--fork-session`), neighbours together. Asked for the whole film in one go, Claude thought it all through before the first line, which took nine minutes in a film of six scenes. Each finished file is checked at once and appears in the filmstrip
+3. **Checks** (`lint.rs`, `checks.rs`). First the text: no network, timers, clock, randomness or outside code. Then the scene is really drawn at 12 moments, looking for errors, empty frames, things outside the picture, and motion longer than the scene. `watch.rs` looks twice a second and names stretches over 2.5 s in which nothing happens, faces and words that the buttons of a phone app or the captions would cover, and text on text. Exact errors go back to Claude, at most twice
+4. **Review.** Claude looks at real frames and fixes what is wrong. A scene names its own moments, `s.check('her hand is on the lock', 2.4)`, and the sheet shows exactly those, with what should be seen and what the voice says there. Another sheet shows the two sides of every cut
 
 A change to one scene only hands over that scene, and only that scene is taken back, whatever else was touched. If something fails, the last good version stays in the film. When Claude has to ask something, the question appears where you direct, and nothing changes until you answer.
 
 ## Moving the films (`storage.rs`)
 
 On the same disk a film folder is renamed, and all go back if one cannot. To another disk everything is first copied into `.arriving` and compared, then the setting changes, then the originals go. At every moment one complete set exists and the setting points at it. No film can be changed while this runs.
+
+## Raw material (`storage.rs`)
+
+Everything a film was made from, but does not need to play, to be edited or to be exported, lies in `raw/` inside the folder of that film. The app puts its reference pictures there (`raw/pictures`). Anything made for a film outside the app belongs there too: drawings, recordings, 3D files, scripts, research. What several films share gets a folder of its own beside them, with a `raw/` and no `project.json`: it never shows up as a film. The folder with the exported videos holds finished videos only.
+
+Raw material moves along when the films move, links included, and is never swept away as a temporary file. **Settings → Storage → Raw material** lists it by project and deletes what is chosen, after a warning. Links are removed, never what they point to.
+
+A copy of this repository can hold its films itself, in `projects/`: git ignores that folder. Choose it in Settings.
 
 ## What goes with a video (`publish.rs`)
 

@@ -1,7 +1,7 @@
 //! From a story to a film, and every request to Claude after that.
 use crate::agent::Event;
 use crate::bus;
-use crate::checks::review_sheet;
+use crate::checks::{cut_sheets, review_sheet};
 use crate::claude::{self, Handle, Outcome};
 use crate::fail::{Fail, Res, no};
 use crate::files::{log, now, remove, text, today, uid};
@@ -46,7 +46,9 @@ pub enum Action {
     Resume,
 }
 #[derive(Default)]
-struct Notes { open: Option<String>, seen: HashMap<String, String>, broken: IndexMap<String, Vec<String>>, changed: HashSet<String>, why: String, only: Option<String> }
+struct Notes { open: Option<String>, seen: HashMap<String, String>, broken: IndexMap<String, Vec<String>>, changed: HashSet<String>, why: String, only: Option<String>,
+    /// Only the plan exists, and only the plan is changed.
+    planning: bool }
 enum Turn { Scene(String), Wait(mpsc::Sender<()>) }
 struct Job { id: String, stop: Handle, notes: Mutex<Notes>, line: Mutex<mpsc::Sender<Turn>> }
 static JOBS: LazyLock<Mutex<HashMap<String, Handle>>> = LazyLock::new(Mutex::default);
@@ -67,9 +69,11 @@ impl Job {
     fn send(&self, t: Turn) { let _ = self.line.lock().unwrap_or_else(|e| e.into_inner()).send(t); }
 
     // ---- turning events into plain words -------------------------------------------------
-    fn narrate(&self, e: Event) {
+    fn narrate(&self, e: Event, branch: bool) {
         let id = &self.id;
         match e {
+            // The film remembers the conversation everything comes from, not its branches.
+            Event::Session { .. } if branch => {}
             Event::Session { id: s } => { let _ = change(id, quiet(), |p| p.work.session = Some(s)); }
             Event::Limit { text } => say(id, text, None, "warn"),
             Event::Thinking => {
@@ -104,6 +108,7 @@ impl Job {
         }
         if writes && rel.contains("creative-direction") { return working(id, "Choosing the palette and the cast", None) }
         if writes && rel.contains("storyboard") { return working(id, "Drawing up the storyboard", None) }
+        if writes && rel.starts_with("parts/") { return working(id, "Drawing what the scenes share", None) }
         if writes && rel.contains("publish.json") { return working(id, "Writing the words for the post", None) }
         let Some(s) = scene else { return };
         if writes {
@@ -139,19 +144,26 @@ impl Job {
     }
 
     // ---- running Claude --------------------------------------------------------------------
-    fn ask(&self, prompt: &str, session: Option<&str>) -> Res<Outcome> {
+    fn ask(&self, prompt: &str, session: Option<&str>, branch: bool) -> Res<Outcome> {
         if self.stop.is_cancelled() { return Err(Fail::Stop) }
         let file = at(&self.id, &format!("logs/{}.jsonl", today()));
         if let Some(d) = file.parent() { fs::create_dir_all(d)? }
         let mut raw = fs::OpenOptions::new().create(true).append(true).open(file).ok();
         let cwd = fs::canonicalize(stage::path(&self.id, ""))?;
-        Ok(claude::run(&cwd, prompt, session, &self.stop, |e| self.narrate(e), |l| if !l.contains("\"thinking_tokens\"") { if let Some(f) = raw.as_mut() { let _ = writeln!(f, "{l}"); } }))
+        Ok(claude::run(&cwd, prompt, session, branch, &self.stop, |e| self.narrate(e, branch), |l| if !l.contains("\"thinking_tokens\"") { if let Some(f) = raw.as_mut() { let _ = writeln!(f, "{l}"); } }))
     }
     fn turn(&self, prompt: impl Fn(bool) -> Res<String>) -> Res<Outcome> {
         let id = &self.id;
         let session = project(id)?.work.session;
-        let mut r = self.ask(&prompt(session.is_none())?, session.as_deref())?;
-        if r.reason == "lost-session" { r = self.ask(&prompt(true)?, None)? }
+        let mut r = self.ask(&prompt(session.is_none())?, session.as_deref(), false)?;
+        if r.reason == "lost-session" { r = self.ask(&prompt(true)?, None, false)? }
+        self.check(&r)?;
+        self.sweep()?;
+        Ok(r)
+    }
+    /// Whether a run of Claude ended well, or why it did not, for the person.
+    fn check(&self, r: &Outcome) -> Res {
+        let id = &self.id;
         if self.stop.is_cancelled() || r.reason == "cancelled" { return Err(Fail::Stop) }
         if !r.denied.is_empty() {
             log(format!("Refused: {}", r.denied.join(", ")));
@@ -167,8 +179,21 @@ impl Job {
                 _ => "Claude Code stopped early.".into(),
             });
         }
+        Ok(())
+    }
+    /// Draws several parts of the film at once. Each part goes on from the same conversation, so all of them know the plan and
+    /// have seen the first scene.
+    fn side_by_side(&self, parts: &[Vec<Scene>]) -> Res {
+        let p = project(&self.id)?;
+        let session = p.work.session.clone();
+        let done: Vec<Res<Outcome>> = std::thread::scope(|t| {
+            let l: Vec<_> = parts.iter().map(|mine| { let (p, session) = (&p, session.as_deref()); t.spawn(move || self.ask(&say_to::part_of_scenes(p, mine), session, true)) }).collect();
+            l.into_iter().map(|h| h.join().unwrap_or_else(|_| no("Drawing stopped"))).collect()
+        });
         self.sweep()?;
-        Ok(r)
+        // What the others drew is in the film already when one of them fails. A conversation that is lost is asked again in one piece.
+        for r in done { let r = r?; if r.reason != "lost-session" { self.check(&r)? } }
+        Ok(())
     }
     /// Gives Claude the exact errors, up to twice, before giving up on a scene.
     fn repair(&self) -> Res {
@@ -227,6 +252,7 @@ impl Job {
         let scale: HashMap<String, f64> = board.scenes.iter().zip(&lengths).map(|(s, l)| (s.id.clone(), l / s.duration)).collect();
         let scenes: Vec<Scene> = board.scenes.iter().zip(&lengths).enumerate().map(|(i, (s, l))| Scene {
             purpose: s.purpose.clone(), camera: s.camera.clone(), transition: if i == 0 { Transition::cut() } else { Transition { kind: s.transition.kind.clone(), duration: s.transition.duration.min(l / 2.0) } },
+            plan: s.plan().map(|x| Plan { beats: x.beats.into_iter().map(|b| Word { at: trim(b.at * l / s.duration, 2), ..b }).collect(), ..x }),
             ..Scene::planned(s.id.clone(), s.name.clone(), s.description.clone(), *l)
         }).collect();
         let said = |k: &str| direction.get(k).and_then(|v| v.as_str()).unwrap_or("").to_string();
@@ -237,11 +263,23 @@ impl Job {
             board.scenes.iter().filter(|s| !(p.brief.narration && !s.narration.trim().is_empty())).flat_map(|s| s.captions.iter().map(|c| Caption { id: format!("sb-{}", uid(4)), text: c.text.clone(), scene_id: Some(s.id.clone()), start: c.at * scale[&s.id], duration: c.duration * scale[&s.id], at: vec![] })).collect()
         };
         change(id, How::default(), |p| { p.scenes = scenes; p.direction = Some(direction); p.name = name; p.caption_style = captions_like; p.captions = captions; p.audio = vec![]; p.publish = post })?;
+        if !r.text.is_empty() { studio_says(id, None, plain(&r.text)) }
+        // Being close to another film is no reason to refuse this one. The person decides.
+        if !close.is_empty() { studio_says(id, None, variety::note(&close)) }
+        Ok(())
+    }
+    /// Everything that is made from the plan before the first scene: the voice, the reference pictures, the music.
+    fn prepare(&self) -> Res {
+        let id = &self.id;
+        let p = project(id)?;
+        // Words that have no recording and no captions yet.
+        let silent = |s: &BoardScene| !s.narration.trim().is_empty() && !p.audio.iter().any(|a| a.kind == "narration" && a.scene_id.as_deref() == Some(&s.id)) && !p.captions.iter().any(|c| spoken(c) && c.scene_id.as_deref() == Some(&s.id));
+        let words: Vec<BoardScene> = stage::board_of(&p).scenes.into_iter().filter(silent).collect();
         // The pictures are made while the voice is recorded. Neither needs the other.
         let drawn = std::thread::scope(|t| -> Res<Res> {
             let art = t.spawn(|| self.sketch());
-            if p.brief.narration {
-                let (voice, captions) = voice_for(id, &board.scenes).unwrap_or_else(|e| { studio_says(id, None, e.to_string()); (vec![], vec![]) });
+            if p.brief.narration && !words.is_empty() {
+                let (voice, captions) = voice_for(id, &words).unwrap_or_else(|e| { studio_says(id, None, e.to_string()); (vec![], vec![]) });
                 let silent = voice.is_empty() && settings().voice_command.is_empty();
                 change(id, How::default(), |p| { p.audio.extend(voice); p.captions.extend(captions) })?;
                 if silent { studio_says(id, None, "No voice is set up, so the narration is shown as captions. Add a voice in Settings, or import a recording in Editor View.") }
@@ -250,11 +288,7 @@ impl Job {
             self.compose()?;
             Ok(art.join().unwrap_or_else(|_| no("The reference pictures stopped")))
         })?;
-        drawn?;
-        if !r.text.is_empty() { studio_says(id, None, plain(&r.text)) }
-        // Being close to another film is no reason to refuse this one. The person decides.
-        if !close.is_empty() { studio_says(id, None, variety::note(&close)) }
-        Ok(())
+        drawn
     }
     /// Has the reference pictures made that are still missing. Without them the film is drawn all the same.
     fn sketch(&self) -> Res {
@@ -268,6 +302,8 @@ impl Job {
         let (made, lost) = sketch::draw(&p, &todo, &self.stop, told);
         change(id, quiet(), |p| p.pictures.extend(made.iter().cloned()))?;
         stage::show_pictures(&project(id)?)?;
+        stage::show_parts(&project(id)?)?;
+        stage::take_parts(id)?;
         if self.stop.is_cancelled() { return Err(Fail::Stop) }
         if lost > 0 { studio_says(id, None, format!("{lost} of {} reference pictures could not be made. The film is drawn without {}.", todo.len(), if lost > 1 { "them" } else { "it" })) }
         Ok(())
@@ -337,7 +373,15 @@ impl Job {
         let id = &self.id;
         set_stage(id, "scenes", None)?;
         let todo = || -> Res<Vec<Scene>> { Ok(project(id)?.scenes.into_iter().filter(|s| s.rev == 0).collect()) };
-        if !todo()?.is_empty() { self.turn(|fresh| Ok(say_to::scenes(&project(id)?, &todo()?, fresh)))?; }
+        let all = todo()?;
+        if all.len() > 2 {
+            // The first scene alone: it sets the level, and nobody has to wait for the whole film to be thought through.
+            self.turn(|fresh| Ok(say_to::scenes(&project(id)?, &all[..1], fresh)))?;
+            self.repair()?;
+            let rest = todo()?;
+            // Neighbours stay together, because one scene goes on where the other ended.
+            if !rest.is_empty() { let hands = if rest.len() > 5 { 3 } else { 2 }; self.side_by_side(&rest.chunks(rest.len().div_ceil(hands)).map(<[Scene]>::to_vec).collect::<Vec<_>>())? }
+        } else if !all.is_empty() { self.turn(|fresh| Ok(say_to::scenes(&project(id)?, &todo()?, fresh)))?; }
         self.repair()?;
         // Claude can stop after a few scenes of a long film. Ask for the rest rather than leaving gaps.
         for _ in 0..2 {
@@ -355,8 +399,9 @@ impl Job {
         remove(&stage::path(id, "review"));
         let p = project(id)?;
         std::thread::scope(|t| for s in p.scenes.iter().filter(|s| s.rev > 0) { let p = &p; t.spawn(move || review_sheet(p, s, &stage::path(&p.id, &format!("review/{}.jpg", s.id)))); });
+        let cuts = cut_sheets(&p, &stage::path(id, "review"));
         let problems: Vec<(String, Vec<String>)> = p.scenes.iter().filter(|s| !s.problems.is_empty()).map(|s| (s.id.clone(), s.problems.clone())).collect();
-        let r = self.turn(|_| Ok(say_to::review(&project(id)?, &problems)))?;
+        let r = self.turn(|_| Ok(say_to::review(&project(id)?, &problems, &cuts)))?;
         self.repair()?;
         if !r.text.is_empty() { studio_says(id, None, plain(&r.text)) }
         Ok(())
@@ -369,12 +414,12 @@ impl Job {
         if changed {
             match stage::read_plan(id) {
                 Err(e) => { log(format!("Storyboard edit ignored: {}", e.join(" | "))); return Ok(()) }
-                Ok((board, _)) => merge_board(id, &board, &shaped(&BOARD, &serde_json::from_str(before)?)?)?,
+                Ok((board, _)) => merge_board(id, &board, &shaped(&BOARD, &serde_json::from_str(before)?)?, self.notes().planning)?,
             }
         }
         if let Some(mut d) = stage::read_direction(id) {
             // An edit that rewrites the direction does not lose the hook or the shape of the story.
-            for k in ["hook", "arc"] { if !d.contains_key(k) { if let Some(h) = project(id)?.direction.as_ref().and_then(|x| x.get(k)) { d.insert(k.into(), h.clone()); } } }
+            for k in ["hook", "arc", "rule", "shared"] { if !d.contains_key(k) { if let Some(h) = project(id)?.direction.as_ref().and_then(|x| x.get(k)) { d.insert(k.into(), h.clone()); } } }
             if project(id)?.direction.as_ref() != Some(&d) { change(id, How::default(), |p| p.direction = Some(d))? }
         }
         Ok(())
@@ -386,7 +431,7 @@ fn take_words(id: &str, before: Option<&Publish>) -> Res<bool> {
     change(id, quiet(), |p| p.publish = Some(Publish { cover: p.publish.as_ref().and_then(|x| x.cover.clone()), ..k }))?;
     Ok(true)
 }
-fn merge_board(id: &str, board: &Board, was: &Board) -> Res {
+fn merge_board(id: &str, board: &Board, was: &Board, planning: bool) -> Res {
     let p = project(id)?;
     let old_scene = |k: &str| was.scenes.iter().find(|x| x.id == k);
     let mut next = p.clone();
@@ -396,7 +441,7 @@ fn merge_board(id: &str, board: &Board, was: &Board) -> Res {
             Some(old) => Scene { duration: if old_scene(&s.id).is_some_and(|w| w.duration == s.duration) { old.duration } else { duration }, ..old.clone() },
             None => Scene::planned(s.id.clone(), String::new(), String::new(), duration),
         };
-        x.name = s.name.clone(); x.description = s.description.clone(); x.purpose = s.purpose.clone(); x.camera = s.camera.clone(); x.transition = s.transition.clone();
+        x.name = s.name.clone(); x.description = s.description.clone(); x.purpose = s.purpose.clone(); x.camera = s.camera.clone(); x.transition = s.transition.clone(); x.plan = s.plan().or(x.plan);
         x
     }).collect();
     if let Some(t) = board.title.as_ref().filter(|t| !t.is_empty() && Some(*t) != was.title.as_ref()) { next.name = t.clone() }
@@ -414,7 +459,7 @@ fn merge_board(id: &str, board: &Board, was: &Board) -> Res {
     next.audio.retain(|a| !gone(&a.scene_id));
     next.captions.retain(|c| !gone(&c.scene_id));
     change(id, How::default(), |p| *p = Project { notes: p.notes.clone(), work: p.work.clone(), ..next })?;
-    if resaid.iter().any(|s| !s.narration.trim().is_empty()) {
+    if !planning && resaid.iter().any(|s| !s.narration.trim().is_empty()) {
         match voice_for(id, &resaid) { Ok((audio, captions)) => change(id, How::default(), |p| { p.audio.extend(audio); p.captions.extend(captions) })?, Err(e) => studio_says(id, None, e.to_string()) }
     }
     Ok(())
@@ -544,7 +589,18 @@ fn work(id: &str, why: &str, body: impl FnOnce(&Job) -> Res, on_fail: impl FnOnc
 /// Story, scenes, review. Picks up wherever the film was left.
 pub fn produce(id: &str) -> Res {
     work(id, "First drawing", |job| {
-        if project(id)?.scenes.is_empty() { job.develop()? } else if project(id)?.scenes.iter().any(|s| s.rev == 0) { job.sketch()?; job.compose()? }
+        if project(id)?.scenes.is_empty() {
+            job.develop()?;
+            let b = project(id)?.brief;
+            // An idea is shown as a plan first, if the person wants that. A finished script is their own plan.
+            if b.approve && !say_to::is_script(&b.story, b.seconds) {
+                set_stage(id, "plan", None)?;
+                say(id, "The plan is ready", None, "done");
+                store::clear_undo(id);
+                return store::snapshot(id, "The plan");
+            }
+        }
+        if project(id)?.scenes.iter().any(|s| s.rev == 0) { job.prepare()? }
         job.draw_all()?;
         if settings().review_pass && project(id)?.scenes.iter().any(|s| s.rev > 0) { job.notes().why = "Review fixes".into(); job.review()? }
         // Sounds come last, when every moment they belong to is final.
@@ -645,7 +701,7 @@ fn request(id: &str, w: Wish) -> Res {
     let target = sid.clone().or(added.clone());
     work(id, &w.words, |job| {
         set_stage(id, "edit", None)?;
-        job.notes().only = sid.clone();
+        { let mut n = job.notes(); n.only = sid.clone(); n.planning = back == "plan"; }
         working(id, scene.as_ref().map_or("Thinking about your note".to_string(), |s| format!("Thinking about “{}”", s.name)), sid.as_deref());
         let given = stage::hand_over(id, &w.files)?;
         let board = fs::read_to_string(stage::path(id, "storyboard.json"))?;
@@ -661,8 +717,8 @@ fn request(id: &str, w: Wish) -> Res {
         job.repair()?;
         // A redraw made for a new length should play at that length, not be stretched twice.
         let undrawn: Vec<Scene> = project(id)?.scenes.into_iter().filter(|s| s.rev == 0 && s.state != "failed").collect();
-        if !undrawn.is_empty() { job.turn(|fresh| Ok(say_to::scenes(&project(id)?, &undrawn, fresh)))?; job.repair()? }
-        job.resound()?;
+        if !undrawn.is_empty() && back != "plan" { job.turn(|fresh| Ok(say_to::scenes(&project(id)?, &undrawn, fresh)))?; job.repair()? }
+        if back != "plan" { job.resound()? }
         // Done means the new drawing works. When it does not, the film goes back to how it was.
         let (broken, changed) = { let n = job.notes(); (n.broken.clone(), n.changed.len()) };
         if target.as_ref().is_some_and(|t| broken.contains_key(t)) { return no("The new drawing did not work, so it was not used.") }

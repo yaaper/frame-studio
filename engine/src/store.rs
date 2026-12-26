@@ -225,7 +225,7 @@ fn card(p: &Project) -> Value {
 }
 pub fn list() -> Vec<Value> {
     let open: HashMap<String, Value> = docs().iter().map(|(k, d)| (k.clone(), card(&d.project))).collect();
-    let mut l: Vec<Value> = names(&root()).into_iter().filter(|n| is_project_id(n) && dir(n).is_dir()).filter_map(|n| match open.get(&n) {
+    let mut l: Vec<Value> = names(&root()).into_iter().filter(|n| is_project_id(n) && dir(n).is_dir() && (at(n, "project.json").exists() || !at(n, "raw").exists())).filter_map(|n| match open.get(&n) {
         Some(c) => Some(c.clone()),
         None => read(&n).map(|p| card(&p)).map_err(|e| files::log(format!("Skipped {n}: {}", head(&e.to_string(), 200)))).ok(),
     }).collect();
@@ -235,7 +235,7 @@ pub fn list() -> Vec<Value> {
 /// Every film but this one. Damaged ones are left out.
 pub fn others(id: &str) -> Vec<Project> {
     let open: HashMap<String, Project> = docs().iter().map(|(k, d)| (k.clone(), d.project.clone())).collect();
-    names(&root()).into_iter().filter(|n| n != id && is_project_id(n) && dir(n).is_dir()).filter_map(|n| open.get(&n).cloned().or_else(|| read(&n).ok())).collect()
+    names(&root()).into_iter().filter(|n| n != id && is_project_id(n) && at(n, "project.json").exists()).filter_map(|n| open.get(&n).cloned().or_else(|| read(&n).ok())).collect()
 }
 pub fn rename(id: &str, name: &str) -> Res { change(id, How { undo: true, quiet: true, merge: None }, |p| { let n = head(name.trim(), 100); if !n.is_empty() { p.name = n } }) }
 pub fn duplicate(id: &str) -> Res<String> {
@@ -270,7 +270,7 @@ pub fn import(from: &Path) -> Res<String> {
     for s in p.scenes.iter().filter(|s| s.rev > 0) { if !from.join(format!("history/scenes/{}/r{}.html", s.id, s.rev)).exists() { return no(format!("Scene “{}” is missing its files", s.name)) } }
     if p.audio.iter().map(|a| &a.file).chain(p.layers.iter().filter_map(|l| l.file.as_ref())).any(|f| inside(from, f).is_none()) { return no("A file reference points outside the project") }
     let new = format!("{}-{}", slug(&p.name), uid(3));
-    for part in ["stage", "audio", "assets", "previews", "history"] { if from.join(part).exists() { copy_dir(&from.join(part), &at(&new, part), &|_| true)? } }
+    for part in ["stage", "audio", "assets", "previews", "history", "raw"] { if from.join(part).exists() { copy_dir(&from.join(part), &at(&new, part), &|_| true)? } }
     for part in ["stage/scenes", "logs"] { fs::create_dir_all(at(&new, part))? }
     write_json(&at(&new, "project.json"), &Project { id: new.clone(), updated_at: now(), work: Gen { session: None, ..p.work.clone() }, ..p })?;
     Ok(new)

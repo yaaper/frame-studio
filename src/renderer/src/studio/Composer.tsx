@@ -97,6 +97,18 @@ function Stuck() {
     </div>
   )
 }
+/** The story is worked out and nothing is drawn. The person reads it, changes it, and gives the word. */
+function Plan() {
+  const p = useProject()
+  const rule = (p.direction as { rule?: { cause?: unknown } } | null)?.rule?.cause
+  return (
+    <div className="say-line" data-tone="work" role="status">
+      <Icon name="note" size={16} />
+      <span className="say-text">This is the plan, nothing is drawn yet.{typeof rule === 'string' && rule ? ` The idea behind it: ${rule}` : ''} Say below what should be different, or draw it as it is.</span>
+      <Button kind="main" onClick={() => void applyAgentChanges({ kind: 'resume' })}>Draw the film</Button>
+    </div>
+  )
+}
 /** A few directions back, for remembering what was asked. */
 function Past({ onClose }: { onClose: () => void }) {
   const p = useProject()
@@ -121,7 +133,7 @@ export function Composer({ mini = false }: { mini?: boolean }) {
   return (
     <div className="composer">
       {past && <Past onClose={() => setPast(false)} />}
-      {busy ? <Working /> : p.gen.ask ? <Question /> : stuck ? <Stuck /> : <Outcome />}
+      {busy ? <Working /> : p.gen.ask ? <Question /> : stuck ? <Stuck /> : p.gen.stage === 'plan' ? <Plan /> : <Outcome />}
       {off && !busy && !mini && <div className="say-line" data-tone="bad" role="status"><Icon name="warn" size={16} /><span className="say-text">{claude.detail || 'Claude Code is not connected.'} You can still edit by hand and export.</span><Button onClick={() => go('settings')}>Open settings</Button></div>}
       {!p.gen.ask && !mini && (
         <form className="composer-box" onSubmit={(e) => { e.preventDefault(); void send() }}>

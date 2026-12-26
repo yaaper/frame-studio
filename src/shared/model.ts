@@ -68,6 +68,10 @@ export const Scene = z.object({
   elements: z.array(ElementMeta).default([]),
   /** What can be heard in the scene, and when, in the time it was animated for. */
   hits: z.array(z.object({ text: z.string().max(80), at: num(0, 600) })).max(80).optional(),
+  /** What has to be right at which moment. The review looks at exactly these. */
+  sights: z.array(z.object({ text: z.string().max(120), at: num(0, 600) })).max(12).optional(),
+  /** How the scene was planned: its one picture, how it takes over from the last scene, and what happens in it. */
+  plan: z.object({ picture: z.string().max(400).default(''), starts: z.string().max(400).default(''), ends: z.string().max(400).default(''), beats: z.array(z.object({ text: z.string().max(240), at: num(0, 600) })).max(12).default([]), words: z.string().max(1200).optional() }).optional(),
   overrides: z.record(z.string(), Override).default({}),
   /** Your own name for a part of the scene, and whether it is locked. Neither changes the picture. */
   marks: z.record(z.string(), z.object({ name: z.string().min(1).max(60), locked: z.boolean() }).partial()).default({})
@@ -100,7 +104,9 @@ export const AudioClip = z.object({
   dip: num(0, 1).optional(),
   /** Only for a voice: where it speaks, and when each word begins, in seconds of the file. */
   speech: z.array(z.object({ from: num(0, 36000), to: num(0, 36000) })).max(2000).optional(),
-  said: z.array(z.object({ text: z.string().max(80), at: num(0, 36000) })).max(6000).optional()
+  said: z.array(z.object({ text: z.string().max(80), at: num(0, 36000) })).max(6000).optional(),
+  /** How loud the voice is, 25 letters for each second of the file, 0 to z. Mouths follow it. */
+  loud: z.string().max(200000).optional()
 })
 export type AudioClip = z.infer<typeof AudioClip>
 
@@ -179,7 +185,9 @@ export const Brief = z.object({
   pacing: z.enum(['calm', 'balanced', 'quick']).default('balanced'),
   colors: z.string().max(200).default(''),
   /** Have reference pictures made before the scenes are drawn. */
-  pictures: z.boolean().optional()
+  pictures: z.boolean().optional(),
+  /** Show the plan and wait before anything is drawn. Only for an idea: a finished script needs no planning. */
+  approve: z.boolean().optional()
 })
 export type Brief = z.infer<typeof Brief>
 
@@ -232,7 +240,7 @@ export const Reference = z.object({
   drawing: RelPath.optional()
 })
 export type Reference = z.infer<typeof Reference>
-export const GEN_STAGES = ['idle', 'story', 'scenes', 'review', 'edit', 'done', 'failed', 'cancelled'] as const
+export const GEN_STAGES = ['idle', 'story', 'plan', 'scenes', 'review', 'edit', 'done', 'failed', 'cancelled'] as const
 export const Project = z.object({
   schema: z.literal(1),
   id: z.string().regex(/^[a-z0-9-]{4,64}$/),
@@ -259,6 +267,8 @@ export const Project = z.object({
     .default({ stage: 'idle', session: null, error: null, ask: null }),
   publish: Publish.nullable().optional(),
   pictures: z.array(Reference).max(12).optional(),
+  /** Drawings that scenes share: a thing, a room or a person, kept once for the film. */
+  parts: z.array(z.object({ id: z.string().regex(/^[a-z0-9][a-z0-9-]{0,30}$/), file: RelPath })).max(24).optional(),
   createdAt: z.number(),
   updatedAt: z.number(),
   version: z.number().int().default(1)
@@ -281,7 +291,11 @@ export const StoryboardFile = z.object({
         sound: z.array(z.object({ sound: z.string().max(60), at: near(0, 60), volume: near(0, 1.5).default(0.8), duration: near(0.05, 60).optional() })).default([]),
         captions: z.array(z.object({ text: words(240).pipe(z.string().min(1)), at: near(0, 60), duration: near(0.2, 30) })).default([]),
         narration: words(1200).default(''),
-        transition: z.object({ type: z.enum(TRANSITIONS), duration: near(0.1, 2).default(0.4) }).default({ type: 'cut', duration: 0.4 })
+        transition: z.object({ type: z.enum(TRANSITIONS), duration: near(0.1, 2).default(0.4) }).default({ type: 'cut', duration: 0.4 }),
+        picture: words(400).optional(),
+        starts: words(400).optional(),
+        ends: words(400).optional(),
+        beats: z.array(z.object({ text: words(240).pipe(z.string().min(1)), at: near(0, 60) })).max(12).optional()
       })
     )
     .min(1)

@@ -18,6 +18,22 @@ The person's story is the brief. Keep their events, their characters and their e
 
 **Words are expensive.** With no narration, aim for under 25 words across the whole film, outside kinetic type. Never caption what the picture already shows.
 
+## From an idea to a story
+
+Only when the person brought an idea. A finished script already has all this: keep its events, order, ending and words, and go on to the lengths.
+
+1. **The rule.** What makes things happen here, and what never changes, whatever anyone tries. "Every time he presses it, something he does not look at is gone. Nothing comes back." One rule. It is never explained, it is seen three times.
+2. **The steps.** Write down what is different after each scene. A scene after which nothing is different is cut. Each step costs more than the last, and grows out of the one before: "because of that", never "and then".
+3. **Hold the end back.** The answer comes in the last fifth. If the story is over sooner, it needs one more consequence, not a slower ending.
+4. **Physical.** Every step is something a person does with their hands to a thing. "He feels guilty" is not a step. "He puts the ring back into a pocket that is not his" is.
+5. Only what the rule allows. What was invented stays fiction and is not told as a fact.
+
+## The plan of a scene
+
+- **picture**: who does what, to which thing, where, and what that shows. Read it with the sound off and all words covered. If it is still clear, draw it. If not, find a thing that can carry it.
+- **starts** and **ends**: the state of the frame. Who stands on which side, facing where, what is in which hand, what is open, broken, wet or gone. The end of one scene is the start of the next. What is gone stays gone until the story brings it back. A new place or a jump in time is shown: a door, a different light, a coat.
+- **beats**: two to four, with seconds. One action each, with a face and a framing. The last one leaves a picture that can be read in half a second.
+
 ## The shape
 
 Name the shape of the story once it stands. Write it into `creative-direction.json` as `"arc": { "kind": "…", "ending": "…" }`. The app compares it with the films this person made before, so name what is really there.

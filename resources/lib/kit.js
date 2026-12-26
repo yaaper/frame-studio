@@ -199,7 +199,10 @@
   function makeFigure(ctx, parent, who, opt) {
     const cast = DATA.cast[who] || {}
     const o = Object.assign({ build: 'adult', height: 640, look: 'ink', color: '#1d1f1e', paper: '#f3efe4', accent: '#d9532c', hair: 'none', outfit: 'none', extras: [], stroke: 11, rim: null, face: true, facing: 1, x: 540, y: 1500, pose: 'stand', name: who, boil: 1 }, cast, opt)
-    const look = window.RM.looks[o.look]
+    // A shared drawing brings a look of its own, made from its bones.
+    const named = window.RM.looks[o.look]
+    if (o.look === 'drawn' && !named) throw new Error(`There is no shared drawing for "${o.drawing || who}"`)
+    const look = named && named.of ? named.of(Object.assign({ who }, o)) : named
     if (look) Object.assign(o, look.defaults, look.dress ? look.dress[cast.outfit || opt.outfit] : null, cast, opt)
     const B = look ? look.build[o.build] || look.build.adult : BUILD[o.build] || BUILD.adult
     const H = o.height
@@ -211,7 +214,7 @@
     const place = opt.place || null
     const g = svg('g', { 'data-el': o.name }, place ? place.into(ov) : ov)
     const seed = hash(o.name)
-    const s = Object.assign({ x: o.x, y: o.y, lift: 0, lean: 0, head: 0, aL0: 0, aL1: 0, aR0: 0, aR1: 0, lL0: 0, lL1: 0, lR0: 0, lR1: 0, mood: 0.2, lookX: 0, lookY: 0, face: o.facing, walk: 0, run: 0, phase: 0, alpha: 1, turn: 0, brow: 0, talk: 0, jaw: 0, gripL: 0, gripLx: 0, gripLy: 0, gripR: 0, gripRx: 0, gripRy: 0 }, flat(o.pose, look && look.poses))
+    const s = Object.assign({ x: o.x, y: o.y, lift: 0, lean: 0, head: 0, aL0: 0, aL1: 0, aR0: 0, aR1: 0, lL0: 0, lL1: 0, lR0: 0, lR1: 0, mood: 0.2, lookX: 0, lookY: 0, face: o.facing, walk: 0, run: 0, phase: 0, alpha: 1, turn: 0, brow: 0, talk: 0, jaw: 0, gripL: 0, gripLx: 0, gripLy: 0, gripR: 0, gripRx: 0, gripRy: 0, loud: ctx.loud }, flat(o.pose, look && look.poses))
     const solid = o.look === 'solid'
     const held = []
 
@@ -291,14 +294,16 @@
       const lR = [lerp(s.lR0, gl2, w), lerp(s.lR1, gk2, w)]
       const sw = Math.sin(s.phase)
       const free = o.armsFree === false ? 0 : w
-      const aL = [lerp(s.aL0, -sw * lerp(24, 46, run), free), lerp(s.aL1, lerp(16, 82, run), free)]
-      const aR = [lerp(s.aR0, sw * lerp(24, 46, run), free * (s.aR1 > 50 ? 0.15 : 1)), lerp(s.aR1, lerp(16, 82, run), free * (s.aR1 > 50 ? 0.15 : 1))]
+      // Arms usually swing through straight down. A drawn person's swing beside the body, around the way they hang.
+      const swing = look && look.swing
+      const aL = swing ? [s.aL0 - sw * lerp(24, 46, run) * swing * free, s.aL1 + lerp(4, 50, run) * free] : [lerp(s.aL0, -sw * lerp(24, 46, run), free), lerp(s.aL1, lerp(16, 82, run), free)]
+      const aR = swing ? [s.aR0 + sw * lerp(24, 46, run) * swing * free, s.aR1 + lerp(4, 50, run) * free * (s.aR0 < 0 ? 1 : 0.6)] : [lerp(s.aR0, sw * lerp(24, 46, run), free * (s.aR1 > 50 ? 0.15 : 1)), lerp(s.aR1, lerp(16, 82, run), free * (s.aR1 > 50 ? 0.15 : 1))]
       const d = (a) => [f * Math.sin(a * RAD), Math.cos(a * RAD)]
       const seg = (p, a, len) => { const v = d(a); return [p[0] + v[0] * len, p[1] + v[1] * len] }
       const L1 = B.leg[0] * H
       const L2 = B.leg[1] * H
       // Hips have width, so two straight legs never fall into one line.
-      const hw = H * (skin ? (o.outfit === 'none' && look.bareHips != null ? look.bareHips : look.hips) : solid ? 0.012 : 0.026) * (1 - w * 0.7) * lerp(0.6, 1, sq)
+      const hw = H * (skin ? (o.outfit === 'none' && look.bareHips != null ? look.bareHips : look.hips) : solid ? 0.012 : 0.026) * (1 - w * (look && look.narrow != null ? look.narrow : 0.7)) * lerp(0.6, 1, sq)
       const o0 = [-f * hw, 0]
       const o1 = [f * hw, 0]
       const kL = seg(o0, lL[0], L1)
@@ -423,8 +428,10 @@
         limb(n.armL, sh, eL, hL)
         limb(n.armR, sh, eR, hR)
       }
-      if (skin) skin.draw({ t, s, f, sq, w, run, lean, hip, neck, sh, up, T, R, hc, ha, kneeL: at(kL), footL: at(fL), kneeR: at(kR), footR: at(fR), hipL: at(o0), hipR: at(o1), bendL: lL[1], bendR: lR[1], eL, hL, eR, hR })
-      else drawSet(main)
+      const moved = skin && skin.draw({ t, s, f, sq, w, run, lean, hip, neck, sh, up, T, R, hc, ha, kneeL: at(kL), footL: at(fL), kneeR: at(kR), footR: at(fR), hipL: at(o0), hipR: at(o1), bendL: lL[1], bendR: lR[1], eL, hL, eR, hR })
+      if (!skin) drawSet(main)
+      // A drawn person has shoulders of their own, so hands and head can be a little elsewhere.
+      if (moved) ({ hL, eL, hR, eR } = moved)
       if (rim) drawSet(rim)
       for (const hd of held) {
         // Seen from the hand, the lower arm hangs down at 0 degrees.
@@ -434,7 +441,7 @@
       }
       g.setAttribute('opacity', s.alpha.toFixed(3))
       g.setAttribute('transform', sq < 1 ? `translate(${s.x} 0) scale(${sq.toFixed(3)} 1) translate(${-s.x} 0)` : '')
-      api.joints = { hip, neck, head: hc, handL: hL, handR: hR, elbowL: eL, elbowR: eR, kneeL: at(kL), kneeR: at(kR), footL: at(fL), footR: at(fR), headR: R }
+      api.joints = { hip, neck, head: moved ? moved.hc : hc, handL: hL, handR: hR, elbowL: eL, elbowR: eR, kneeL: at(kL), kneeR: at(kR), footL: at(fL), footR: at(fR), headR: moved ? moved.R : R }
     }
     const api = {
       state: s,
@@ -544,6 +551,7 @@
         const late = []
         const missing = []
         const hits = []
+        const sights = []
         const rand = mulberry(hash(id))
         const texts = cfg.text || {}
         for (const el of host.querySelectorAll('[data-el]')) {
@@ -569,6 +577,10 @@
           },
           /** Something can be heard here. The sound of the film is built for these moments. Gives the time back, so it can be used at once. */
           hit: (name, at) => { if (Number.isFinite(at) && hits.length < 80) hits.push({ text: String(name).slice(0, 80), at: +clamp(at, 0, D).toFixed(3) }); return at },
+          /** Something has to be right at this moment. The review looks at the picture just then. Gives the time back. */
+          check: (what, at) => { if (Number.isFinite(at) && sights.length < 5) sights.push({ text: String(what).slice(0, 120), at: +clamp(at, 0, D).toFixed(3) }); return at },
+          /** How far a mouth is open while the voice speaks, from 0 to 1. Without a voice there is nothing to follow. */
+          loud: cfg.loud ? (t) => { const x = clamp(t, 0, D) * 25; const at = (i) => parseInt(cfg.loud[Math.min(i, cfg.loud.length - 1)] || '0', 36) / 35; const i = Math.floor(x); return lerp(at(i), at(i + 1), x - i) } : null,
           onFrame: (fn) => frame.push(fn),
           /** Runs after every onFrame, so it sees where figures ended up. */
           onLate: (fn) => late.push(fn),
@@ -633,8 +645,10 @@
         }
         for (const add of window.RM.extras) add(ctx)
         const layers = ctx.$$('[data-depth]')
+        // Layers inside shared drawings. They come in while the scene is built.
+        ctx.layers = []
         build(ctx)
-        const natural = tl.duration()
+        const natural = tl.told
         const presets = []
         for (const [key, ov] of Object.entries(cfg.overrides || {})) {
           if (!applyOverride(host, key, ov)) continue
@@ -666,9 +680,18 @@
               l.style.transform = m
             }
           }
+          for (const { node, inside } of ctx.layers) {
+            const k = parseFloat(node.dataset.depth)
+            const z = 1 + (cam.zoom - 1) * k
+            const [cx, cy] = [DATA.width / 2, DATA.height / 2]
+            const move = new DOMMatrix([z, 0, 0, z, cx - z * cx - (cam.x + sx) * k * z, cy - z * cy - (cam.y + sy) * k * z])
+            const own = inside()
+            const m = own.inverse().multiply(move).multiply(own)
+            node.setAttribute('transform', `matrix(${[m.a, m.b, m.c, m.d, m.e, m.f].map((v) => +v.toFixed(4)).join(' ')})`)
+          }
         }
         seek(0)
-        built[id] = { natural: +natural.toFixed(3), authored: D, slot, missing, hits }
+        built[id] = { natural: +natural.toFixed(3), authored: D, slot, missing, hits, sights }
         live.set(id, { host, seek })
     } catch (e) {
       // Some engines leave the message out of the stack. Claude needs both to find the mistake.
@@ -779,6 +802,37 @@
     scene, mount, svg, errors, built, live, note, wrap, poses: Object.keys(POSES),
     /** Figure looks and scene helpers that live in their own files add themselves here. */
     looks: {}, extras: [], util: { lerp, clamp, smooth, jit, mulberry, hash },
+    /** How far the mouth of a figure is open: it follows the voice, or moves by itself when there is none. */
+    open: (s, t, seed) => clamp(s.jaw + s.talk * (s.loud ? s.loud(t) : Math.abs(Math.sin(t * 9.4 + seed) * 0.6 + Math.sin(t * 15.1) * 0.4))),
+    /** Faces and words that can be seen right now, and where. For the checks. */
+    seen: (sceneId) => {
+      const h = hostOf(sceneId)
+      if (!h) return []
+      const shown = (e) => { let a = 1; for (let n = e; n && n.nodeType === 1; n = n.parentNode) { const c = getComputedStyle(n); if (c.display === 'none' || c.visibility === 'hidden') return 0; a *= parseFloat(c.opacity) } return a }
+      const out = []
+      for (const el of h.querySelectorAll('[data-el]')) {
+        const id = el.getAttribute('data-el')
+        const fig = el.__fig
+        if (fig && fig.joints.head) {
+          const m = el.parentNode.getScreenCTM && el.parentNode.getScreenCTM()
+          if (!m || fig.state.alpha < 0.3 || shown(el) < 0.3) continue
+          const [x, y] = fig.joints.head; const r = fig.joints.headR * Math.hypot(m.a, m.b)
+          // Small people far away have no face to lose.
+          if (r * 2 < DATA.height * 0.03) continue
+          out.push({ id, face: true, text: '', x: m.a * x + m.c * y + m.e - r, y: m.b * x + m.d * y + m.f - r, w: r * 2, h: r * 2 })
+          continue
+        }
+        const text = el.childElementCount === 0 || el.querySelector('.rm-mask') ? el.textContent.trim() : ''
+        if (!text) continue
+        const parts = el.querySelectorAll('.rm-mask > *')
+        const first = parts.length ? Array.from(parts) : [el]
+        if (Math.max(...first.map(shown)) < 0.3) continue
+        const range = document.createRange(); range.selectNodeContents(el)
+        const b = el.namespaceURI === NS ? el.getBoundingClientRect() : range.getBoundingClientRect()
+        out.push({ id, face: false, text: text.slice(0, 60), x: b.x, y: b.y, w: b.width, h: b.height })
+      }
+      return out
+    },
     override: (sceneId, elId, ov) => { const h = hostOf(sceneId); return h ? applyOverride(h, elId, ov) : false },
     elements: (sceneId) => {
       const h = hostOf(sceneId)

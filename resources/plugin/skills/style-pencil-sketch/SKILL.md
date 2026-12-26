@@ -16,7 +16,7 @@ description: The Pencil sketch look. Graphite on paper that redraws itself, hatc
 
 **People.** `look: "pencil"`, 560 to 760 px. `shirt` takes the coloured pencil. Quiet acting: head, lean, hands. Give each gesture room.
 
-**Drawing on.** `s.sketch(…, { at, dur, each, tip: true })` draws with a pencil in view. Use it once or twice in a film, for a thing that arrives in the story. The first frame already holds the subject.
+**Drawing on.** `s.sketch(…, { at, dur, each, tip: true })` draws with a pencil in view. Add `one: true` for a hand that finishes each line before it starts the next, big shapes first, shading last. Use it once or twice in a film, for a thing that arrives in the story. The first frame already holds the subject.
 
 **Camera.** A slow push-in, 1.0 to 1.15 over the whole scene, or still. Depth from three layers at most.
 

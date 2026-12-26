@@ -47,12 +47,25 @@ pub struct Scene {
     pub elements: Vec<Element>,
     /// What can be heard in the scene, and when, in the time it was animated for. Scenes name these moments themselves.
     #[serde(default, skip_serializing_if = "Vec::is_empty")] pub hits: Vec<Word>,
+    /// What has to be right at which moment. Scenes name these moments too, and the review looks at exactly them.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")] pub sights: Vec<Word>,
+    /// How the scene was planned: its one picture, how it takes over from the last scene, and what happens in it.
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub plan: Option<Plan>,
     pub overrides: IndexMap<String, Map<String, Value>>,
     pub marks: IndexMap<String, Mark>,
 }
+/// The plan of a scene, as Claude wrote it.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct Plan { pub picture: String, pub starts: String, pub ends: String, pub beats: Vec<Word>,
+    /// What the voice will say, as long as nothing is recorded.
+    #[serde(default, skip_serializing_if = "String::is_empty")] pub words: String }
+impl Plan { pub fn is_empty(&self) -> bool { self.picture.is_empty() && self.starts.is_empty() && self.ends.is_empty() && self.beats.is_empty() && self.words.is_empty() } }
+/// A drawing that scenes share: a person, a thing or a room, kept once for the film.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Part { pub id: String, pub file: String }
 impl Scene {
     pub fn planned(id: String, name: String, description: String, duration: f64) -> Self {
-        Scene { id, name, description, purpose: String::new(), camera: String::new(), duration, authored: duration, fit: "stretch".into(), transition: Transition::cut(), state: "planned".into(), problems: vec![], rev: 0, elements: vec![], hits: vec![], overrides: IndexMap::new(), marks: IndexMap::new() }
+        Scene { id, name, description, purpose: String::new(), camera: String::new(), duration, authored: duration, fit: "stretch".into(), transition: Transition::cut(), state: "planned".into(), problems: vec![], rev: 0, elements: vec![], hits: vec![], sights: vec![], plan: None, overrides: IndexMap::new(), marks: IndexMap::new() }
     }
 }
 /// A stretch of a recording in which someone speaks, in seconds of the file.
@@ -73,6 +86,8 @@ pub struct Audio {
     /// Only for a voice: where it speaks, and when each word begins.
     #[serde(default, skip_serializing_if = "Vec::is_empty")] pub speech: Vec<Span>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")] pub said: Vec<Word>,
+    /// How loud the voice is, 25 times a second of the file, one letter for each: 0 is silent, z is loudest. Mouths follow it.
+    #[serde(default, skip_serializing_if = "String::is_empty")] pub loud: String,
 }
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -98,6 +113,8 @@ pub struct Brief {
     pub language: String, pub music: String, pub sfx: bool, pub pacing: String, pub colors: String,
     /// Have reference pictures made before the scenes are drawn.
     #[serde(default, skip_serializing_if = "off")] pub pictures: bool,
+    /// Show the plan and wait before anything is drawn. Only for an idea: a finished script needs no planning.
+    #[serde(default, skip_serializing_if = "off")] pub approve: bool,
 }
 /// A picture that Claude looks at while it draws. It is never part of the film.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -140,6 +157,7 @@ pub struct Project {
     pub caption_style: CaptionStyle, pub layers: Vec<Layer>, pub muted_tracks: Vec<String>, pub hidden_tracks: Vec<String>, pub normalize: bool, pub notes: Vec<Note>, #[serde(rename = "gen")] pub work: Gen,
     #[serde(default, skip_serializing_if = "Option::is_none")] pub publish: Option<Publish>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")] pub pictures: Vec<Reference>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")] pub parts: Vec<Part>,
     pub created_at: f64, pub updated_at: f64, pub version: f64,
 }
 impl Project {
@@ -156,7 +174,11 @@ pub struct BoardSound { pub sound: String, pub at: f64, pub volume: f64, #[serde
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct BoardCaption { pub text: String, pub at: f64, pub duration: f64 }
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-pub struct BoardScene { pub id: String, pub name: String, pub description: String, pub purpose: String, pub duration: f64, pub camera: String, pub sound: Vec<BoardSound>, pub captions: Vec<BoardCaption>, pub narration: String, pub transition: Transition }
+pub struct BoardScene { pub id: String, pub name: String, pub description: String, pub purpose: String, pub duration: f64, pub camera: String, pub sound: Vec<BoardSound>, pub captions: Vec<BoardCaption>, pub narration: String, pub transition: Transition,
+    #[serde(default, skip_serializing_if = "String::is_empty")] pub picture: String, #[serde(default, skip_serializing_if = "String::is_empty")] pub starts: String, #[serde(default, skip_serializing_if = "String::is_empty")] pub ends: String, #[serde(default, skip_serializing_if = "Vec::is_empty")] pub beats: Vec<Word> }
+impl BoardScene {
+    pub fn plan(&self) -> Option<Plan> { Some(Plan { picture: self.picture.clone(), starts: self.starts.clone(), ends: self.ends.clone(), beats: self.beats.clone(), words: self.narration.trim().to_string() }).filter(|p| !p.is_empty()) }
+}
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Board { #[serde(skip_serializing_if = "Option::is_none")] pub title: Option<String>, #[serde(default)] pub music: Option<BoardMusic>, pub scenes: Vec<BoardScene> }
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -180,7 +202,8 @@ fn scene() -> Shape {
     obj(vec![
         ("id", scene_id()), ("name", text(80)), ("description", text(1200)), ("purpose", otherwise(text(400), json!(""))), ("camera", otherwise(text(400), json!(""))), ("duration", Num(0.5, 120.0)), ("authored", Num(0.5, 120.0)),
         ("fit", otherwise(one(&["stretch", "hold"]), json!("stretch"))), ("transition", otherwise(transition(), json!({"type": "cut", "duration": 0.4}))), ("state", otherwise(one(&["planned", "generating", "ready", "review", "failed"]), json!("planned"))),
-        ("problems", otherwise(list(text(usize::MAX), 0, usize::MAX), json!([]))), ("rev", otherwise(Int(0.0, 9e15), json!(0))), ("elements", otherwise(list(element(), 0, usize::MAX), json!([]))), ("hits", maybe(list(obj(vec![("text", text(80)), ("at", Num(0.0, 600.0))]), 0, 80))),
+        ("problems", otherwise(list(text(usize::MAX), 0, usize::MAX), json!([]))), ("rev", otherwise(Int(0.0, 9e15), json!(0))), ("elements", otherwise(list(element(), 0, usize::MAX), json!([]))), ("hits", maybe(list(obj(vec![("text", text(80)), ("at", Num(0.0, 600.0))]), 0, 80))), ("sights", maybe(list(obj(vec![("text", text(120)), ("at", Num(0.0, 600.0))]), 0, 12))),
+        ("plan", maybe(obj(vec![("picture", otherwise(text(400), json!(""))), ("starts", otherwise(text(400), json!(""))), ("ends", otherwise(text(400), json!(""))), ("beats", otherwise(list(obj(vec![("text", text(240)), ("at", Num(0.0, 600.0))]), 0, 12), json!([]))), ("words", maybe(text(1200)))]))),
         ("overrides", otherwise(named(obj(override_fields())), json!({}))), ("marks", otherwise(named(obj(vec![("name", maybe(Text(1, 60))), ("locked", maybe(Bool))])), json!({}))),
     ])
 }
@@ -188,7 +211,7 @@ pub fn audio_fields() -> Fields {
     vec![
         ("id", text(40)), ("kind", one(AUDIO_KINDS)), ("name", text(80)), ("file", Path), ("sceneId", otherwise(or_null(scene_id()), Value::Null)), ("start", Num(0.0, 3600.0)), ("offset", otherwise(Num(0.0, 36000.0), json!(0))), ("duration", Num(0.05, 3600.0)), ("source", Num(0.0, 36000.0)),
         ("volume", otherwise(Num(0.0, 2.0), json!(1))), ("fadeIn", otherwise(Num(0.0, 30.0), json!(0))), ("fadeOut", otherwise(Num(0.0, 30.0), json!(0))), ("muted", otherwise(Bool, json!(false))), ("raw", otherwise(or_null(Path), Value::Null)), ("speed", otherwise(Num(0.5, 2.0), json!(1))), ("level", otherwise(Bool, json!(false))), ("clean", otherwise(Bool, json!(false))),
-        ("dip", maybe(Num(0.0, 1.0))), ("speech", maybe(list(obj(vec![("from", Num(0.0, 36000.0)), ("to", Num(0.0, 36000.0))]), 0, 2000))), ("said", maybe(list(obj(vec![("text", text(80)), ("at", Num(0.0, 36000.0))]), 0, 6000))),
+        ("dip", maybe(Num(0.0, 1.0))), ("speech", maybe(list(obj(vec![("from", Num(0.0, 36000.0)), ("to", Num(0.0, 36000.0))]), 0, 2000))), ("said", maybe(list(obj(vec![("text", text(80)), ("at", Num(0.0, 36000.0))]), 0, 6000))), ("loud", maybe(text(200_000))),
     ]
 }
 pub fn caption_fields() -> Fields { vec![("id", text(40)), ("text", text(240)), ("sceneId", otherwise(or_null(scene_id()), Value::Null)), ("start", Num(0.0, 3600.0)), ("duration", Num(0.1, 60.0)), ("at", maybe(list(Num(0.0, 60.0), 0, 240)))] }
@@ -211,7 +234,7 @@ pub fn brief(looks: Option<Vec<String>>) -> Shape {
     obj(vec![
         ("story", Say(12, 8000, "Describe what happens in a sentence or two")), ("title", otherwise(text(100), json!(""))), ("message", otherwise(text(400), json!(""))), ("seconds", otherwise(Num(MIN_SECONDS, MAX_SECONDS), json!(30))), ("style", looks.map_or(text(40), One)),
         ("format", otherwise(or_null(one(&["emotional", "motivational", "educational", "comedy", "horror", "mystery", "historical", "fiction", "life lesson"])), Value::Null)), ("aspect", otherwise(aspects(), json!("9:16"))), ("narration", otherwise(Bool, json!(false))), ("captions", otherwise(captions(), json!("auto"))),
-        ("language", otherwise(text(60), json!("English"))), ("music", otherwise(text(120), json!("auto"))), ("sfx", otherwise(Bool, json!(true))), ("pacing", otherwise(pacing(), json!("balanced"))), ("colors", otherwise(text(200), json!(""))), ("pictures", maybe(Bool)),
+        ("language", otherwise(text(60), json!("English"))), ("music", otherwise(text(120), json!("auto"))), ("sfx", otherwise(Bool, json!(true))), ("pacing", otherwise(pacing(), json!("balanced"))), ("colors", otherwise(text(200), json!(""))), ("pictures", maybe(Bool)), ("approve", maybe(Bool)),
     ])
 }
 pub fn aspects() -> Shape { one(&["9:16", "4:5", "1:1", "16:9"]) }
@@ -234,6 +257,9 @@ pub fn publish() -> Shape {
 pub const PICTURE_KINDS: &[&str] = &["person", "place", "thing", "moment"];
 /// More pictures than this cost more time than they save.
 pub const MAX_PICTURES: usize = 6;
+/// More shared drawings than this and nobody shares them.
+pub const MAX_PARTS: usize = 24;
+pub fn part_id() -> Shape { like(usize::MAX, r"\A[a-z0-9][a-z0-9-]{0,30}\z") }
 fn reference_fields() -> Fields { vec![("id", like(usize::MAX, r"\A[a-z0-9][a-z0-9-]{0,30}\z")), ("kind", one(PICTURE_KINDS)), ("name", Words(1, 60)), ("prompt", Words(20, 2000)), ("scenes", otherwise(list(scene_id(), 0, 30), json!([])))] }
 fn reference() -> Shape { let mut f = reference_fields(); f.extend(vec![("file", Path), ("drawing", maybe(Path))]); obj(f) }
 /// The pictures Claude asks for, next to the storyboard.
@@ -253,8 +279,8 @@ pub static PROJECT: LazyLock<Shape> = LazyLock::new(|| {
         ("scenes", list(scene(), 0, 60)), ("audio", otherwise(list(obj(audio_fields()), 0, 300), json!([]))), ("captions", otherwise(list(obj(caption_fields()), 0, 400), json!([]))),
         ("captionStyle", otherwise(obj(caption_style_fields()), json!({"look": "plain", "size": 58, "y": 0.68, "color": "#ffffff", "accent": "#ffd84a", "font": null, "weight": null, "align": "center"}))), ("layers", otherwise(list(obj(layer_fields()), 0, 100), json!([]))),
         ("mutedTracks", otherwise(list(one(AUDIO_KINDS), 0, usize::MAX), json!([]))), ("hiddenTracks", otherwise(list(one(HIDEABLE), 0, usize::MAX), json!([]))), ("normalize", otherwise(Bool, json!(true))), ("notes", otherwise(list(note(), 0, usize::MAX), json!([]))),
-        ("gen", otherwise(obj(vec![("stage", one(&["idle", "story", "scenes", "review", "edit", "done", "failed", "cancelled"])), ("session", or_null(text(usize::MAX))), ("error", or_null(text(usize::MAX))), ("ask", otherwise(or_null(ask()), Value::Null))]), json!({"stage": "idle", "session": null, "error": null, "ask": null}))),
-        ("publish", maybe(or_null(publish()))), ("pictures", maybe(list(reference(), 0, 12))), ("createdAt", Num(f64::MIN, f64::MAX)), ("updatedAt", Num(f64::MIN, f64::MAX)), ("version", otherwise(Int(-9e15, 9e15), json!(1))),
+        ("gen", otherwise(obj(vec![("stage", one(&["idle", "story", "plan", "scenes", "review", "edit", "done", "failed", "cancelled"])), ("session", or_null(text(usize::MAX))), ("error", or_null(text(usize::MAX))), ("ask", otherwise(or_null(ask()), Value::Null))]), json!({"stage": "idle", "session": null, "error": null, "ask": null}))),
+        ("publish", maybe(or_null(publish()))), ("pictures", maybe(list(reference(), 0, 12))), ("parts", maybe(list(obj(vec![("id", part_id()), ("file", Path)]), 0, MAX_PARTS))), ("createdAt", Num(f64::MIN, f64::MAX)), ("updatedAt", Num(f64::MIN, f64::MAX)), ("version", otherwise(Int(-9e15, 9e15), json!(1))),
     ])
 });
 /// What Claude writes for the storyboard step.
@@ -266,6 +292,7 @@ pub static BOARD: LazyLock<Shape> = LazyLock::new(|| {
             ("sound", otherwise(list(obj(vec![("sound", text(60)), ("at", Near(0.0, 60.0)), ("volume", otherwise(Near(0.0, 1.5), json!(0.8))), ("duration", maybe(Near(0.05, 60.0)))]), 0, usize::MAX), json!([]))),
             ("captions", otherwise(list(obj(vec![("text", Words(1, 240)), ("at", Near(0.0, 60.0)), ("duration", Near(0.2, 30.0))]), 0, usize::MAX), json!([]))), ("narration", otherwise(Words(0, 1200), json!(""))),
             ("transition", otherwise(obj(vec![("type", one(TRANSITIONS)), ("duration", otherwise(Near(0.1, 2.0), json!(0.4)))]), json!({"type": "cut", "duration": 0.4}))),
+            ("picture", maybe(Words(0, 400))), ("starts", maybe(Words(0, 400))), ("ends", maybe(Words(0, 400))), ("beats", maybe(list(obj(vec![("text", Words(1, 240)), ("at", Near(0.0, 60.0))]), 0, 12))),
         ]), 1, 30)),
     ])
 });

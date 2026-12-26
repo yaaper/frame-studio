@@ -225,7 +225,7 @@
         e.setAttribute('d', `M${P(x - l, y + y0b)}Q${P(x, y - R * (0.05 * (1 - cross) + 0.02))} ${P(x + l, y + y1b)}`)
       })
       nose.setAttribute('d', `M${P(cx + R * 0.02, cy + R * 0.1)}q${P(R * 0.1, R * 0.07)} ${P(-R * 0.02, R * 0.12)}`)
-      const open = clamp(s.jaw + s.talk * Math.abs(Math.sin(t * 9.4 + seed) * 0.6 + Math.sin(t * 15.1) * 0.4))
+      const open = RM.open(s, t, seed)
       const my = cy + R * (o.extras.includes('moustache') ? 0.5 : 0.44)
       const mw = R * lerp(0.2, 0.15, open)
       const bow = R * s.mood * 0.2

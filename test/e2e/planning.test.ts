@@ -1,0 +1,51 @@
+import assert from 'node:assert/strict'
+import fs from 'node:fs'
+import { test } from 'node:test'
+import { brief, call, settled, studio, until } from './helpers.ts'
+
+const prompts = (f: string): string[] => fs.readFileSync(f, 'utf8').trim().split('\n').map((l) => JSON.parse(l).prompt)
+test('an idea shows its plan first, can be changed while it is one, and is drawn on a word', async (t) => {
+  const s = await studio()
+  t.after(() => s.close())
+  const { id } = await call(s.page, 'projects.create', { ...brief, narration: true, approve: true })
+  await call(s.page, 'projects.open', { id })
+  await until(() => s.project(id).gen.stage === 'plan', 'the plan', 20000)
+  let p = s.project(id)
+  assert.deepEqual(p.scenes.map((x: any) => x.rev), [0, 0, 0])
+  assert.equal(p.audio.length + p.captions.length, 0, 'nothing is recorded for a plan')
+  assert.match(p.scenes[1].plan.words, /what the voice says in part 2/)
+  await call(s.page, 'project.act', { id, action: { kind: 'direct', sceneId: null, text: 'New words for the voice' } })
+  await until(() => /something else/.test(s.project(id).scenes[1].plan.words), 'the changed plan', 20000)
+  await until(() => s.project(id).gen.stage === 'plan', 'the plan again', 20000)
+  p = s.project(id)
+  assert.deepEqual(p.scenes.map((x: any) => x.rev), [0, 0, 0], 'still only a plan')
+  assert.match(prompts(s.file(id, 'logs/fake-calls.jsonl')).at(-1)!, /NOTHING IS DRAWN YET/)
+  await call(s.page, 'project.act', { id, action: { kind: 'resume' } })
+  await until(() => s.project(id).gen.stage === 'done', 'the film', 60000)
+  p = s.project(id)
+  assert.deepEqual(p.scenes.map((x: any) => x.rev), [1, 1, 1])
+  assert.ok(p.captions.some((c: any) => /something else/.test(c.text)), 'the changed words are used')
+})
+test('a finished script is not planned again, and goes straight to drawing', async (t) => {
+  const s = await studio()
+  t.after(() => s.close())
+  const story = 'Scene 1: A yellow square stands at a door.\nNarrator: Nobody had opened it for years.\nScene 2: It knocks.\nNarrator: Something knocked back.'
+  const { id } = await call(s.page, 'projects.create', { ...brief, story, approve: true })
+  await call(s.page, 'projects.open', { id })
+  await settled(s.page)
+  assert.equal(s.project(id).gen.stage, 'done')
+  const told = prompts(s.file(id, 'logs/fake-calls.jsonl'))
+  assert.match(told[0], /THEIR TEXT IS A FINISHED SCRIPT/)
+  const drawn = told.filter((x) => /Now draw the film|You draw these/.test(x))
+  assert.equal(drawn.length, 3, 'the first scene alone, then two hands')
+  assert.match(drawn[0], /This step is only its first scene/)
+})
+test('ideas fill the story, and only when one is chosen', async (t) => {
+  const s = await studio()
+  t.after(() => s.close())
+  await s.page.getByRole('button', { name: 'Give me ideas' }).click()
+  await s.page.locator('.ideas li').nth(4).waitFor()
+  assert.equal(await s.page.evaluate(() => (document.querySelector('.story') as HTMLTextAreaElement).value), '')
+  await s.page.locator('.ideas li button').nth(1).click()
+  await until(async () => /burning on night 2/.test(await s.page.evaluate(() => (document.querySelector('.story') as HTMLTextAreaElement).value)), 'the chosen story')
+})

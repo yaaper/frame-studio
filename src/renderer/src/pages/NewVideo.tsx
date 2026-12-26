@@ -1,6 +1,6 @@
 import { styleById } from '../../../shared/styles'
 import { setDraft, useStudio } from '../lib/store'
-import { DrawButton, LengthPicker, LookPicker, LookVideo, MoreSettings, useDrawFilm } from './composer'
+import { DrawButton, Ideas, LengthPicker, LookPicker, LookVideo, MoreSettings, useDrawFilm } from './composer'
 
 export function NewVideo() {
   const d = useStudio((s) => s.draft)
@@ -10,7 +10,7 @@ export function NewVideo() {
     <div className="new">
       <form className="new-form" onSubmit={(e) => { e.preventDefault(); void film.start() }}>
         <h1>New film</h1>
-        <div className="field"><label className="field-name" htmlFor="story">Story</label><div className="story-box"><textarea id="story" className="story" value={d.story} maxLength={8000} autoFocus placeholder={s.prompt} onChange={(e) => setDraft({ story: e.target.value })} onKeyDown={(e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) void film.start() }} /></div></div>
+        <div className="field"><label className="field-name" htmlFor="story">Story</label><div className="story-box"><textarea id="story" className="story" value={d.story} maxLength={8000} autoFocus placeholder={s.prompt} onChange={(e) => setDraft({ story: e.target.value })} onKeyDown={(e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) void film.start() }} /></div><Ideas /></div>
         <div className="field"><span className="field-name">Look</span><LookPicker /></div>
         <div className="field"><span className="field-name">Length</span><LengthPicker /></div>
         <MoreSettings />

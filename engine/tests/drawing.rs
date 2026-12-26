@@ -40,6 +40,48 @@ fn checks_a_scene_and_keeps_its_stills() {
     let empty = r#"<div class="frame"></div><script>RM.scene("scene-001",(s)=>{})</script>"#;
     assert_eq!(checks::inspect(&p, &p.scenes[0], empty, &h.join("empty")).errors, ["Every frame is blank"]);
 }
+/// A person in parts, as a picture program would hand one over.
+const PERSON: &str = r##"<svg viewBox="0 0 400 800"><g id="leg-left" fill="#223"><path d="M150 440h50v280h-50Z"/></g><g id="leg-right" fill="#223"><path d="M210 440h50v280h-50Z"/></g><g id="shoe-left"><path d="M140 715h70v30h-70Z"/></g><g id="shoe-right"><path d="M205 715h70v30h-70Z"/></g><g id="arm-left" fill="#a33" stroke="#111"><path d="M120 210h40v260h-40Z"/></g><g id="arm-right" fill="#a33" stroke="#111"><path d="M250 210h40v260h-40Z"/></g><g id="body" fill="#a33"><path d="M140 200h130v270h-130Z"/></g><g id="head"><circle cx="205" cy="120" r="70" fill="#fc9"/><g id="eyes"><circle cx="215" cy="110" r="6"/><circle cx="245" cy="110" r="6"/></g><g id="mouth"><path d="M215 150h30" stroke="#111" fill="none"/></g></g></svg>"##;
+#[test]
+fn shared_drawings_act_and_are_drawn_again_when_they_change() {
+    let _one = ONE.lock().unwrap_or_else(|e| e.into_inner());
+    let h = home();
+    let id = bring("the-3-am-cringe-replay");
+    studio::stage::lay_out(&id).unwrap();
+    std::fs::write(studio::stage::path(&id, "parts/ada.svg"), PERSON).unwrap();
+    std::fs::write(studio::stage::path(&id, "parts/bad.svg"), "<svg viewBox='0 0 1 1'><script>x()</script></svg>").unwrap();
+    assert_eq!(studio::stage::take_parts(&id).unwrap().len(), 1, "a drawing with code in it is refused");
+    let p = store::project(&id).unwrap();
+    assert_eq!(p.parts.iter().map(|x| x.id.as_str()).collect::<Vec<_>>(), ["ada"]);
+    let scene = r##"<style>.frame{background:#eee}</style><div class="frame"><svg class="wx" viewBox="0 0 1080 1920"><g class="p"></g></svg></div><script>RM.scene("scene-001",(s)=>{
+        const a = s.figure('.p', 'ada', { look: 'drawn', x: 400, y: 1500, height: 900 }); a.reach('L', 640, 900, { at: 0.2 }); a.walk({ to: 500, at: 1, dur: 1 }); a.talk({ at: 0, dur: 2 })
+        const t = s.place('.p', 'ada', { name: 'two', x: 800, y: 1500, height: 500 }); t.turn('head', 20, { at: 0.5 }); s.check('her hand is on the point', 0.9)
+        const u = s.place('.p', 'ada', { name: 'three', on: { 'shoe-left': [300, 1200], head: [500, 900] }, only: ['head'] })
+        const [p, q] = [u.at('shoe-left'), u.at('head')]; if (Math.hypot(p[0] - 300, p[1] - 1200) + Math.hypot(q[0] - 500, q[1] - 900) > 1) throw new Error('not on its points: ' + p + ' ' + q)
+        s.tl.fromTo(t.node, { opacity: 0.9 }, { opacity: 1, duration: 3, repeat: -1 }, 0)
+        if (t.at('head').some((v) => !Number.isFinite(v))) throw new Error('no place') })</script>"##;
+    let seen = checks::inspect(&p, &p.scenes[0], scene, &h.join("parts"));
+    assert_eq!(seen.errors, Vec::<String>::new());
+    assert_eq!(seen.sights.iter().map(|x| x.text.as_str()).collect::<Vec<_>>(), ["her hand is on the point"]);
+    assert!(h.join("parts/sight-0.jpg").exists());
+    let none = checks::inspect(&p, &p.scenes[0], &scene.replace("s.place('.p', 'ada'", "s.place('.p', 'eve'"), &h.join("none"));
+    assert!(none.errors[0].contains("no shared drawing"), "{:?}", none.errors);
+    // A room comes in layers, and each moves with the camera by its own distance.
+    std::fs::write(studio::stage::path(&id, "parts/room.svg"), r##"<svg viewBox="0 0 1080 1920"><g id="wall" data-depth="0.3"><rect x="-200" y="-200" width="1480" height="2320" fill="#ccd"/><rect x="100" y="300" width="80" height="80" fill="#000"/></g><g id="table" data-depth="1.2"><rect x="100" y="1300" width="800" height="300" fill="#a63"/></g></svg>"##).unwrap();
+    studio::stage::take_parts(&id).unwrap();
+    let p = store::project(&id).unwrap();
+    let room = r##"<style>.frame{background:#eee}</style><div class="frame"><svg class="wx" viewBox="0 0 1080 1920"><g class="p"></g></svg></div><script>RM.scene("scene-001",(s)=>{
+        const r = s.place('.p', 'room', { x: 0, y: 0, width: 1080, from: 'corner' }); s.camera({ x: 100, zoom: 1.1 }, { at: 0, dur: 1 })
+        const [a, b] = ['wall', 'table'].map((k) => r.part(k)); const from = [a, b].map((e) => e.getBoundingClientRect().x)
+        s.onLate((t) => { if (t < 1.5) return; const by = [a, b].map((e, i) => from[i] - e.getBoundingClientRect().x); if (!(by[1] > by[0] + 40)) throw new Error('layers moved ' + by) }) })</script>"##;
+    let seen = checks::inspect(&p, &p.scenes[0], room, &h.join("room"));
+    assert_eq!((seen.errors, seen.warnings.iter().filter(|w| w.contains("layers moved")).count()), (Vec::<String>::new(), 0));
+    // A scene that shows it counts as changed when the drawing changes.
+    std::fs::write(studio::stage::path(&id, "scenes/scene-001/scene.html"), scene).unwrap();
+    let was = studio::stage::mark_of(&id, "scene-001").unwrap().0;
+    std::fs::write(studio::stage::path(&id, "parts/ada.svg"), PERSON.replace("#a33", "#3a3")).unwrap();
+    assert_ne!(was, studio::stage::mark_of(&id, "scene-001").unwrap().0);
+}
 #[test]
 fn exports_the_right_frames_with_sound() {
     let _one = ONE.lock().unwrap_or_else(|e| e.into_inner());

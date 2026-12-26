@@ -21,7 +21,7 @@ pub enum Job {
     /// Draws a run of frames and hands them to the encoder.
     Export { url: String, width: f64, height: f64, out: (f64, f64), fps: f64, first: u32, count: u32, file: PathBuf, encoder: Encoder },
     /// Draws one scene at twelve moments and reports what is wrong with it.
-    Inspect { url: String, scene: String, width: f64, height: f64, duration: f64, fps: f64, kinetic: bool, out: PathBuf },
+    Inspect { url: String, scene: String, width: f64, height: f64, duration: f64, fps: f64, kinetic: bool, #[serde(default)] band: Option<f64>, out: PathBuf },
     /// Runs a script for music or sounds. Notes come back as they are, noises are written into the folder.
     Score { url: String, out: PathBuf },
 }
@@ -61,7 +61,7 @@ fn export(url: &str, size: (f64, f64), out: (f64, f64), fps: f64, first: u32, co
 }
 type Kept = Option<(Page, usize, usize)>;
 #[allow(clippy::too_many_arguments)]
-fn inspect(kept: &mut Kept, url: &str, scene: &str, w: f64, h: f64, duration: f64, fps: f64, kinetic: bool, out: &PathBuf) -> Res<(Vec<String>, Vec<String>, Value)> {
+fn inspect(kept: &mut Kept, url: &str, scene: &str, w: f64, h: f64, duration: f64, fps: f64, kinetic: bool, band: Option<f64>, out: &PathBuf) -> Res<(Vec<String>, Vec<String>, Value, Value)> {
     let (pw, ph) = (w as usize, h as usize);
     if !matches!(kept, Some((_, a, b)) if (*a, *b) == (pw, ph)) { *kept = None; *kept = Some((Page::new(pw, ph)?, pw, ph)) }
     let Some((page, ..)) = kept else { return no("The page engine did not start") };
@@ -69,8 +69,8 @@ fn inspect(kept: &mut Kept, url: &str, scene: &str, w: f64, h: f64, duration: f6
     let (mut errors, mut warnings) = (info.errors, vec![]);
     let built = &info.built[scene];
     if built.is_null() && errors.is_empty() { errors.push("The scene did not start".into()) }
-    if !errors.is_empty() { return Ok((errors, warnings, Value::Null)) }
-    let hits = built["hits"].clone();
+    if !errors.is_empty() { return Ok((errors, warnings, Value::Null, Value::Null)) }
+    let (hits, sights) = (built["hits"].clone(), built["sights"].clone());
     let (natural, authored) = (built["natural"].as_f64().unwrap_or(0.0), built["authored"].as_f64().unwrap_or(0.0));
     if natural > authored + 0.12 { warnings.push(format!("Its motion lasts {} s but the scene is {} s, so the end is cut off", crate::js::fixed(natural, 1), crate::js::fixed(authored, 1))) }
     std::fs::create_dir_all(out)?;
@@ -92,6 +92,14 @@ fn inspect(kept: &mut Kept, url: &str, scene: &str, w: f64, h: f64, duration: f6
             }
         }
     }
+    // The moments the scene names itself, for the review.
+    let last = (duration * fps).floor().max(1.0) as u32 - 1;
+    for (i, s) in sights.as_array().into_iter().flatten().enumerate() {
+        let at = s["at"].as_f64().unwrap_or(0.0) * if authored > 0.0 { duration / authored } else { 1.0 };
+        let img = page.grab((crate::js::round(at * fps) as u32).min(last))?.cut(ph);
+        img.shrink(crate::js::round(w * 0.3) as usize).save_jpeg(&out.join(format!("sight-{i}.jpg")), 82)?;
+    }
+    if !kinetic { warnings.extend(crate::watch::faults(page, scene, (w, h), duration, fps, band)?) }
     let blank = looks.iter().filter(|l| spread(l) < 1.2).count();
     if blank == THUMBS { errors.push("Every frame is blank".into()) }
     else if blank > THUMBS / 2 { warnings.push("More than half of the scene is an empty frame".into()) }
@@ -102,7 +110,7 @@ fn inspect(kept: &mut Kept, url: &str, scene: &str, w: f64, h: f64, duration: f6
     let mut seen: Vec<String> = vec![];
     for s in page.said() { if !s.contains("favicon") && !seen.contains(&s) && seen.len() < 3 { seen.push(s) } }
     warnings.extend(seen);
-    Ok((errors, warnings, hits))
+    Ok((errors, warnings, hits, sights))
 }
 /// Text that stands for bytes, as pages hand them over.
 fn unpack(s: &str) -> Vec<u8> {
@@ -147,10 +155,10 @@ pub fn serve() -> i32 {
                 Err(Fail::Encoder(e)) => Ok(json!({"error": e, "encoder": true})),
                 r => r.map(|_| json!({"done": true})),
             },
-            Ok(Job::Inspect { url, scene, width, height, duration, fps, kinetic, out }) => {
-                let r = inspect(&mut kept, &url, &scene, width, height, duration, fps, kinetic, &out);
+            Ok(Job::Inspect { url, scene, width, height, duration, fps, kinetic, band, out }) => {
+                let r = inspect(&mut kept, &url, &scene, width, height, duration, fps, kinetic, band, &out);
                 if r.is_err() { kept = None }
-                r.map(|(errors, warnings, hits)| json!({"done": true, "errors": errors, "warnings": warnings, "hits": hits}))
+                r.map(|(errors, warnings, hits, sights)| json!({"done": true, "errors": errors, "warnings": warnings, "hits": hits, "sights": sights}))
             }
             Ok(Job::Score { url, out }) => { let r = score(&mut kept, &url, &out); if r.is_err() { kept = None } r }
         };

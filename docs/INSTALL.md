@@ -50,6 +50,7 @@ Change the first two in **Settings → Storage**. An external drive works.
 
 - **Exported videos:** new ones go to the new folder. Earlier ones stay where they are.
 - **Films:** you choose whether they come along. To another disk they are copied and compared first, and the originals are removed only when every film has arrived. Stopping, a full disk or a crash leaves them where they were.
+- **Raw material:** what a film was made from lies in its folder under `raw`. It takes the most room. **Settings → Storage → Raw material** shows how much, and deletes it for the films you choose. The films stay.
 - If the folder already holds other files, the films get a folder of their own inside it.
 - If the drive is not connected, the app says so and makes nothing new in its place.
 

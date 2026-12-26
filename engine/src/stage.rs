@@ -30,6 +30,7 @@ pub fn lay_out(id: &str) -> Res {
     if let Some(d) = &p.direction { write_json(&path(id, "creative-direction.json"), d)? }
     if !p.scenes.is_empty() { write_json(&path(id, "storyboard.json"), &board_of(&p))? }
     show_pictures(&p)?;
+    show_parts(&p)?;
     // The cover is the person's choice, so Claude does not see it.
     match p.publish.as_ref().filter(|k| k.has_words()) { Some(k) => write_json(&path(id, "publish.json"), &Publish { cover: None, ..k.clone() })?, None => remove(&path(id, "publish.json")) }
     for f in names(&path(id, "scenes")) { if p.scene(&f).is_none() { remove(&path(id, &format!("scenes/{f}"))) } }
@@ -49,10 +50,42 @@ pub fn show_pictures(p: &Project) -> Res {
     }
     Ok(())
 }
+/// Puts the shared drawings where Claude can use and change them. A reference drawing is one from the start.
+pub fn show_parts(p: &Project) -> Res {
+    let dir = path(&p.id, "parts");
+    fs::create_dir_all(&dir)?;
+    for f in names(&dir) { if f.strip_suffix(".svg").is_none_or(|id| !p.parts.iter().any(|x| x.id == id)) { remove(&dir.join(f)) } }
+    for x in &p.parts { if let Some(from) = inside(&at(&p.id, ""), &x.file).filter(|f| f.exists()) { fs::copy(from, dir.join(format!("{}.svg", x.id)))?; } }
+    for r in &p.pictures {
+        let to = dir.join(format!("{}.svg", r.id));
+        if let Some(from) = r.drawing.as_ref().and_then(|f| inside(&at(&p.id, ""), f)).filter(|f| f.exists() && !to.exists()) { fs::copy(from, to)?; }
+    }
+    Ok(())
+}
+/// Larger drawings than this take longer to draw than they are worth.
+const MAX_PART: usize = 120_000;
+/// Takes in the shared drawings that lie on the stage. What cannot be used is told in words Claude can act on, by the name of the drawing.
+pub fn take_parts(id: &str) -> Res<Vec<(String, String)>> {
+    let p = project(id)?;
+    let (mut parts, mut wrong) = (p.parts.clone(), vec![]);
+    for f in names(&path(id, "parts")) {
+        let Some(name) = f.strip_suffix(".svg") else { continue };
+        if part_id().check(Some(&json!(name))).is_err() { wrong.push((name.to_string(), format!("parts/{f}: use small letters, numbers and dashes in the name"))); continue }
+        let text = fs::read_to_string(path(id, &format!("parts/{f}")))?;
+        let svg = match crate::sketch::safe_drawing(&text) { Ok(s) if s.len() <= MAX_PART => s, Ok(_) => { wrong.push((name.into(), format!("parts/{f} is too large"))); continue } Err(e) => { wrong.push((name.into(), format!("parts/{f}: {e}"))); continue } };
+        let file = format!("assets/parts/{name}-{}.svg", &hash(&svg)[..10]);
+        if parts.iter().any(|x| x.id == name && x.file == file) { continue }
+        if parts.len() >= MAX_PARTS && !parts.iter().any(|x| x.id == name) { wrong.push((name.into(), format!("parts/{f}: a film has at most {MAX_PARTS} shared drawings"))); continue }
+        write(&at(id, &file), svg)?;
+        match parts.iter_mut().find(|x| x.id == name) { Some(x) => x.file = file, None => parts.push(Part { id: name.into(), file }) }
+    }
+    if parts != p.parts { store::change(id, store::How::default(), |p| p.parts = parts)? }
+    Ok(wrong)
+}
 /// Captions made from the narration carry their own mark, so they can be made again when the words change.
 pub fn spoken(c: &Caption) -> bool { c.id.starts_with("vo-") }
 /// The film written back as a storyboard, so edits made by hand are what Claude reads.
-fn board_of(p: &Project) -> Board {
+pub fn board_of(p: &Project) -> Board {
     let three = |v: f64| trim(v, 3);
     Board {
         title: Some(p.name.clone()),
@@ -63,8 +96,10 @@ fn board_of(p: &Project) -> Board {
             said.sort_by(|a, b| a.start.total_cmp(&b.start));
             let mut narration = said.iter().map(|c| c.text.as_str()).collect::<Vec<_>>().join(" ");
             if narration.is_empty() { narration = p.audio.iter().find(|a| a.kind == "narration" && here(&a.scene_id)).map(|a| a.name.strip_prefix("Voice: ").unwrap_or(&a.name).to_string()).unwrap_or_default() }
+            if narration.is_empty() { narration = s.plan.as_ref().map(|x| x.words.clone()).unwrap_or_default() }
             BoardScene {
                 id: s.id.clone(), name: s.name.clone(), description: s.description.clone(), purpose: s.purpose.clone(), duration: three(s.duration), camera: s.camera.clone(), narration, transition: s.transition.clone(),
+                picture: s.plan.as_ref().map(|x| x.picture.clone()).unwrap_or_default(), starts: s.plan.as_ref().map(|x| x.starts.clone()).unwrap_or_default(), ends: s.plan.as_ref().map(|x| x.ends.clone()).unwrap_or_default(), beats: s.plan.as_ref().map(|x| x.beats.clone()).unwrap_or_default(),
                 sound: vec![],
                 captions: p.captions.iter().filter(|c| here(&c.scene_id) && !spoken(c)).map(|c| BoardCaption { text: c.text.clone(), at: three(c.start), duration: three(c.duration) }).collect(),
             }
@@ -126,12 +161,18 @@ pub fn hand_over(id: &str, files: &[String]) -> Res<Vec<String>> {
 pub fn mark_of(id: &str, scene: &str) -> Option<(String, String, String)> {
     let html = fs::read_to_string(path(id, &format!("scenes/{scene}/scene.html"))).ok()?;
     let meta = fs::read_to_string(path(id, &format!("scenes/{scene}/scene.json"))).ok()?;
-    Some((hash(format!("{html}{meta}")), html, meta))
+    // A shared drawing that changed changes every scene that shows it.
+    let p = project(id).ok()?;
+    let shared: String = names(&path(id, "parts")).iter().filter(|f| f.strip_suffix(".svg").is_some_and(|x| crate::film::shares(&p, &html, x))).filter_map(|f| fs::read_to_string(path(id, &format!("parts/{f}"))).ok()).map(|t| hash(t)).collect();
+    Some((hash(format!("{html}{meta}{shared}")), html, meta))
 }
 /// A scene file changed. If it works, it becomes the scene's next version. Otherwise the exact errors come back.
 pub fn take_in(id: &str, scene_id: &str, html: &str, meta: &str, why: &str) -> Res<Result<String, Vec<String>>> {
+    let wrong = take_parts(id)?;
     let p = project(id)?;
     let Some(scene) = p.scene(scene_id).cloned() else { return Ok(Ok(String::new())) };
+    let bad: Vec<String> = wrong.into_iter().filter(|(k, _)| crate::film::shares(&p, html, k)).map(|(_, w)| w).collect();
+    if !bad.is_empty() { return Ok(Err(bad)) }
     let meta: SceneFile = match serde_json::from_str::<Value>(meta).map_err(Fail::from).and_then(|v| shaped(&SCENE_FILE, &v)) {
         Ok(m) => m,
         Err(e @ Fail::Shape(_)) => return Ok(Err(vec![format!("scene.json: {e}")])),
@@ -144,7 +185,7 @@ pub fn take_in(id: &str, scene_id: &str, html: &str, meta: &str, why: &str) -> R
     let trial = Scene { authored, elements: meta.elements.clone(), overrides: Default::default(), ..scene.clone() };
     let tmp = at(id, &format!("previews/{scene_id}/incoming"));
     remove(&tmp);
-    let Seen { errors, warnings, hits } = inspect(&p, &trial, html, &tmp);
+    let Seen { errors, warnings, hits, sights } = inspect(&p, &trial, html, &tmp);
     let set = |how: store::How, f: &dyn Fn(&mut Scene)| store::change(id, how, |p| if let Some(s) = p.scenes.iter_mut().find(|s| s.id == scene_id) { f(s) });
     if !errors.is_empty() {
         log(format!("{scene_id} has problems: {}", errors.join(" | ")));
@@ -156,7 +197,7 @@ pub fn take_in(id: &str, scene_id: &str, html: &str, meta: &str, why: &str) -> R
     remove(&stills);
     fs::rename(&tmp, &stills)?;
     let lost: Vec<String> = project(id)?.scene(scene_id).map(|s| s.overrides.keys().filter(|k| !meta.elements.iter().any(|e| e.id == **k) && !html.contains(&format!("data-el=\"{k}\"")) && !html.contains(&format!("'{k}'"))).map(|k| format!("“{k}”")).collect()).unwrap_or_default();
-    set(store::How::default(), &|s| { s.rev = rev; s.authored = authored; s.elements = meta.elements.clone(); s.hits = hits.clone(); s.state = if warnings.is_empty() { "ready" } else { "review" }.into(); s.problems = warnings.clone() })?;
+    set(store::How::default(), &|s| { s.rev = rev; s.authored = authored; s.elements = meta.elements.clone(); s.hits = hits.clone(); s.sights = sights.clone(); s.state = if warnings.is_empty() { "ready" } else { "review" }.into(); s.problems = warnings.clone() })?;
     if !lost.is_empty() { store::studio_says(id, Some(scene_id), format!("Your own changes to {} no longer apply, because the new drawing does not have {}. The earlier version is still under Versions.", lost.join(", "), if lost.len() > 1 { "them" } else { "it" })) }
     Ok(Ok(scene.name))
 }

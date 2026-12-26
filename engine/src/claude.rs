@@ -12,8 +12,8 @@ use std::ffi::OsString;
 use std::io::{BufRead, BufReader, Read, Write};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
-use std::sync::atomic::{AtomicBool, AtomicU32, Ordering::SeqCst};
-use std::sync::{Arc, Mutex, mpsc};
+use std::sync::atomic::{AtomicBool, Ordering::SeqCst};
+use std::sync::{Arc, Mutex, MutexGuard, mpsc};
 use std::time::Duration;
 
 /// File tools only, confined to the folder of the film. No shell, no web.
@@ -97,23 +97,28 @@ pub fn check() -> Status {
 
 /// A run that can be stopped from outside.
 #[derive(Clone, Default)]
-pub struct Handle { pid: Arc<AtomicU32>, cancelled: Arc<AtomicBool> }
+pub struct Handle { pids: Arc<Mutex<Vec<u32>>>, cancelled: Arc<AtomicBool> }
 impl Handle {
-    pub fn cancel(&self) { self.cancelled.store(true, SeqCst); let p = self.pid.load(SeqCst); if p != 0 { kill_tree(p) } }
+    fn all(&self) -> MutexGuard<'_, Vec<u32>> { self.pids.lock().unwrap_or_else(|e| e.into_inner()) }
+    fn add(&self, pid: u32) { self.all().push(pid) }
+    fn drop(&self, pid: u32) { self.all().retain(|p| *p != pid) }
+    pub fn cancel(&self) { self.cancelled.store(true, SeqCst); for p in self.all().iter() { kill_tree(*p) } }
     pub fn is_cancelled(&self) -> bool { self.cancelled.load(SeqCst) }
 }
 pub struct Outcome { pub ok: bool, pub text: String, pub session: Option<String>, pub reason: &'static str, pub denied: Vec<String> }
-pub fn run(cwd: &Path, prompt: &str, session: Option<&str>, stop: &Handle, mut on_event: impl FnMut(Event), mut on_raw: impl FnMut(&str)) -> Outcome {
+/// `branch` goes on from a conversation without adding to it, so that several can go on from the same point at once.
+#[allow(clippy::too_many_arguments)]
+pub fn run(cwd: &Path, prompt: &str, session: Option<&str>, branch: bool, stop: &Handle, mut on_event: impl FnMut(Event), mut on_raw: impl FnMut(&str)) -> Outcome {
     let failed = |t: &str| Outcome { ok: false, text: t.into(), session: session.map(String::from), reason: "failed", denied: vec![] };
     let Some(bin) = find() else { return failed("Claude Code was not found.") };
     let mut c = program(&bin);
     c.args(["-p", "--output-format", "stream-json", "--verbose", "--include-partial-messages", "--restricted", "--strict-mcp-config", "--tools", TOOLS, "--permission-mode", "acceptEdits", "--permission-prompts", "none", "--plugin-dir"]).arg(resources("plugin"));
     let model = settings().model;
     if model != "default" { c.args(["--model", &model]); }
-    if let Some(s) = session { c.args(["--resume", s]); }
+    if let Some(s) = session { c.args(["--resume", s]); if branch { c.arg("--fork-session"); } }
     let mut child = match c.current_dir(cwd).stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped()).spawn() { Ok(c) => c, Err(e) => return failed(&e.to_string()) };
     let pid = child.id();
-    stop.pid.store(pid, SeqCst);
+    stop.add(pid);
     if stop.is_cancelled() { kill_tree(pid) }
     let (Some(mut to), Some(out), Some(mut err)) = (child.stdin.take(), child.stdout.take(), child.stderr.take()) else { return failed("Claude Code did not start.") };
     let words = prompt.to_string();
@@ -138,7 +143,7 @@ pub fn run(cwd: &Path, prompt: &str, session: Option<&str>, stop: &Handle, mut o
         }
     }
     let code = child.wait().ok().and_then(|s| s.code());
-    stop.pid.store(0, SeqCst);
+    stop.drop(pid);
     let err = tail(&grumble.join().unwrap_or_default(), 4000);
     let (good, said, denied) = result.unwrap_or((false, String::new(), vec![]));
     let said = if silent { "It went silent for five minutes. Continue to pick up where it left off.".into() } else if said.is_empty() { err.trim().to_string() } else { said };
@@ -153,7 +158,7 @@ pub fn test() -> Status {
     if s.state != "ready" { return s }
     let dir = std::env::temp_dir().join(format!("reel-test-{}", uid(3)));
     if let Err(e) = std::fs::create_dir_all(&dir) { return Status { state: "error", detail: e.to_string(), ..s } }
-    let r = run(&dir, "Write a file named ready.txt containing the single word ready. Then stop.", None, &Handle::default(), |_| {}, |_| {});
+    let r = run(&dir, "Write a file named ready.txt containing the single word ready. Then stop.", None, false, &Handle::default(), |_| {}, |_| {});
     let ok = r.ok && dir.join("ready.txt").exists();
     remove(&dir);
     if ok { let t = now(); *TESTED.lock().unwrap_or_else(|e| e.into_inner()) = Some(t); return Status { tested: Some(t), detail: "Claude completed a small test task.".into(), ..s } }

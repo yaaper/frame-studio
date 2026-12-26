@@ -22,7 +22,13 @@ description: Timing, weight, acting and camera for animated scenes. Load before 
 
 **Text lands and then stays still.** Time on screen: 0.5 s plus 0.3 s for each word.
 
+**Mouths follow the voice.** When the one who is drawn is the one who speaks, `fig.talk({ at, dur })` for as long as they are seen speaking. The mouth takes its shape from the loudness of the recording. When a narrator speaks about somebody, that mouth stays shut.
+
+**Nothing stands still for more than two seconds.** The app measures it. Breathing does not count, a glance, a hand or a change of light does.
+
 **Keep the last third alive.** Most weak scenes finish their animation in the first second and then sit there. Put the scene's main action between 35% and 75% of its length.
+
+**Carry the state over.** The first frame of a scene shows the state the last scene ended in: same side, same hand, same open door. Only then does something new happen.
 
 **Match cuts.** End one scene and start the next with the same shape, direction or position where the story allows: a falling coin to a setting sun, a walk leaving right to a walk entering left.
 

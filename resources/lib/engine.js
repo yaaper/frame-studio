@@ -162,6 +162,8 @@
       this.scope = scope || document
       this.tracks = new Map() // target -> key -> { segments, ... }
       this.end = 0
+      // When the story of the scene is over. What swings or turns on and on is not part of it.
+      this.told = 0
       this.lastStart = 0
       this.ready = false
     }
@@ -217,6 +219,7 @@
       })
       this.lastStart = start
       this.end = Math.max(this.end, last)
+      this.told = Math.max(this.told, rep >= 2 ? start : last)
       return this
     }
     segment(el, key, group, seg) {

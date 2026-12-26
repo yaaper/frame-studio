@@ -128,6 +128,7 @@
     const show = (e, k) => { if (e.now === k) return; e.now = k; if (e.ink) e.ink.setAttribute('d', e.makes[k].ink); if (e.lines) e.lines.setAttribute('d', e.makes[k].lines) }
     drawn.forEach((e) => show(e, 0))
     if (T.redraw) ctx.onFrame((t) => { const n = Math.floor(t * T.redraw + 1e-4); for (const e of drawn) show(e, Math.abs(n + e.seed) % 3) })
+    if (opt.at != null && opt.one) return byHand(ctx, drawn, T, opt)
     if (opt.at != null) {
       const each = opt.each == null ? 0.07 : opt.each
       const dur = opt.dur == null ? 0.7 : opt.dur
@@ -142,13 +143,85 @@
     }
     return drawn.map((e) => e.g)
   }
-  /** The tool itself, moving along the line it is drawing. */
-  function tipOver(ctx, drawn, opt, each, dur) {
-    const first = drawn.find((e) => e.g.isConnected)
-    if (!first) return
-    const root = first.g.ownerSVGElement
-    const g = svg('g', { 'data-ready': 1 }, root)
+  // How many px a hand draws in a second, and how long it needs to lift and set down again.
+  const PACE = { chalk: 1300, pencil: 1600, marker: 1900, pen: 1600 }
+  const LIFT = 0.07
+  /**
+   * One line after another, the way a hand does it: finish a line, lift, go to where the next one begins. Long lines take longer,
+   * the hand slows down in bends, a surface is filled once its outline is closed, and shading comes stroke by stroke.
+   */
+  function byHand(ctx, drawn, T, opt) {
     const kind = opt.tool || 'pencil'
+    const long = (pts) => pts.reduce((l, p, j) => l + (j ? Math.hypot(p[0] - pts[j - 1][0], p[1] - pts[j - 1][1]) : 0), 0)
+    const jobs = []
+    for (const e of drawn) {
+      if (e.ink) {
+        // Every run of the outline gets a line of its own, so that it can be drawn on its own.
+        const lines = e.runs.map(() => { const p = e.ink.cloneNode(false); p.removeAttribute('d'); e.ink.before(p); return p })
+        e.ink.remove()
+        const makes = e.makes
+        // The passes that go over a line belong to it.
+        const per = e.runs.map((r, m) => makes.map((_, k) => goOver(r.pts, T, e.seed + m * 17 + k * 4001, r.closed)))
+        e.redo = (k) => lines.forEach((p, m) => p.setAttribute('d', per[m][k]))
+        e.runs.forEach((r, m) => {
+          const pts = r.closed ? r.pts.concat([r.pts[0]]) : r.pts
+          // Where a line bends, the hand is slower. The way along it is measured in this effort, not in px.
+          const effort = [0]
+          for (let i = 1; i < pts.length; i++) { const [a, b, c] = [pts[Math.max(0, i - 2)], pts[i - 1], pts[i]]; const l = Math.hypot(c[0] - b[0], c[1] - b[1]); const turn = i > 1 ? Math.abs(Math.atan2((b[0] - a[0]) * (c[1] - b[1]) - (b[1] - a[1]) * (c[0] - b[0]), (b[0] - a[0]) * (c[0] - b[0]) + (b[1] - a[1]) * (c[1] - b[1]))) : 0; effort.push(effort[i - 1] + l * (1 + Math.min(2.2, turn * 2.4))) }
+          jobs.push({ e, kind: 'line', p: lines[m], pts, effort, l: long(pts) })
+        })
+        e.ink = null
+      }
+      if (e.under) { e.under.setAttribute('opacity', 0); jobs.push({ e, kind: 'fill', p: e.under }) }
+      if (e.lines) { const cut = e.makes.map((m) => m.lines.split(/(?=M)/)); if (cut[0].length && cut[0][0]) jobs.push({ e, kind: 'shade', p: e.lines, cut, l: cut[0].length * 26 }) }
+      const plain = e.lines; e.lines = null; e.shade = plain
+    }
+    let at = 0
+    for (const j of jobs) { j.at = at; j.dur = j.kind === 'fill' ? 0.16 : 0.05 + j.l / (PACE[kind] || 1500); at += j.kind === 'fill' ? 0.04 : j.dur + LIFT }
+    const whole = Math.max(0.1, at - LIFT)
+    // `dur` is the time for the whole drawing. Without it, the hand takes the time it needs.
+    const k = opt.dur ? opt.dur / whole : 1
+    for (const j of jobs) { j.at = opt.at + j.at * k; j.dur *= k }
+    const [first] = drawn
+    const hold = opt.tip && first ? tool(first.g.ownerSVGElement, kind) : null
+    const real = jobs.filter((j) => j.kind === 'line')
+    const ends = new Map()
+    const place = (j, i) => { const root = first.g.ownerSVGElement; if (!ends.has(j)) { const m = root.getScreenCTM().inverse().multiply(j.e.g.getScreenCTM()); ends.set(j, j.pts.map(([x, y]) => [m.a * x + m.c * y + m.e, m.b * x + m.d * y + m.f])) } const l = ends.get(j); const a = l[Math.floor(i)]; const b = l[Math.min(l.length - 1, Math.floor(i) + 1)]; return [lerp(a[0], b[0], i % 1), lerp(a[1], b[1], i % 1)] }
+    /** How far along its line a hand is: slow to start, quick, slow to end. Gives a place in the list of points. */
+    const along = (j, u) => { const e = (0.72 * u + 0.28 * u * u * (3 - 2 * u)) * j.effort[j.effort.length - 1]; let i = 1; while (i < j.effort.length - 1 && j.effort[i] < e) i++; return i - 1 + clamp((e - j.effort[i - 1]) / (j.effort[i] - j.effort[i - 1] || 1)) }
+    ctx.onFrame((t) => {
+      const now = T.redraw ? Math.floor(t * T.redraw + 1e-4) : 0
+      for (const e of drawn) if (e.redo) { const n = T.redraw ? Math.abs(now + e.seed) % 3 : 0; if (e.was !== n) { e.was = n; e.redo(n) } }
+      for (const j of jobs) {
+        const u = clamp((t - j.at) / j.dur)
+        if (j.kind === 'fill') { j.p.setAttribute('opacity', u); continue }
+        if (j.kind === 'shade') { const n = T.redraw ? Math.abs(now + j.e.seed) % 3 : 0; const l = j.cut[n]; const show = Math.round(u * l.length); if (j.was !== `${n}/${show}`) { j.was = `${n}/${show}`; j.p.setAttribute('d', l.slice(0, show).join('')) } continue }
+        if (u <= 0) { j.p.style.opacity = 0; continue }
+        j.p.style.opacity = T.opacity
+        if (u >= 1) { j.p.style.strokeDasharray = 'none'; continue }
+        const i = along(j, u); let l = 0
+        for (let q = 1; q <= Math.ceil(i) && q < j.pts.length; q++) l += Math.hypot(j.pts[q][0] - j.pts[q - 1][0], j.pts[q][1] - j.pts[q - 1][1]) * (q > i ? i % 1 : 1)
+        j.p.style.strokeDasharray = `${N(l * 1.02 + 1)} 99999`
+      }
+      if (!hold || !real.length) return
+      const last = real[real.length - 1]
+      const on = t >= opt.at - 0.15 && t <= last.at + last.dur + 0.2
+      hold.setAttribute('opacity', on ? 1 : 0)
+      if (!on) return
+      let n = real.findIndex((j) => t < j.at + j.dur); if (n < 0) n = real.length - 1
+      const j = real[n]
+      let p = place(j, along(j, clamp((t - j.at) / j.dur)))
+      // Between two lines the tool is in the air.
+      if (t < j.at && n > 0) { const b = real[n - 1]; const from = place(b, b.pts.length - 1); const w = clamp((t - b.at - b.dur) / Math.max(0.01, j.at - b.at - b.dur)); const s = w * w * (3 - 2 * w); p = [lerp(from[0], p[0], s) + Math.sin(w * Math.PI) * 9, lerp(from[1], p[1], s) - Math.sin(w * Math.PI) * 16] }
+      hold.setAttribute('transform', `translate(${P(...p)})`)
+    })
+    const out = drawn.map((e) => e.g)
+    /** When the last line is finished. */
+    out.end = opt.at + whole * k
+    return out
+  }
+  function tool(root, kind) {
+    const g = svg('g', { 'data-ready': 1 }, root)
     if (kind === 'chalk') svg('path', { d: 'M-8 -6L10 -22L92 -118L74 -134L-10 -34Z', fill: '#fbf8ee', stroke: '#c9c6ba', 'stroke-width': 4, 'stroke-linejoin': 'round' }, g)
     else {
       const body = { pencil: '#e8b33a', pen: '#2743a6', marker: '#e23c33' }[kind]
@@ -156,6 +229,14 @@
       svg('path', { d: 'M0 0L7 -18L17 -11Z', fill: '#2a2622' }, g)
       svg('path', { d: 'M18 -46L46 -26L206 -254L178 -274Z', fill: body, stroke: '#2a2622', 'stroke-width': 4, 'stroke-linejoin': 'round' }, g)
     }
+    return g
+  }
+  /** The tool itself, moving along the line it is drawing. */
+  function tipOver(ctx, drawn, opt, each, dur) {
+    const first = drawn.find((e) => e.g.isConnected)
+    if (!first) return
+    const root = first.g.ownerSVGElement
+    const g = tool(root, opt.tool || 'pencil')
     const to = root.getScreenCTM().inverse()
     const paths = drawn.map((e) => { const m = to.multiply(e.g.getScreenCTM()); return e.runs[0].pts.map(([x, y]) => [m.a * x + m.c * y + m.e, m.b * x + m.d * y + m.f]) })
     const end = opt.at + (drawn.length - 1) * each + dur
@@ -240,7 +321,7 @@
     const g = svg('g', id ? { 'data-el': id } : {}, spot)
     const width = (o.width || T.width) / k
     for (const [d, kind] of def) svg('path', { d, fill: kind === 'f' ? o.fill || (o.tool === 'marker' ? '#ffd23f' : 'paper') : kind === 'p' ? 'paper' : 'none', stroke: kind === 'c' && o.fill ? o.fill : o.color || T.color, 'stroke-width': N(width), ...(kind === 'f' && o.hatch ? { 'data-hatch': o.hatch === true ? `52 ${N(T.gap / k)}` : o.hatch, 'data-hatch-color': o.hatchColor || o.color || T.color } : {}) }, g)
-    sketch(ctx, g, { tool: o.tool, wander: T.wander / k, paper: o.paper, at: o.at, dur: o.dur, each: o.each, redraw: o.redraw, tip: o.tip, gap: T.gap / k })
+    sketch(ctx, g, { tool: o.tool, wander: T.wander / k, paper: o.paper, at: o.at, dur: o.dur, each: o.each, redraw: o.redraw, tip: o.tip, one: o.one, gap: T.gap / k })
     return g
   }
 
@@ -350,7 +431,7 @@
       const raise = clamp(s.brow)
       const inner = R * (0.1 * cross - 0.11 * worry * (1 - cross))
       rest.setAttribute('d', [-0.28, 0.26].map((x, i) => { const bx = cx + x * R; const by = cy - R * (0.3 + raise * 0.14); return `M${P(bx - R * 0.15, by + (i ? inner : -inner))}L${P(bx + R * 0.15, by + (i ? -inner : inner))}` }).join('') + `M${P(cx + R * 0.02, cy + R * 0.12)}l${P(R * 0.07, R * 0.1)}l${P(-R * 0.08, R * 0.03)}` + (o.extras.includes('glasses') ? [-0.28, 0.26].map((x) => `M${P(cx + (x - 0.19) * R, cy)}a${P(R * 0.19, R * 0.19)} 0 1 0 ${P(R * 0.38, 0)}a${P(R * 0.19, R * 0.19)} 0 1 0 ${P(-R * 0.38, 0)}`).join('') : '') + (o.extras.includes('moustache') ? `M${P(cx - R * 0.3, cy + R * 0.42)}Q${P(cx - R * 0.1, cy + R * 0.22)} ${P(cx, cy + R * 0.34)}Q${P(cx + R * 0.1, cy + R * 0.22)} ${P(cx + R * 0.3, cy + R * 0.42)}` : ''))
-      const open = clamp(s.jaw + s.talk * Math.abs(Math.sin(t * 9.4 + seed) * 0.6 + Math.sin(t * 15.1) * 0.4))
+      const open = RM.open(s, t, seed)
       const my = cy + R * (o.extras.includes('moustache') ? 0.52 : 0.46)
       const mw = R * lerp(0.22, 0.15, open)
       mouth.setAttribute('d', open > 0.08 ? trail(Array.from({ length: 12 }, (_, i) => [cx + Math.cos(i * 0.571) * mw, my + Math.sin(i * 0.571) * R * 0.17 * open + R * 0.04]), { wander: amp * 0.4, seed: b }) + 'Z' : `M${P(cx - mw, my - s.mood * R * 0.07)}Q${P(cx, my + s.mood * R * 0.25)} ${P(cx + mw, my - s.mood * R * 0.07)}`)

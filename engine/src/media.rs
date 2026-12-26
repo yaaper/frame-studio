@@ -92,12 +92,12 @@ pub fn import_image(id: &str, src: &Path) -> Res<(String, String)> {
     Ok((rel, title(src)))
 }
 pub fn clip(kind: &str, name: &str, file: &str, source: f64) -> Audio {
-    Audio { id: uid(5), kind: kind.into(), name: name.into(), file: file.into(), scene_id: None, start: 0.0, offset: 0.0, duration: source, source, volume: 1.0, fade_in: 0.0, fade_out: 0.0, muted: false, raw: None, speed: 1.0, level: false, clean: false, dip: 0.0, speech: vec![], said: vec![] }
+    Audio { id: uid(5), kind: kind.into(), name: name.into(), file: file.into(), scene_id: None, start: 0.0, offset: 0.0, duration: source, source, volume: 1.0, fade_in: 0.0, fade_out: 0.0, muted: false, raw: None, speed: 1.0, level: false, clean: false, dip: 0.0, speech: vec![], said: vec![], loud: String::new() }
 }
 /// A voice that has been listened to: it knows where it speaks and, when the words are known, when each of them begins.
 pub fn voice(id: &str, name: &str, file: &str, source: f64, words: &str) -> (Audio, Heard) {
     let h = speech::hear(&at(id, file), words);
-    (Audio { speech: h.speech.clone(), said: h.said.clone(), ..clip("narration", name, file, source) }, h)
+    (Audio { speech: h.speech.clone(), said: h.said.clone(), loud: h.loud.clone(), ..clip("narration", name, file, source) }, h)
 }
 /// Speed, levelling and noise reduction are worked into a new file, so what is heard here is exactly what is exported. The recording itself is never touched.
 pub fn treat(id: &str, a: &Audio, patch: &Value) -> Res<Audio> {
@@ -131,8 +131,9 @@ pub fn treat(id: &str, a: &Audio, patch: &Value) -> Res<Audio> {
     let (mut heard, mut said) = (a.speech.clone(), a.said.clone());
     for s in &mut heard { s.from *= k; s.to *= k }
     for w in &mut said { w.at *= k }
+    let loud = if a.loud.is_empty() { String::new() } else { speech::hear(&at(id, &file), "").loud };
     let offset = (a.offset * k).min((source - 0.05).max(0.0));
-    Ok(Audio { speed, level, clean, file, raw: (!plain).then_some(raw), source, offset, duration: (a.duration * k).min(source - offset).max(0.05), speech: heard, said, ..a.clone() })
+    Ok(Audio { speed, level, clean, file, raw: (!plain).then_some(raw), source, offset, duration: (a.duration * k).min(source - offset).max(0.05), speech: heard, said, loud, ..a.clone() })
 }
 /// Something to show Claude next to a request: a picture, or a page of notes.
 pub fn attach(id: &str, src: &Path) -> Res<Value> {

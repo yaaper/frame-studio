@@ -17,7 +17,7 @@ export type Draft = Omit<Brief, 'style'> & { style: string }
 export function blankDraft(last = STYLES[0].id, s?: Settings | null): Draft {
   const { style: fixed, ...film } = s?.film ?? { style: '', seconds: 30, aspect: '9:16' as const, captions: 'auto' as const, language: 'English', music: 'auto', sfx: true, pacing: 'balanced' as const, pictures: false }
   const style = fixed || last
-  return { story: '', title: '', message: '', format: null, colors: '', narration: styleById(style).narrated, ...film, style }
+  return { story: '', title: '', message: '', format: null, colors: '', narration: styleById(style).narrated, approve: true, ...film, style }
 }
 
 /** live.project is the film itself, and the only thing that is saved. Everything else here is about what is on screen. */

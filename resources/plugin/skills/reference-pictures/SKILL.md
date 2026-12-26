@@ -18,7 +18,7 @@ Write `pictures.json`:
 ```
 
 - Three to six pictures. Each has to answer a question that you could not answer well from memory.
-- `person`: one for each main character, alone. `thing`: a prop the story turns on. `place`: a setting that is used more than once. `moment`: the hook, or the one frame the film is remembered for.
+- `person`: one for each main character, alone, whole from the hat to the shoes even if the film never shows the legs, arms a little away from the body, in the clothes of most scenes. What they hold in one scene only does not belong in the picture. `thing`: a prop the story turns on. `place`: a setting that is used more than once. `moment`: the hook, or the one frame the film is remembered for.
 - Every prompt stands alone. The program knows nothing about the film and does not see the other pictures: say who or what, age, build, clothes, light, colours as hex values from your palette.
 - Describe the drawing style of this film's look in one sentence, the same sentence in every prompt.
 - No lettering, no brands, no living person's likeness, no other artist's or studio's name.
@@ -29,8 +29,8 @@ Write `pictures.json`:
 Read each picture before the first scene that uses it. Take over what a picture does better than words: the silhouette, the proportions, where the light comes from, how things overlap, which few details make it this thing and no other.
 
 - **The look wins.** Redraw in the technique of this film. A chalk film stays chalk, a stick figure stays a stick figure and takes over only hat, hair, height and posture.
-- **People who walk, sit and act** are kit figures. Set their cast fields after the picture, so the same person is there in every scene.
-- **Shapes.** Some pictures also have a drawing, `pictures/<id>.svg`, with a group for each part. It is yours to use: copy the groups you need into the scene's SVG, place them with a `transform` on a group around them, recolour them to the palette, and move them with `s.tl`. Turn a limb around its joint with `origin: 'x y'`. Best for close-ups, props and people who stand and only move an arm or the head.
-- Ids are private to each scene. Copy only what the frame shows, and leave out what nobody can see at that size.
+- **Shapes.** People and things may also have a drawing in parts, `parts/<id>.svg`. It is a shared drawing, load reel:shared-drawings. Use it with `s.place`, and people with `look: 'drawn'`, wherever the look has outlines and flat colour or cut paper. Never paste its shapes into a scene.
+- Before the first scene, look at each drawing you will use. Repair it in place only if a part is missing that has to move. Do not draw it again: other colours come with `colors`, parts that are not needed go with `without`.
+- **In every other look**, people are kit figures. Set their cast fields after the picture, so the same person is there in every scene.
 - A `moment` is for composition and light. Who somebody is comes from the `person` picture.
 - When a picture and the story disagree, the story is right.

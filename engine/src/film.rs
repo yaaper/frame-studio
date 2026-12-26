@@ -70,6 +70,17 @@ fn spoken(p: &Project, s: &Scene) -> Vec<(String, f64)> {
     l.sort_by(|a, b| a.1.total_cmp(&b.1));
     l
 }
+/// How far a speaking mouth is open while a scene is on, 25 times a second of the scene's own time.
+fn loud(p: &Project, s: &Scene) -> String {
+    let from = scene_start(p, &s.id);
+    let voices: Vec<(&Audio, f64)> = p.audio.iter().filter(|a| a.kind == "narration" && !a.muted && !a.loud.is_empty()).map(|a| (a, abs_start(p, a.scene_id.as_deref(), a.start) - from)).filter(|(a, at)| *at < s.duration && at + a.duration > 0.0).collect();
+    if voices.is_empty() { return String::new() }
+    let n = (s.authored * crate::speech::LOUD).ceil() as usize;
+    (0..n).map(|i| {
+        let t = i as f64 / crate::speech::LOUD / speed(s);
+        voices.iter().filter(|(a, at)| t >= *at && t < at + a.duration).filter_map(|(a, at)| a.loud.as_bytes().get(((t - at + a.offset) * crate::speech::LOUD) as usize)).max().map_or('0', |b| *b as char)
+    }).collect()
+}
 /// How much faster the time of a scene runs than the time of the film.
 fn speed(s: &Scene) -> f64 { if s.fit == "hold" { 1.0 } else { s.authored / s.duration } }
 /// The same words in the scene's own time, which is what a drawing needs.
@@ -92,6 +103,12 @@ pub fn mix_list(p: &Project) -> Vec<Clip> {
     }).collect()
 }
 
+/// Whether a scene asks for a shared drawing by its name.
+pub fn uses(scene: &str, part: &str) -> bool { ['\'', '"', '`'].iter().any(|q| scene.contains(&format!("{q}{part}{q}"))) }
+/// The same for people, whose cast entry may name another drawing.
+pub fn shares(p: &Project, scene: &str, part: &str) -> bool {
+    uses(scene, part) || p.direction.as_ref().and_then(|d| d.get("cast")).and_then(Value::as_object).is_some_and(|c| c.iter().any(|(who, x)| x.get("drawing").and_then(Value::as_str) == Some(part) && uses(scene, who)))
+}
 /// `?solo=scene-002` plays one scene, `?export` turns on frame marks.
 pub fn page(p: &Project, sources: &IndexMap<String, String>, quality: f64) -> String {
     let style = look(&p.brief.style);
@@ -118,15 +135,21 @@ pub fn page(p: &Project, sources: &IndexMap<String, String>, quality: f64) -> St
         let mut one = json!({"duration": s.authored, "slot": s.duration, "fit": s.fit, "overrides": s.overrides, "text": text});
         let words = said(p, s);
         if !words.is_empty() { one["said"] = json!(words) }
+        let voice = loud(p, s);
+        if !voice.is_empty() { one["loud"] = json!(voice) }
         scenes.insert(s.id.clone(), one);
     }
     let shown: Vec<Value> = layers.iter().map(|l| { let mut l = (*l).clone(); l.duration = l.duration.min(end - l.start); json!(l) }).collect();
     let captions: Vec<Value> = p.captions.iter().filter(|_| words).map(|c| (c, four(abs_start(p, c.scene_id.as_deref(), c.start)))).filter(|(c, at)| !c.text.trim().is_empty() && *at < end)
         .map(|(c, at)| { let mut v = json!({"id": c.id, "text": c.text.trim(), "start": at, "duration": c.duration}); if !c.at.is_empty() { v["at"] = json!(c.at) } v }).collect();
-    let film = json!({
+    // Only the shared drawings that a scene asks for. A film without any gets the same page as before there were any.
+    let parts: Map<String, Value> = p.parts.iter().filter(|x| drawn.iter().any(|(_, _, t)| shares(p, t, &x.id))).filter_map(|x| std::fs::read_to_string(crate::store::at(&p.id, &x.file)).ok().map(|t| (x.id.clone(), Value::from(t)))).collect();
+    let extra = if parts.is_empty() { "" } else { "\n<script src=\"assets/lib/drawn.js\"></script>" };
+    let mut film = json!({
         "width": p.width, "height": p.height, "fps": p.fps, "quality": quality, "duration": four(end), "order": order, "cast": p.direction.as_ref().and_then(|d| d.get("cast").cloned()).unwrap_or(json!({})), "fonts": used, "scenes": scenes, "layers": shown,
         "captionLook": cs.look, "captionAccent": cs.accent, "captionColor": cs.color, "captions": captions, "audio": mix_list(p)
     });
+    if !parts.is_empty() { film["parts"] = Value::Object(parts) }
     let part = |i: usize| f64::from(u8::from_str_radix(&cs.color[i..i + 2], 16).unwrap_or(0));
     let behind = if part(1) * 0.3 + part(3) * 0.59 + part(5) * 0.11 > 128.0 { "#141615" } else { "#f5f1e6" };
     let weight = |usual: &str| cs.weight.map_or(usual.to_string(), num);
@@ -162,7 +185,7 @@ html,body{{margin:0;background:#000;overflow:hidden}}
 <script src="assets/lib/hand.js"></script>
 <script src="assets/lib/world.js"></script>
 <script src="assets/lib/scrap.js"></script>
-<script src="assets/lib/paper.js"></script>
+<script src="assets/lib/paper.js"></script>{extra}
 </head>
 <body>
 <div id="stage"></div>

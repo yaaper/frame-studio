@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import type { LibraryItem } from '../../../shared/api'
+import type { Idea, LibraryItem } from '../../../shared/api'
 import { FORMATS, MAX_SECONDS, MIN_SECONDS } from '../../../shared/model'
 import { STYLES, type VideoStyle } from '../../../shared/styles'
 import { attempt, call } from '../lib/bridge'
@@ -28,6 +28,26 @@ export function useDrawFilm() {
     setBusy(false)
   }
   return { start, busy, enough }
+}
+/** Stories to choose from, for a day without one. What is typed already gives them a direction. */
+export function Ideas() {
+  const claude = useStudio((s) => s.claude)
+  const [list, setList] = useState<Idea[]>([])
+  const [busy, setBusy] = useState(false)
+  const think = async () => {
+    if (claude.state !== 'ready') { toast(claude.detail || 'Connect Claude Code first', 'error'); goSettings('claude'); return }
+    const { style, seconds, story } = get().draft
+    setBusy(true)
+    const got = await attempt('claude.ideas', { style, seconds, wish: list.some((i) => i.story === story) ? '' : story })
+    setBusy(false)
+    if (got?.length) setList(got)
+  }
+  return (
+    <div className="ideas">
+      <div className="ideas-head"><Button kind="quiet" busy={busy} onClick={() => void think()}>{busy ? 'Thinking of stories' : list.length ? 'Other ideas' : 'Give me ideas'}</Button>{busy && <span className="quiet">About a minute</span>}</div>
+      {list.length > 0 && <ul aria-label="Ideas">{list.map((i) => <li key={i.title}><button type="button" onClick={() => setDraft({ story: i.story })}><strong>{i.title}</strong><span>{i.hook}</span></button></li>)}</ul>}
+    </div>
+  )
 }
 export function LengthPicker() {
   const seconds = useStudio((s) => s.draft.seconds)
@@ -99,6 +119,7 @@ export function MoreSettings() {
       <div className="field switches">
         <Switch on={d.sfx} onChange={(sfx) => setDraft({ sfx })}>Sound effects</Switch>
         <Switch on={d.narration} onChange={(narration) => setDraft({ narration })} hint={d.narration && !voice ? 'No voice is set up, so the words will appear as captions' : undefined}>Narration</Switch>
+        <Switch on={!!d.approve} onChange={(approve) => setDraft({ approve })} hint="For a short idea. A finished script is kept word for word and drawn at once">Show me the plan first</Switch>
         <Switch on={!!d.pictures} onChange={(on) => setDraft({ pictures: on })} hint={!d.pictures ? undefined : pictures ? 'Drawn first, for Claude to look at. The film itself stays code' : 'No picture program is set up yet. Add one in Settings'}>Reference pictures</Switch>
       </div>
     </div>

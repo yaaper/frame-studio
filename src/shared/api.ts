@@ -98,6 +98,8 @@ export interface ExportState {
   frame: number; frames: number; elapsed: number; eta: number | null
   file: string | null; bytes: number | null; seconds: number | null; checks: string[]; error: string | null
 }
+export interface RawMaterial { id: string; name: string; film: boolean; bytes: number }
+export interface Idea { title: string; hook: string; story: string }
 export interface LibraryItem {
   id: string; kind: 'music' | 'sfx' | 'narration' | 'image' | 'scene'
   name: string; note: string; url: string; duration: number; builtIn: boolean; source: string; style?: string
@@ -137,11 +139,17 @@ export interface Calls {
   'storage.use': [{ what: FolderKind; dir: string; bring: boolean }, { settings: Settings; moved: number; stayed: number }]
   'storage.stop': [void, void]
   'storage.open': [{ what: FolderKind }, void]
-  'storage.usage': [void, { projects: number; caches: number; exports: number }]
+  'storage.usage': [void, { projects: number; raw: number; caches: number; exports: number }]
   'storage.clean': [void, { freed: number }]
+  /** What films were made from. film is false for a folder that holds nothing else. */
+  'storage.raw': [void, RawMaterial[]]
+  /** Deletes the raw material of these projects for good. The films stay. */
+  'storage.clearRaw': [{ ids: string[] }, { freed: number }]
   'claude.check': [void, ClaudeStatus]
   'claude.login': [void, { started: boolean; url: string | null; detail: string }]
   'claude.test': [void, ClaudeStatus]
+  /** A few stories to choose from, for someone who has none. wish is what they typed so far. */
+  'claude.ideas': [{ style: string; seconds: number; wish: string }, Idea[]]
   'projects.list': [void, ProjectCard[]]
   'projects.create': [Brief, { id: string }]
   'projects.open': [{ id: string }, LiveProject]
@@ -184,7 +192,7 @@ export interface Calls {
   'export.kit': [{ id: string }, { label: { needed: boolean; text: string }; files: string[] }]
 }
 export const CALLS = [
-  'window.full', 'app.info', 'app.diagnostics', 'settings.get', 'settings.set', 'settings.reset', 'settings.pick', 'storage.places', 'storage.choose', 'storage.use', 'storage.stop', 'storage.open', 'storage.usage', 'storage.clean', 'claude.check', 'claude.login', 'claude.test',
+  'window.full', 'app.info', 'app.diagnostics', 'settings.get', 'settings.set', 'settings.reset', 'settings.pick', 'storage.places', 'storage.choose', 'storage.use', 'storage.stop', 'storage.open', 'storage.usage', 'storage.clean', 'storage.raw', 'storage.clearRaw', 'claude.check', 'claude.login', 'claude.test', 'claude.ideas',
   'projects.list', 'projects.create', 'projects.open', 'projects.rename', 'projects.duplicate', 'projects.delete', 'projects.import', 'projects.reveal',
   'project.op', 'project.undo', 'project.redo', 'project.act', 'project.stop', 'project.dismiss', 'project.attach', 'project.snapshot', 'project.versions', 'project.snapshots', 'project.restore',
   'audio.import', 'audio.use', 'audio.peaks', 'audio.treat', 'audio.speak', 'layer.image', 'library.list', 'library.import', 'library.delete', 'library.saveScene', 'library.useScene',

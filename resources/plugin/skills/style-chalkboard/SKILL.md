@@ -10,7 +10,7 @@ description: The Chalkboard look. One idea drawn in chalk stroke by stroke with 
 
 **Chalk.** White `#f4f0e2` for structure. Yellow `#ffd76a` for the thing that matters. Blue `#8fd0ff` or red `#ff9d8a` for the comparison. Two colours beside white in a scene, and each keeps its meaning all film. Lines 8 px, the important one 12 to 14.
 
-**Drawing on.** `s.sketch('.graph', { tool: 'chalk', at, dur, each })` in the order a hand would do it: axis, line, label. `tip: true` on the one stroke that matters. A stroke takes 0.4 to 1.2 s, a long curve up to 3. Something is already on the board at frame 0: a title, half a diagram, the question.
+**Drawing on.** `s.sketch('.graph', { tool: 'chalk', at, dur, each })` in the order a hand would do it: axis, line, label. Use `one: true`, so that one line follows the other and the chalk lifts in between. `tip: true` on the one drawing that matters. Order the shapes in the SVG as a hand would draw them. A stroke takes 0.4 to 1.2 s, a long curve up to 3. Something is already on the board at frame 0: a title, half a diagram, the question.
 
 **Build, do not replace.** Neighbouring scenes may keep the same drawing in the same place and add to it. Wipe the board (a cut) only for a new part of the idea.
 

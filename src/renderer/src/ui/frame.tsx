@@ -45,7 +45,8 @@ export const StateWord = ({ state }: { state: Scene['state'] }) => <span classNa
 export const Blank = ({ n, s, onRetry }: { n: number; s: Scene; onRetry?: () => void }) => (
   <span className="blank" data-state={s.state}>
     <span className="blank-n">{String(n).padStart(2, '0')}</span>
-    <span className="blank-text">{s.state === 'failed' ? (s.problems[0] ?? 'This scene could not be drawn.') : s.description}</span>
+    <span className="blank-text">{s.state === 'failed' ? (s.problems[0] ?? 'This scene could not be drawn.') : s.plan?.picture || s.description}</span>
+    {s.state !== 'failed' && s.plan?.words && <span className="blank-said">“{s.plan.words}”</span>}
     {s.state === 'failed' && onRetry && <button type="button" className="btn btn-plain" onClick={(e) => { e.stopPropagation(); onRetry() }}><span>Try again</span></button>}
   </span>
 )

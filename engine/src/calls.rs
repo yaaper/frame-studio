@@ -53,8 +53,8 @@ static SHAPES: LazyLock<HashMap<&'static str, Option<Shape>>> = LazyLock::new(||
     HashMap::from([
         ("window.full", Some(obj(vec![("on", Bool)]))), ("app.info", None), ("app.diagnostics", Some(obj(vec![("projectId", maybe(pid()))]))),
         ("settings.get", None), ("settings.set", Some(S::patch_shape())), ("settings.reset", None), ("settings.pick", Some(obj(vec![("what", one(&["claudePath"]))]))),
-        ("storage.places", None), ("storage.choose", Some(obj(vec![what(), ("usual", maybe(Bool))]))), ("storage.use", Some(obj(vec![what(), ("dir", Text(1, 500)), ("bring", Bool)]))), ("storage.stop", None), ("storage.open", Some(obj(vec![what()]))), ("storage.usage", None), ("storage.clean", None),
-        ("claude.check", None), ("claude.login", None), ("claude.test", None),
+        ("storage.places", None), ("storage.choose", Some(obj(vec![what(), ("usual", maybe(Bool))]))), ("storage.use", Some(obj(vec![what(), ("dir", Text(1, 500)), ("bring", Bool)]))), ("storage.stop", None), ("storage.open", Some(obj(vec![what()]))), ("storage.usage", None), ("storage.clean", None), ("storage.raw", None), ("storage.clearRaw", Some(obj(vec![("ids", list(pid(), 1, 500))]))),
+        ("claude.check", None), ("claude.login", None), ("claude.test", None), ("claude.ideas", Some(obj(vec![("style", item()), ("seconds", Num(crate::model::MIN_SECONDS, crate::model::MAX_SECONDS)), ("wish", crate::shape::text(8000))]))),
         ("projects.list", None), ("projects.create", Some(brief(Some(crate::looks::on_offer())))), ("projects.open", id()), ("projects.rename", with(vec![("name", Text(1, 100))])), ("projects.duplicate", id()), ("projects.delete", id()), ("projects.import", None), ("projects.reveal", id()),
         ("project.op", with(vec![("op", Any), ("live", maybe(Bool)), ("merge", maybe(words(80)))])), ("project.undo", id()), ("project.redo", id()), ("project.act", with(vec![("action", act())])), ("project.stop", id()), ("project.dismiss", id()), ("project.attach", id()),
         ("project.snapshot", with(vec![("label", Text(1, 120))])), ("project.versions", with(vec![("sceneId", scene_id())])), ("project.snapshots", id()), ("project.restore", with(vec![("file", crate::shape::like(40, r"\A\d+\.json\z"))])),
@@ -74,12 +74,14 @@ fn may_export_to(dir: &str) -> bool { dir == settings().export_dir || PICKED.loc
 
 fn background(f: impl FnOnce() -> Res + Send + 'static) { std::thread::spawn(move || if let Err(e) = f() { log(e.to_string()); bus::toast(store::plainly(&e), true) }); }
 fn told(s: claude::Status) -> Value { bus::send("claude.status", &s); json!(s) }
-fn is_cache(f: &Path) -> bool {
+/// What the app can make again. Raw material is never that, whatever its files are called.
+fn is_cache(root: &Path, f: &Path) -> bool {
+    if f.strip_prefix(root).is_ok_and(|r| r.components().nth(1).is_some_and(|c| c.as_os_str() == "raw")) { return false }
     let t = text(f).replace('\\', "/");
     let name = base_name(&t);
     (t.contains("/logs/") && name.ends_with(".jsonl")) || (t.contains("/previews/") && name.starts_with("peaks-")) || t.contains("/incoming/") || matches!(name.as_str(), "film-check.html" | "film-export.html") || t.contains("/stage/review/")
 }
-fn sweep(dir: &Path) { for n in files::names(dir) { let f = dir.join(n); let Ok(m) = std::fs::symlink_metadata(&f) else { continue }; if m.is_dir() { sweep(&f) } else if m.is_file() && is_cache(&f) { remove(&f) } } }
+fn sweep(root: &Path, dir: &Path) { for n in files::names(dir) { let f = dir.join(n); let Ok(m) = std::fs::symlink_metadata(&f) else { continue }; if m.is_dir() { sweep(root, &f) } else if m.is_file() && is_cache(root, &f) { remove(&f) } } }
 fn reachable() -> Res { match storage::trouble("projectsDir") { Some(why) => no(format!("Your films folder is not there. {why}")), None => Ok(()) } }
 fn add_clip(id: &str, a: &Audio) -> Res { store::edit(id, Op::read(&json!({"type": "audio.add", "clip": a}))?, false, None) }
 fn placed(id: &str, a: Audio, at: f64, follow: bool) -> Res { let (scene_id, start) = anchor(&store::project(id)?, at, follow); add_clip(id, &Audio { scene_id, start, ..a }) }
@@ -181,10 +183,13 @@ pub fn call(desk: &dyn Desk, name: &str, payload: Option<Value>) -> Res<Value> {
         }
         "storage.stop" => { storage::stop_moving(); Ok(Value::Null) }
         "storage.open" => { if let Some(why) = storage::trouble(s("what")) { return no(why) } let d = storage::now_at(s("what")); std::fs::create_dir_all(&d)?; done(desk.open(&d)) }
-        "storage.usage" => { let d = storage::now_at("projectsDir"); let caches = size_of(&d, &is_cache); Ok(json!({"projects": size_of(&d, &|_| true) - caches, "caches": caches, "exports": size_of(&storage::now_at("exportDir"), &|_| true)})) }
-        "storage.clean" => { if store::is_busy() || X::is_exporting() { return no("Wait until the current work is finished") } let d = storage::now_at("projectsDir"); let freed = size_of(&d, &is_cache); sweep(&d); Ok(json!({"freed": freed})) }
+        "storage.usage" => { let d = storage::now_at("projectsDir"); let caches = size_of(&d, &|f| is_cache(&d, f)); let raw: f64 = storage::raw().iter().filter_map(|r| r["bytes"].as_f64()).sum(); Ok(json!({"projects": size_of(&d, &|_| true) - caches - raw, "raw": raw, "caches": caches, "exports": size_of(&storage::now_at("exportDir"), &|_| true)})) }
+        "storage.clean" => { if store::is_busy() || X::is_exporting() { return no("Wait until the current work is finished") } let d = storage::now_at("projectsDir"); let freed = size_of(&d, &|f| is_cache(&d, f)); sweep(&d, &d); Ok(json!({"freed": freed})) }
+        "storage.raw" => Ok(json!(storage::raw())),
+        "storage.clearRaw" => { if store::is_busy() || X::is_exporting() { return no("Wait until the current work is finished") } let ids: Vec<String> = serde_json::from_value(a["ids"].clone())?; Ok(json!({"freed": storage::clear_raw(&ids)?})) }
         "claude.check" => Ok(told(claude::check())),
         "claude.test" => Ok(told(claude::test())),
+        "claude.ideas" => Ok(json!(crate::ideas::think(s("style"), a["seconds"].as_f64().unwrap_or(30.0), s("wish"))?)),
         "claude.login" => { let r = claude::login()?; if let Some(u) = r["url"].as_str().filter(|u| claude::is_sign_in(u)) { desk.browse(u) } Ok(r) }
         "projects.list" => Ok(json!(store::list())),
         "projects.create" => { reachable()?; let id = store::create(serde_json::from_value(a.clone())?)?; let k = id.clone(); background(move || P::produce(&k)); Ok(json!({"id": id})) }

@@ -24,7 +24,7 @@ pub static OP: LazyLock<Shape> = LazyLock::new(|| {
         ("scene.mark", obj(vec![kind("scene.mark"), id(), ("element", key()), ("patch", obj(part(vec![("name", or_null(Text(1, 60))), ("locked", Bool)])))])),
         ("split", obj(vec![kind("split"), ("what", one(&["audio", "caption", "layer"])), ("id", key()), ("at", Num(0.0, 3600.0)), ("as", key())])),
         ("audio.add", obj(vec![kind("audio.add"), ("clip", obj(audio_fields()))])),
-        ("audio.patch", obj(vec![kind("audio.patch"), ("id", key()), ("patch", less(audio_fields(), &["id", "file", "source", "raw", "speed", "level", "clean", "speech", "said"]))])),
+        ("audio.patch", obj(vec![kind("audio.patch"), ("id", key()), ("patch", less(audio_fields(), &["id", "file", "source", "raw", "speed", "level", "clean", "speech", "said", "loud"]))])),
         ("audio.delete", obj(vec![kind("audio.delete"), ("id", key())])),
         ("track.mute", obj(vec![kind("track.mute"), ("kind", one(AUDIO_KINDS)), ("muted", Bool)])),
         ("track.hide", obj(vec![kind("track.hide"), ("kind", one(HIDEABLE)), ("hidden", Bool)])),

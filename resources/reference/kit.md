@@ -12,6 +12,9 @@
 | `s.svg(tag, attrs, parent)` | Make an SVG node |
 | `s.said('ticket', { nth, or })` | The second at which the voice says that word, or those words in a row. `nth: 2` for the second time. `or` is used when nobody says it |
 | `s.hit('cup lands', t)` | Marks a moment that can be heard, and gives `t` back. The sound of the film is built for these moments |
+| `s.check('hand on the lock', t)` | Marks a moment that has to be right, for the review, and gives `t` back |
+| `s.place(parent, 'suitcase', { x, y, width })` | Puts a shared drawing from `parts/` into the scene, see reel:shared-drawings |
+| `s.loud(t)` | How loud the voice is, 0 to 1. Nothing when there is no voice |
 | `s.onFrame((t) => …)` | Runs for every frame with scene time. Draw from `t` alone, never from the last frame |
 
 ## Timeline
@@ -33,7 +36,7 @@
 
 The parent is an SVG `<g>`. `girl` is looked up in `cast` in `creative-direction.json`, so the same person looks the same in every scene. `x, y` is where the feet touch the ground. Feet stay grounded in every pose.
 
-Cast fields: `build` adult | child | elder, `height` in px (500 to 760 fills a frame well, 250 to 400 for distance), `look` ink | solid (toon, stick, pencil and chalk are described under Cartoon people, comic under Scrapbook), `color`, `paper` (face fill for ink), `accent`, `hair` none | tuft | bob | bun | long | cap | hat | beanie | hood, `outfit` none | coat | dress | shirt, `extras` any of beard, glasses, scarf, backpack, `stroke` (ink line width), `rim` { color, dx, dy } for a lit edge on solid figures.
+Cast fields: `build` adult | child | elder, `height` in px (500 to 760 fills a frame well, 250 to 400 for distance), `look` ink | solid (toon, stick, pencil and chalk are described under Cartoon people, comic under Scrapbook, drawn for people from `parts/` in reel:shared-drawings), `color`, `paper` (face fill for ink), `accent`, `hair` none | tuft | bob | bun | long | cap | hat | beanie | hood, `outfit` none | coat | dress | shirt, `extras` any of beard, glasses, scarf, backpack, `stroke` (ink line width), `rim` { color, dx, dy } for a lit edge on solid figures.
 
 Second and later copies of the same person need `{ name: 'girl-2' }`.
 
@@ -82,7 +85,7 @@ Looks `toon` (thick outline, colour, for sets), `stick` (bold marker), `pencil` 
 - Colours: `skin`, `shirt` (the outfit's main colour), `sleeve`, `trousers`, `shoes`, `gloves`, `accent`, `hairColor`, `hatColor`.
 - `extras` backpack, cape, scarf, glasses, moustache, beard, blush. `girth` 0.8 to 1.4 for thin and round people.
 - More poses: wave, cheer, think, shrug, hips, scared, salute, dig, push. More pose values: `brow` (-1 angry to 1 worried), `jaw` (0 to 1, mouth open).
-- `fig.talk({ at, dur })` moves the mouth. `fig.brow(v, { at })`. `fig.hop({ at, h, times })` jumps, h in px (metres in a world).
+- `fig.talk({ at, dur })` moves the mouth, with the recorded voice if there is one. `fig.brow(v, { at })`. `fig.hop({ at, h, times })` jumps, h in px (metres in a world).
 - `fig.emote('!', { at, dur, side: 1 })` beside the head. Known: ?, !, sweat, heart, spark, anger, idea, zzz, x.
 
 Animals: `s.animal('.group', 'dog', { x, y, height, pose: 'sit', facing: 1, color, collar })`. Kinds: dog, cat, fox, wolf, horse, cow, pig, sheep, bear, lion, elephant, bird. Poses: stand, sit, lie, sniff, lookUp, lookDown, proud, sad, bark. They `walk({ to, at, dur, run })`, `face`, `pose(name, { at, dur })`, and `hold(node)` in the mouth. A bird has `fly(true, { at })` instead of poses and walking.
@@ -116,7 +119,7 @@ The world is one element called `world`. Figures, animals and things you `stand`
 ## Drawing by hand
 
 - `s.sheet('paper')` lays the page under the scene and its grain over it: white, paper, notebook, grid, kraft, board, slate.
-- `s.sketch('.house', { tool, color, width, at, dur, each, tip })` redraws plain SVG shapes with a `pencil`, `chalk`, `marker` or `pen`. Without `at` the drawing is simply there. With `at` it is drawn in order. `tip: true` shows the tool.
+- `s.sketch('.house', { tool, color, width, at, dur, each, tip })` redraws plain SVG shapes with a `pencil`, `chalk`, `marker` or `pen`. Without `at` the drawing is simply there. With `at` it is drawn in order. `tip: true` shows the tool. With `one: true` it is drawn one line after another by a hand that lifts in between: `dur` is then the time for the whole drawing, or leave it out and the hand takes the time it needs. `s.sketch(…).end` says when it is done.
 - On the shapes: `fill="paper"` covers what is behind, `stroke` and `stroke-width` are kept, `data-hatch="52 13"` shades with strokes (angle, gap), `data-hatch-color`, `data-hatch-opacity`.
 - Shapes are replaced when you call `sketch`, so animate their group, not the shapes.
 - `s.doodle('.props', 'bulb', { x, y, size, tool, color, fill, at, dur, tip, turn, name })` places a small ready drawing, centred on x, y. Give it a `name` to make it editable. Known: arrow, curve, cross, check, ring, underline, question, bang, bulb, heart, broken, star, bolt, fire, clock, coin, cash, phone, laptop, book, door, window, house, tree, cloud, rain, sun, moon, sign, bubble, thought, brain, up, down, bars, lock, key, lens, cup, bed, desk, chair, grave, skull, crown, gift, car, globe, flag, crowd.

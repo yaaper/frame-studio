@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react'
-import type { Diagnostics, FolderKind, Offer, SettingsPatch } from '../../../shared/api'
+import type { Diagnostics, FolderKind, Offer, RawMaterial, SettingsPatch } from '../../../shared/api'
 import { MAX_SECONDS, MIN_SECONDS } from '../../../shared/model'
 import { STYLES } from '../../../shared/styles'
 import { attempt } from '../lib/bridge'
@@ -55,9 +55,27 @@ function MoveDialog({ offer, onClose, onUse }: { offer: Offer; onClose: () => vo
     </Dialog>
   )
 }
+/** Lists what would go, project by project. Nothing is chosen beforehand, and the button says how much is deleted. */
+function RawDialog({ list, onClose, onCleared }: { list: RawMaterial[]; onClose: () => void; onCleared: () => void }) {
+  const [ids, setIds] = useState<string[]>([])
+  const [busy, setBusy] = useState(false)
+  const bytes = list.filter((r) => ids.includes(r.id)).reduce((n, r) => n + r.bytes, 0)
+  const clear = async () => { setBusy(true); const r = await attempt('storage.clearRaw', { ids }); setBusy(false); if (r) toast(`${size(r.freed)} of raw material deleted`); onCleared() }
+  return (
+    <Dialog title="Clear raw material" locked={busy} onClose={onClose}>
+      <div className="move">
+        <p className="problem" role="alert"><Icon name="warn" size={16} />This cannot be undone. The drawings, recordings, 3D files and pictures you choose here are deleted for good, and those parts of a video can then not be made again or changed.</p>
+        <p className="dialog-text">Your films stay in the app and can still be played, edited and exported. Exported videos stay too.</p>
+        <ul className="raw-list">{list.map((r) => <li key={r.id}><label><input type="checkbox" checked={ids.includes(r.id)} disabled={busy} onChange={(e) => setIds(e.target.checked ? [...ids, r.id] : ids.filter((i) => i !== r.id))} /><span><strong>{r.name}</strong>{!r.film && <small>Only raw material, no film in the app</small>}</span><span className="mono">{size(r.bytes)}</span></label></li>)}</ul>
+        <footer><Button kind="quiet" autoFocus disabled={busy} onClick={onClose}>Keep everything</Button><span className="spacer" /><Button kind="danger" icon="trash" busy={busy} disabled={!ids.length} onClick={() => void clear()}>{ids.length ? `Delete ${size(bytes)} for good` : 'Delete for good'}</Button></footer>
+      </div>
+    </Dialog>
+  )
+}
 function Storage() {
   const places = useStudio((s) => s.places)
-  const [use, setUse] = useState<{ projects: number; caches: number; exports: number } | null>(null)
+  const [use, setUse] = useState<{ projects: number; raw: number; caches: number; exports: number } | null>(null)
+  const [raw, setRaw] = useState<RawMaterial[] | null>(null)
   const [offer, setOffer] = useState<Offer | null>(null)
   const count = async () => { await Promise.all([attempt('storage.usage').then(setUse), refreshPlaces()]) }
   useEffect(() => { void count() }, [])
@@ -80,7 +98,9 @@ function Storage() {
     <Part title="Storage" note="Everything is kept on your own computer, in folders you choose. An external drive works too.">
       <Folder what="exportDir" title="Exported videos" note="The finished MP4 files. Videos you exported before stay where they are when you change this." used={use && `${size(use.exports)} used`} choose={choose} />
       <Folder what="projectsDir" title="Your films" note="Scenes, sounds and earlier versions, so you can keep editing. You can bring them along to the new folder." used={use && places ? `${films(places.projectsDir.films)}, ${size(use.projects)}` : null} choose={choose} />
+      <Row name="Raw material" hint="What your films were made from: reference pictures, and everything in the folder “raw” of a project. Finished films do not need it."><Button disabled={!use?.raw} onClick={async () => { const l = await attempt('storage.raw'); if (l?.length) setRaw(l) }}>{use?.raw ? `Clear up to ${size(use.raw)}…` : 'Nothing to clear'}</Button></Row>
       <Row name="Logs and temporary files" hint="Safe to clear. No film loses anything."><Button disabled={!use?.caches} onClick={async () => { const r = await attempt('storage.clean'); if (r) { toast(`${size(r.freed)} cleared`); void count() } }}>{use?.caches ? `Clear ${size(use.caches)}` : 'Nothing to clear'}</Button></Row>
+      {raw && <RawDialog list={raw} onClose={() => setRaw(null)} onCleared={() => { setRaw(null); void count() }} />}
       {offer && <MoveDialog offer={offer} onClose={() => setOffer(null)} onUse={(bring) => apply('projectsDir', offer.dir, bring)} />}
     </Part>
   )

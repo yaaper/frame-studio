@@ -18,7 +18,7 @@ fn kind(file: &str) -> &'static str {
     }
 }
 /// Only these parts of a film can be reached from a page. Project data, history and logs cannot.
-fn open_part(rel: &str) -> bool { matches!(rel, "film.html" | "film-export.html" | "film-check.html" | "film-score.html") || ["audio/", "assets/", "previews/"].iter().any(|p| rel.starts_with(p)) }
+fn open_part(rel: &str) -> bool { matches!(rel, "film.html" | "film-export.html" | "film-check.html" | "film-score.html") || ["audio/", "assets/", "previews/", "raw/pictures/"].iter().any(|p| rel.starts_with(p)) }
 fn locate(host: &str, rel: &str) -> Option<PathBuf> {
     if let Some(id) = host.strip_prefix("p-") {
         if !is_project_id(id) || !open_part(rel) { return None }

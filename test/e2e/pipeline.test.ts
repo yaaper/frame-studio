@@ -13,6 +13,11 @@ test('makes a film from a story, then edits one scene and leaves the rest alone'
   await s.page.getByRole('button', { name: 'Create film' }).click()
   await settled(s.page)
   const id = await s.page.evaluate(() => (window as any).live.project.id)
+  // A short idea shows its plan first.
+  assert.equal(s.project(id).gen.stage, 'plan')
+  await s.page.getByRole('button', { name: 'Draw the film' }).click()
+  await until(() => s.project(id).gen.stage === 'done', 'the finished film', 60000)
+  await settled(s.page)
   let p = s.project(id)
   assert.equal(p.gen.stage, 'done')
   assert.deepEqual(p.scenes.map((x: any) => [x.state, x.rev]), [['ready', 1], ['ready', 1], ['ready', 1]])

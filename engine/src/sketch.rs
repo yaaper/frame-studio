@@ -42,7 +42,8 @@ fn framed(r: &Reference, p: &Project) -> String {
 const REDRAW: &str = "Redraw the attached picture by hand as one clean drawing in the SVG format that a person can edit.
 
 - One <svg> with a viewBox that fits the subject. No background. No <image>, <script>, <style>, <foreignObject>, <text>, filters or outside links.
-- One <g id=\"…\"> for each part that someone would want to move or recolour. For a person: head, face, hair, body, arm-left, arm-right, leg-left, leg-right, and whatever is held. For a thing: its moving parts. Draw each limb as a whole shape that goes on under the clothes, so that it can turn.
+- One <g id=\"…\"> for each part that someone would want to move or recolour. For a person: head, and in it hair, face, eyes, eyebrow-left, eyebrow-right, nose and mouth; body; arm-left, arm-right, leg-left, leg-right, shoe-left, shoe-right; and held-… for whatever is in a hand. For a thing: its moving parts. Draw each limb as one whole shape from a round end at the shoulder or hip to the hand or ankle. The round end lies under the clothes of the body, so that the limb can turn. Left and right are as seen in the picture.
+- For a person also one <g id=\"joints\" display=\"none\"> with a <circle r=\"4\"> at the middle of each joint: neck, shoulder-left, elbow-left, wrist-left, hip-left, knee-left, ankle-left, and the same with -right. The id of each circle is joint-neck, joint-shoulder-left and so on.
 - Smooth paths with few points, flat fills, one shadow shape for each part. At most 25 KB.
 - Keep the silhouette, the proportions, the colours and the expression of the picture.
 ";
@@ -72,7 +73,7 @@ fn run(words: &str, out: &str, from: &str, seconds: u64, stop: &Handle) -> Res {
     no(format!("The picture program made nothing. {}", head(r.err.trim(), 200)))
 }
 fn make(p: &Project, r: &Reference, stop: &Handle) -> Res<Reference> {
-    let file = format!("assets/pictures/{}.png", r.id);
+    let file = format!("raw/pictures/{}.png", r.id);
     let to = at(&p.id, &file);
     if let Some(d) = to.parent() { fs::create_dir_all(d)? }
     remove(&to);
@@ -81,7 +82,7 @@ fn make(p: &Project, r: &Reference, stop: &Handle) -> Res<Reference> {
     let mut made = Reference { file: file.clone(), drawing: None, ..r.clone() };
     // Shapes help most for what has to move. A place or a moment is only looked at.
     if settings().picture_command.contains("{from}") && matches!(r.kind.as_str(), "person" | "thing") && !stop.is_cancelled() {
-        let rel = format!("assets/pictures/{}.svg", r.id);
+        let rel = format!("raw/pictures/{}.svg", r.id);
         let svg = at(&p.id, &rel);
         remove(&svg);
         let done = run(REDRAW, &text(&svg), &text(&to), 420, stop).map_err(|e| e.to_string()).and_then(|_| fs::read_to_string(&svg).map_err(|e| e.to_string())).and_then(|t| safe_drawing(&t).map_err(String::from));

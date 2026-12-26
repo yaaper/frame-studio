@@ -89,15 +89,13 @@ test('keeps finished scenes when Claude crashes, and continues from there', asyn
   t.after(() => c.close())
   const { id } = await call(c.page, 'projects.create', brief)
   await call(c.page, 'projects.open', { id })
-  for (let k = 1; k <= 3; k++) {
-    await settled(c.page)
-    assert.equal(c.project(id).scenes.filter((x: any) => x.rev === 1).length, k)
-    if (k === 3) break
-    assert.equal(c.project(id).gen.stage, 'failed')
-    await call(c.page, 'project.act', { id, action: { kind: 'resume' } })
-    await until(() => c.project(id).scenes.filter((x: any) => x.rev === 1).length > k, 'one more scene', 20000)
-  }
-  assert.equal(c.project(id).gen.stage, 'done')
+  await settled(c.page)
+  // Two of three hands were fine, and what they drew stays.
+  assert.deepEqual(c.project(id).scenes.map((x: any) => x.rev), [1, 1, 0])
+  assert.equal(c.project(id).gen.stage, 'failed')
+  await call(c.page, 'project.act', { id, action: { kind: 'resume' } })
+  await until(() => c.project(id).gen.stage === 'done', 'the finished film', 20000)
+  assert.deepEqual(c.project(id).scenes.map((x: any) => x.rev), [1, 1, 1])
 })
 test('opens cleanly after the app was killed halfway', async (t) => {
   const c = await studio(undefined, { fake: 'slow' })

@@ -218,7 +218,7 @@
         const y = e.y - e.r * 0.86 + e.r * 1.66 * lids
         e.lid.setAttribute('d', `M${P(e.x - e.r * 1.08, e.y - e.r * 0.9)}H${N(e.x + e.r * 1.08)}V${N(y - e.r * 0.1)}Q${P(e.x, y + e.r * 0.16)} ${P(e.x - e.r * 1.08, y - e.r * 0.1)}Z`)
       }
-      const open = clamp(s.jaw + s.talk * Math.abs(Math.sin(t * 9.4 + seed) * 0.6 + Math.sin(t * 15.1) * 0.4))
+      const open = RM.open(s, t, seed)
       const [mx, my, mw, bow] = [R * 0.3, R * 0.72, R * 0.2, R * 0.16 * s.mood]
       mouth.setAttribute('fill', open > 0.08 ? '#4a1620' : 'none')
       mouth.setAttribute('d', open > 0.08 ? `M${P(mx - mw, my)}Q${P(mx, my - R * 0.05)} ${P(mx + mw, my)}Q${P(mx, my + open * R * 0.42)} ${P(mx - mw, my)}Z` : `M${P(mx - mw, my - bow * 0.5)}Q${P(mx, my + bow)} ${P(mx + mw, my - bow * 0.5)}`)
