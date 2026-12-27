@@ -74,3 +74,12 @@ export function plantStory(home: string, o: Story = {}): string {
   fs.writeFileSync(path.join(dir, 'project.json'), JSON.stringify(p))
   return id
 }
+
+/** Made-up numbers of films made elsewhere: enough of them that one kind of opening stands out, one with too few viewers, and one with none yet. */
+export function plantResults(home: string) {
+  const films: [string, string, string, string, number | null, number | null, number | null, number | null][] = [
+    ['The key under the third step', 'confession', 'reversal', 'twist', 18400, 82, 71.5, 214], ['Nobody bought the lighthouse', 'confession', 'search', 'open', 9120, 79, 63, 88], ['I counted the spoons twice', 'confession', 'escalation', 'answer', 41000, 86, 74, 1204],
+    ['A map with one road', 'challenge', 'search', 'echo', 3300, 68, 58, 21], ['The bridge that was sold three times over', 'consequence first', 'reversal', 'consequence', 12050, 71, 61, 96], ['Eleven clocks', 'missing thing', '', '', 2210, 66, 49.5, 9], ['Low water', 'challenge', 'choice', 'open', 61, 90, 80, 2], ['The last ferry', '', '', '', null, null, null, null]
+  ]
+  fs.writeFileSync(path.join(home, 'data/results.json'), JSON.stringify(films.map(([title, opening, story, ending, views, stayed, watched, shares], i) => ({ id: `+0000000${i}`, title, seconds: 45, opening, line: '', story, ending, views, stayed, watched, shares, made: 1000 - i }))))
+}

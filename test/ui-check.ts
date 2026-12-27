@@ -5,7 +5,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { allFilms, call, openFilm, plant, studio, view, type Mode } from './e2e/helpers.ts'
-import { plantStory } from './stories.ts'
+import { plantResults, plantStory } from './stories.ts'
 
 const [tall, wide, plan, small] = ['The dark suit', 'The man who jumped', 'Only a plan', 'kinetic-type']
 const change = (home: string, id: string, fn: (p: any) => object) => { const f = path.join(home, 'videos/Projects', id, 'project.json'); const p = JSON.parse(fs.readFileSync(f, 'utf8')); fs.writeFileSync(f, JSON.stringify({ ...p, ...fn(p) })) }
@@ -24,6 +24,7 @@ const s = await studio((h) => {
   change(h, a, (p) => ({ scenes: p.scenes.slice(0, last).map((x: any, i: number) => ({ ...x, rev: revs[i] ?? 1, ...(i === 3 ? { state: 'review', problems: ['The title is close to the edge'] } : {}) })), bin: [{ scene: p.scenes[last], home: last }], audio: rest(p.audio), captions: rest(p.captions) }))
   plantStory(h, { wide: true, scenes: 15 })
   change(h, plantStory(h, { id: 'only-a-plan', name: plan, scenes: 5, voice: false }), (p) => ({ gen: { ...p.gen, stage: 'plan' }, scenes: p.scenes.map((x: any, i: number) => ({ ...x, rev: 0, elements: [], ...(i === 2 ? { state: 'failed', problems: ['The drawing did not hold together.'] } : { state: 'planned' }) })) }))
+  plantResults(h)
   plant(h, 'kinetic-type', [1, 1], { publish: { title: 'A square went for a walk', description: 'A yellow square crosses an empty frame.', tags: ['square', 'yellow'], question: 'Where would you have gone?' } })
 })
 const page = s.page
@@ -35,6 +36,8 @@ const mode = (n: Mode | 'Studio') => () => view(page, n)
 const tab = async (n: string) => { const t = page.getByRole('tab', { name: n, exact: true }); if ((await t.getAttribute('aria-selected')) !== 'true') await t.click() }
 const item = async (menu: string, n: string) => { await page.locator('.su-menus > button', { hasText: menu }).click(); await page.getByRole('menuitem', { name: n, exact: true }).click() }
 const away = () => page.keyboard.press('Escape')
+/** The same story is not checked twice, so every round brings another one. */
+let round = 0
 type View = [string, () => Promise<unknown>]
 const directing = (name: string): View[] => (['Point and Say', 'Marked Script', 'Cutting Room'] as const).map((m): View => [`${m}, ${name}`, mode(m)])
 const settings = async (t: string) => { await nav('Settings')(); await page.getByRole('navigation', { name: 'Settings' }).getByRole('button', { name: t, exact: true }).click() }
@@ -42,7 +45,8 @@ const settings = async (t: string) => { await nav('Settings')(); await page.getB
 const pages = (m: Mode | 'Studio'): View[] => ([
   ['All films', async () => { await allFilms(page); await openFilm(page, tall); await view(page, m); await allFilms(page) }],
   ['New film', async () => { await page.evaluate(() => localStorage.setItem('more', 'off')); await nav('New film')() }], ['New film, more settings', () => press('More settings')],
-  ['Looks', nav('Looks')], ['Library', nav('Library')], ...['Sound effects', 'Voice', 'Pictures', 'Scenes'].map((k): View => [`Library, ${k}`, () => radio(k)]),
+  ['Research and check', async () => { await nav('New film')(); await page.locator('.story').fill('Scene 1: A yellow square stands at a door.\nNarrator: Hello and welcome. Nobody had opened it for years, and everybody in the village knew why. As I said, it was a square.\nScene 2: It knocks.\nNarrator: It was at that point in time that it knocked.\nNarrator: So yeah, that\'s it.\nScene 3: Round ' + ++round); await press('Research and check'); await page.locator('.chk').waitFor() }], ['Research and check, with changes', async () => { await press('Use all 3 changes'); await radio('What is there now').catch(() => {}); await page.locator('.chk-hooks input').nth(2).click() }], ['Research and check, the end', () => page.locator('.chk-found').evaluate((e) => { e.scrollTop = 9999; return true })], ['New film, checked', () => press('Back to the story')],
+  ['Looks', nav('Looks')], ['Results', nav('Results')], ['Results, what the kinds mean', () => page.locator('.results summary').click()], ['Results, a film made elsewhere', () => press('Add a film made elsewhere')], ['Results, closed again', () => press('Cancel')], ['Library', nav('Library')], ...['Sound effects', 'Voice', 'Pictures', 'Scenes'].map((k): View => [`Library, ${k}`, () => radio(k)]),
   ...['Storage', 'New films', 'Export', 'Workspace', 'Claude', 'Voice and pictures', 'Performance', 'Shortcuts', 'Help'].map((t): View => [`Settings, ${t}`, () => settings(t)])
 ] as View[]).map(([n, open]) => [`${n} (${m})`, open])
 const views: View[] = [

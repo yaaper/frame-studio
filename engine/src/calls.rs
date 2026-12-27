@@ -13,7 +13,9 @@ use crate::mix::out_size;
 use crate::model::*;
 use crate::ops::{OP, Op};
 use crate::production as P;
+use crate::results;
 use crate::settings::{self as S, settings, user_dir};
+use crate::study;
 use crate::shape::{Shape, Shape::*, list, maybe, obj, one, or_null, part, text as words};
 use crate::storage;
 use crate::store::{self, at};
@@ -62,18 +64,20 @@ static SHAPES: LazyLock<HashMap<&'static str, Option<Shape>>> = LazyLock::new(||
         ("settings.get", None), ("settings.set", Some(S::patch_shape())), ("settings.reset", None), ("settings.pick", Some(obj(vec![("what", one(&["claudePath"]))]))),
         ("storage.places", None), ("storage.choose", Some(obj(vec![what(), ("usual", maybe(Bool))]))), ("storage.use", Some(obj(vec![what(), ("dir", Text(1, 500)), ("bring", Bool)]))), ("storage.stop", None), ("storage.open", Some(obj(vec![what()]))), ("storage.usage", None), ("storage.clean", None), ("storage.raw", None), ("storage.clearRaw", Some(obj(vec![("ids", list(pid(), 1, 500))]))),
         ("claude.check", None), ("claude.login", None), ("claude.test", None), ("claude.ideas", Some(obj(vec![("style", item()), ("seconds", Num(crate::model::MIN_SECONDS, crate::model::MAX_SECONDS)), ("wish", crate::shape::text(8000))]))),
+        ("claude.study", Some(obj(vec![("brief", brief(Some(crate::looks::on_offer()))), ("web", Bool)]))), ("claude.unstudy", None), ("app.source", Some(obj(vec![("url", words(500))]))),
         ("projects.list", None), ("projects.create", Some(brief(Some(crate::looks::on_offer())))), ("projects.open", id()), ("projects.rename", with(vec![("name", Text(1, 100))])), ("projects.duplicate", id()), ("projects.delete", id()), ("projects.import", None), ("projects.reveal", id()),
         ("project.op", with(vec![("op", Any), ("live", maybe(Bool)), ("merge", maybe(words(80)))])), ("project.undo", id()), ("project.redo", id()), ("project.act", with(vec![("action", act())])), ("project.stop", id()), ("project.dismiss", id()), ("project.attach", id()),
         ("project.snapshot", with(vec![("label", Text(1, 120))])), ("project.versions", with(vec![("sceneId", scene_id())])), ("project.snapshots", id()), ("project.restore", with(vec![("file", crate::shape::like(40, r"\A\d+\.json\z"))])),
         ("audio.import", with(vec![("kind", one(AUDIO_KINDS)), ("at", seconds())])), ("audio.use", with(vec![("item", item()), ("at", seconds())])), ("audio.peaks", with(vec![("file", words(240))])), ("audio.speak", with(vec![("text", Text(1, 3000)), ("at", seconds())])),
         ("audio.treat", with(vec![("clip", item()), ("patch", obj(part(vec![("speed", Num(0.5, 2.0)), ("level", Bool), ("clean", Bool)])))])), ("layer.image", with(vec![("at", seconds()), ("item", maybe(item()))])),
         ("library.list", None), ("library.import", Some(obj(vec![("kind", one(KINDS))]))), ("library.delete", Some(obj(vec![("item", item())]))), ("library.saveScene", with(vec![("sceneId", scene_id())])), ("library.useScene", with(vec![("item", item())])),
+        ("results.list", None), ("results.save", Some(obj(vec![("id", words(64)), ("patch", results::patch())]))), ("results.forget", Some(obj(vec![("id", words(64))]))),
         ("export.start", with(vec![("options", options())])), ("export.cancel", None), ("export.reveal", None), ("export.play", None), ("export.pickDir", Some(obj(vec![("dir", words(500))]))), ("export.encoder", with(vec![("options", options())])), ("export.kit", id()),
     ])
 });
 /// Requests that can take a while. They must not hold up the quick ones, which keep their order.
 pub fn is_slow(name: &str) -> bool {
-    ["claude.", "storage.", "library."].iter().any(|p| name.starts_with(p) && name != "storage.stop") || matches!(name, "app.diagnostics" | "settings.pick" | "projects.list" | "projects.import" | "projects.duplicate" | "project.attach" | "audio.import" | "audio.use" | "audio.peaks" | "audio.treat" | "audio.speak" | "layer.image" | "export.pickDir" | "export.encoder" | "export.kit")
+    ["claude.", "storage.", "library."].iter().any(|p| name.starts_with(p) && name != "storage.stop") || matches!(name, "app.diagnostics" | "settings.pick" | "projects.list" | "results.list" | "projects.import" | "projects.duplicate" | "project.attach" | "audio.import" | "audio.use" | "audio.peaks" | "audio.treat" | "audio.speak" | "layer.image" | "export.pickDir" | "export.encoder" | "export.kit")
 }
 /// Folders an export may go to: the usual one, and those picked in the system's own window.
 static PICKED: Mutex<Vec<String>> = Mutex::new(Vec::new());
@@ -204,13 +208,17 @@ pub fn call(desk: &dyn Desk, name: &str, payload: Option<Value>) -> Res<Value> {
         "claude.check" => Ok(told(claude::check())),
         "claude.test" => Ok(told(claude::test())),
         "claude.ideas" => Ok(json!(crate::ideas::think(s("style"), a["seconds"].as_f64().unwrap_or(30.0), s("wish"))?)),
+        "claude.study" => Ok(json!(study::study(&serde_json::from_value(a["brief"].clone())?, a["web"] == true)?)),
+        "claude.unstudy" => { study::stop(); Ok(Value::Null) }
+        // A page Claude found for a fact. It opens in the browser of the person, never in here.
+        "app.source" => { if !study::is_page(s("url")) { return no("That is not a page that can be opened") } desk.browse(s("url")); Ok(Value::Null) }
         "claude.login" => { let r = claude::login()?; if let Some(u) = r["url"].as_str().filter(|u| claude::is_sign_in(u)) { desk.browse(u) } Ok(r) }
         "projects.list" => Ok(json!(store::list())),
         "projects.create" => { reachable()?; let id = store::create(serde_json::from_value(a.clone())?)?; let k = id.clone(); background(move || { let r = P::produce(&k); P::go_on(&k); r }); Ok(json!({"id": id})) }
         "projects.open" => { let l = store::live(id)?; let k = id.to_string(); background(move || refill(&k)); Ok(json!(l)) }
         "projects.rename" => done(store::rename(id, s("name"))),
         "projects.duplicate" => Ok(json!({"id": store::duplicate(id)?})),
-        "projects.delete" => { if X::is_exporting() && X::last().is_some_and(|x| x.project_id == id) { return no("Stop the export before deleting this film") } done(store::delete(id)) }
+        "projects.delete" => { if X::is_exporting() && X::last().is_some_and(|x| x.project_id == id) { return no("Stop the export before deleting this film") } results::keep(id); done(store::delete(id)) }
         "projects.import" => { reachable()?; match desk.pick_folder(&dirs::home_dir().unwrap_or_default(), None) { Some(d) => Ok(json!({"id": store::import(&d)?})), None => Ok(Value::Null) } }
         "projects.reveal" => { let _ = desk.open(&store::dir(id)); Ok(Value::Null) }
         "project.op" => {
@@ -269,6 +277,9 @@ pub fn call(desk: &dyn Desk, name: &str, payload: Option<Value>) -> Res<Value> {
             }
             Ok(json!({"added": l.len()}))
         }
+        "results.list" => Ok(json!(results::report()?)),
+        "results.save" => Ok(json!({"id": results::save(id, &a["patch"])?})),
+        "results.forget" => done(results::forget(id)),
         "library.list" => Ok(json!(M::library())),
         "library.import" => { let k = s("kind"); let l = if k == "image" { desk.pick_files("Pictures", M::IMAGE_EXT, true) } else { desk.pick_files("Sound", M::AUDIO_EXT, true) }; for f in &l { M::add_to_library(k, f)? } Ok(json!({"added": l.len()})) }
         "library.delete" => done(M::remove_from_library(s("item"))),

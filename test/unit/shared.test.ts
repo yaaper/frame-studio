@@ -4,6 +4,8 @@ import { FONT_FILES, STYLES } from '../../src/shared/styles'
 import { Project, RelPath, StoryboardFile, type Scene } from '../../src/shared/model'
 import { estimateBytes, outSize } from '../../src/shared/api'
 import { ANSWERED, applyOp, canCut, canSplit, nextSceneId, Op } from '../../src/shared/ops'
+import { readCount, readShare } from '../../src/renderer/src/lib/results'
+import { begin, fits, hookFits, lockedOf, measure, scriptOf, spokenOf, typed } from '../../src/renderer/src/lib/study'
 import { absStart, anchor, drawnAt, fitDurations, sceneAt, sceneStart, stillAt, syncWarning, totalDuration } from '../../src/shared/timing'
 
 const scene = (n: number, duration = 3, extra = {}) => ({ id: `scene-00${n}`, name: `S${n}`, description: 'x', duration, authored: duration, rev: 1, state: 'ready', ...extra })
@@ -258,6 +260,15 @@ describe('export', () => {
     }
   })
 })
+describe('numbers from a statistics page', () => {
+  it('reads what people copy, and nothing else', () => {
+    for (const [s, n] of [['', null], ['  ', null], ['0', 0], ['1234', 1234], ['1,234', 1234], ['1.234', 1234], ['1,234,567', 1234567], ['1,23,456', 123456], ['1.2K', 1200], ['1,2k', 1200], ['3M', 3e6], ['1.2 lakh', 120000], ['2L', 200000], ['1.5 crore', 15e6]] as const) expect(readCount(s), s).toBe(n)
+    for (const s of ['many', '1.5', '-3', '1,2', '1,234K', '12 34a', '1e5']) expect(readCount(s), s).toBeUndefined()
+    for (const [s, n] of [['', null], ['71', 71], ['71.5%', 71.5], ['71,55 %', 71.6], ['100', 100]] as const) expect(readShare(s, 100), s).toBe(n)
+    for (const s of ['101', '-1', 'x', '7.', '1.2.3']) expect(readShare(s, 100), s).toBeUndefined()
+    expect(readShare('140%', 1000)).toBe(140)
+  })
+})
 describe('looks', () => {
   it('has everything each look needs', () => {
     for (const s of STYLES) {
@@ -273,5 +284,33 @@ describe('looks', () => {
     const known = [...hand.slice(hand.indexOf('DOODLES = {'), hand.indexOf('function doodle(')).matchAll(/^    ([a-z]+): \[\[/gm)].map((m) => m[1]).sort()
     const told = /Known: (arrow, [^.]+)\./.exec(fs.readFileSync('resources/reference/kit.md', 'utf8'))![1].split(', ').sort()
     expect(told).toEqual(known)
+  })
+})
+describe('checking a script', () => {
+  const base = "Scene 1: A door.\nNarrator: Hello. It was cold. As I said, cold.\nScene 2: It opens.\nNarrator: So yeah, that's it.\nScene 3: Dark."
+  const fix = (quote: string, instead = '') => ({ part: 'middle' as const, quote, instead, why: 'x' })
+  const data = { script: base, first: { quote: 'Hello.', keep: false }, hooks: [{ line: 'Nobody closed it.', picture: 'An open door', why: '' }], fixes: [fix('As I said, cold.'), fix('It opens.', 'It opens by itself.'), fix("So yeah, that's it.")], loop: 'The door again', searches: ['door'], titles: ['The Door'], facts: [{ says: 'It was 1951', state: 'disputed', note: 'Two dates.', source: '' }] } as any
+  const c = begin('asked', data)
+  it('puts proposals in and takes them out again', () => {
+    expect(scriptOf(c)).toBe(base)
+    expect(scriptOf({ ...c, used: [2, 0, 1], hook: 0 })).toBe('Scene 1: A door.\nNarrator: Nobody closed it. It was cold.\nScene 2: It opens by itself.\nScene 3: Dark.')
+    expect(scriptOf({ ...c, used: [1] })).toBe(base.replace('It opens.', 'It opens by itself.'))
+    expect(scriptOf({ ...c, hook: 0, data: { ...data, first: { quote: 'Hello.', keep: true } } })).toContain('Narrator: Nobody closed it. Hello. It was cold.')
+    expect(scriptOf({ ...c, base: 'One. Two. Three.', used: [0, 1], data: { ...data, fixes: [fix('Three.'), fix('One.')] } })).toBe('Two.')
+  })
+  it('keeps what somebody typed', () => {
+    const t = typed({ ...c, used: [0], hook: 0 }, 'My own words. It opens.')
+    expect(scriptOf(t)).toBe('My own words. It opens.')
+    expect([t.past, t.used, t.hookPast, hookFits(t)]).toEqual([[0], [], 0, false])
+    expect([fits(t, 0), fits(t, 1), fits(t, 2)]).toEqual([false, true, false])
+  })
+  it('measures only what is spoken', () => {
+    expect(spokenOf(base)).toBe("Hello. It was cold. As I said, cold.\nSo yeah, that's it.")
+    expect(measure('Scene 1: a door.\nScene 2: it opens.')).toBeNull()
+    expect(measure('I sold the Eiffel Tower. It wasn’t mine.')).toEqual({ words: 8, quick: 3, calm: 4, first: 2 })
+  })
+  it('hands on what was chosen', () => {
+    expect(lockedOf({ ...c, hook: 0, loop: true })).toEqual({ searches: ['door'], title: 'The Door', picture: 'An open door', loop: 'The door again', facts: ['It was 1951: sources disagree. Two dates.'] })
+    expect(lockedOf({ ...c, title: -1 })).toMatchObject({ title: '', picture: '', loop: '' })
   })
 })

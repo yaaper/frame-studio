@@ -131,6 +131,19 @@ pub struct Brief {
     #[serde(default, skip_serializing_if = "off")] pub pictures: bool,
     /// Show the plan and wait before anything is drawn. Only for an idea: a finished script needs no planning.
     #[serde(default, skip_serializing_if = "off")] pub approve: bool,
+    /// The script was checked and locked by the person. This is what was found and chosen then.
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub locked: Option<Locked>,
+}
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct Locked {
+    /// What people type to find this story, the most likely one first.
+    pub searches: Vec<String>, pub title: String,
+    /// What the first frame shows, when a new opening was chosen.
+    pub picture: String,
+    /// How the end leads back into the beginning. Empty when it does not.
+    #[serde(rename = "loop")] pub again: String,
+    /// What was found out about the claims in the script.
+    pub facts: Vec<String>,
 }
 /// A picture that Claude looks at while it draws. It is never part of the film.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -302,6 +315,7 @@ pub fn brief(looks: Option<Vec<String>>) -> Shape {
         ("story", Say(12, 8000, "Describe what happens in a sentence or two")), ("title", otherwise(text(100), json!(""))), ("message", otherwise(text(400), json!(""))), ("seconds", otherwise(Num(MIN_SECONDS, MAX_SECONDS), json!(30))), ("style", looks.map_or(text(40), One)),
         ("format", otherwise(or_null(one(&["emotional", "motivational", "educational", "comedy", "horror", "mystery", "historical", "fiction", "life lesson"])), Value::Null)), ("aspect", otherwise(aspects(), json!("9:16"))), ("narration", otherwise(Bool, json!(false))), ("captions", otherwise(captions(), json!("auto"))),
         ("language", otherwise(text(60), json!("English"))), ("music", otherwise(text(120), json!("auto"))), ("sfx", otherwise(Bool, json!(true))), ("pacing", otherwise(pacing(), json!("balanced"))), ("colors", otherwise(text(200), json!(""))), ("pictures", maybe(Bool)), ("approve", maybe(Bool)),
+        ("locked", maybe(obj(vec![("searches", list(text(80), 0, 5)), ("title", text(100)), ("picture", text(400)), ("loop", text(400)), ("facts", list(text(800), 0, 20))]))),
     ])
 }
 pub fn aspects() -> Shape { one(&["9:16", "4:5", "1:1", "16:9"]) }

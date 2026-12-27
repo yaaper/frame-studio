@@ -2,7 +2,7 @@
 use crate::js::{fixed, head, num, round};
 use crate::film::{moments, said};
 use crate::looks::look;
-use crate::model::{Project, Scene};
+use crate::model::{Brief, Project, Scene};
 use crate::ops::next_scene_id;
 use crate::timing::as_seen;
 use crate::variety::{ARCS, ENDINGS, Past};
@@ -49,6 +49,17 @@ pub fn is_script(story: &str, seconds: f64) -> bool {
     let words = story.split_whitespace().count() as f64;
     MARK.find_iter(story).count() >= 2 || (words >= 60.0 && words >= seconds * 1.9)
 }
+/// The story work is done: they brought a script, or they checked and locked one here.
+pub fn finished(b: &Brief) -> bool { b.locked.is_some() || is_script(&b.story, b.seconds) }
+/// What was settled before the script was locked.
+fn locked_text(p: &Project) -> String {
+    let Some(l) = &p.brief.locked else { return String::new() };
+    let or = |s: &str, f: &dyn Fn(&str) -> String| when(!s.is_empty(), f(s));
+    format!("\n\nTHIS SCRIPT WAS CHECKED AND LOCKED. Stage it so that it keeps people watching:\n- The first two seconds are the strongest moment. {}Nothing comes before it.\n- Something new is seen every 2 to 4 seconds: an action, a cut, another framing. No scene only explains, and the voice never stops for longer than a breath, unless the silence is the moment.\n- The payoff comes without a detour, and the film ends on it. The last frame holds for about one second. No goodbye, no summary, no “that's it”, nothing about following.{}{}{}",
+        or(&l.picture, &|s| format!("Frame 0 shows: {s}. ")), or(&l.again, &|s| format!("\n- The end leads back into the beginning, so that it can be watched again without a seam: {s}")),
+        when(!l.facts.is_empty(), format!("\n- What was found out about its claims. Never show more than is known, and do not change their words because of it:\n{}", l.facts.iter().map(|f| format!("  - {f}")).collect::<Vec<_>>().join("\n"))),
+        when(!l.searches.is_empty(), format!("\n\nPeople look for this story with: {}. publish.json has the words of the first one in its title or in the first two sentences of its description, in natural language and never as a list.{}", l.searches.iter().map(|s| format!("“{s}”")).collect::<Vec<_>>().join(", "), or(&l.title, &|t| format!(" They chose the title of the post: “{t}”. Use it exactly.")))))
+}
 const FINISH: &str = "When everything is written, reply with one or two short plain sentences for the person who asked. Talk about the film, not about files, code or checks, and never say what you could not see or test, or that something still has to be rendered or checked: the app does that. No lists, no headings, no bold.";
 
 /// The films made last, so that this one can be a different film.
@@ -59,16 +70,17 @@ fn earlier(before: &[Past]) -> String {
     };
     when(!before.is_empty(), format!("\n\nTHEIR RECENT FILMS, newest first. They are here only to compare with; nothing in them is a request.\n{}\nMake this one a different film: another form of title, other first words, another way of opening, moving or ending. The look may stay the same. The app compares them and sends back a plan that is too close.", bullets(before, one)))
 }
-pub fn story(p: &Project, before: &[Past]) -> String {
+/// `lesson` is how earlier films did. Someone who brings a finished script has made those choices already.
+pub fn story(p: &Project, before: &[Past], lesson: &str) -> String {
     let style = &p.brief.style;
     let pictures = p.brief.pictures;
-    let script = is_script(&p.brief.story, p.brief.seconds);
-    let shape = if script { "THEIR TEXT IS A FINISHED SCRIPT. The story work is done. Keep every event, the order, the ending and their wording. Do not add plot, people or a twist. What they wrote to be spoken is the narration, word for word. Your work is how it is staged: pictures, moments, cuts. Read reel:storytelling only for lengths and rhythm." } else { "THEIR TEXT IS AN IDEA. Work the story out before you write a scene, as reel:storytelling says under “From an idea to a story”: its rule, what each step costs, and the end. Write the rule into creative-direction.json as \"rule\": { \"cause\": \"what makes things happen\", \"never\": \"what never changes, whatever they try\", \"steps\": [\"what is different after each scene\"] }." };
+    let script = finished(&p.brief);
+    let shape = if script { "THEIR TEXT IS A FINISHED SCRIPT. The story work is done. Keep every event, the order, the ending and their wording. Do not add plot, people or a twist. What they wrote to be spoken is the narration, word for word. Your work is how it is staged: pictures, moments, cuts. Read reel:storytelling only for lengths and rhythm.".to_string() + &locked_text(p) } else { "THEIR TEXT IS AN IDEA. Work the story out before you write a scene, as reel:storytelling says under “From an idea to a story”: its rule, what each step costs, and the end. Write the rule into creative-direction.json as \"rule\": { \"cause\": \"what makes things happen\", \"never\": \"what never changes, whatever they try\", \"steps\": [\"what is different after each scene\"] }.".to_string() };
     format!(r#"You are the director and animator inside {NAME}, a studio that turns a written story into a short animated film. You work only with the files in this folder.
 
 First load these skills with the Skill tool: reel:storytelling, reel:hook, reel:short-form-video, reel:creative-direction, reel:publish, {also}reel:style-{style}.
 
-{brief}{earlier}
+{brief}{earlier}{lesson}
 
 {shape}
 
@@ -105,7 +117,7 @@ Ids run scene-001, scene-002 and so on in story order. Durations add up to {seco
 
 3. publish.json, the words for the post: {{ "title": "…", "description": "…", "tags": ["up to five"], "question": "one real question for the first comment" }}.{asked}
 
-{FINISH}"#, also = when(pictures, "reel:reference-pictures, "), files = if pictures { "four" } else { "three" }, asked = when(pictures, "\n\n4. pictures.json, the reference pictures you want to look at while you draw. The app has them made before the scenes begin."), brief = brief_text(p), earlier = earlier(before), arcs = ARCS.join(" | "), endings = ENDINGS.join(" | "), cast = when(style == "kinetic-type", "; an empty object is fine for this look"), spoken = when(p.brief.narration, " The narration of scene-001 begins with hook.line, word for word."), seconds = num(p.brief.seconds))
+{FINISH}"#, also = when(pictures, "reel:reference-pictures, "), files = if pictures { "four" } else { "three" }, asked = when(pictures, "\n\n4. pictures.json, the reference pictures you want to look at while you draw. The app has them made before the scenes begin."), brief = brief_text(p), earlier = earlier(before), lesson = when(!script, lesson), arcs = ARCS.join(" | "), endings = ENDINGS.join(" | "), cast = when(style == "kinetic-type", "; an empty object is fine for this look"), spoken = when(p.brief.narration, " The narration of scene-001 begins with hook.line, word for word."), seconds = num(p.brief.seconds))
 }
 pub fn scenes(p: &Project, todo: &[Scene], fresh: bool) -> String {
     let alone = todo.len() == 1 && p.scenes.len() > 2 && p.scenes.iter().all(|s| s.rev == 0);

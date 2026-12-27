@@ -2,7 +2,7 @@
 use crate::fail::{Res, no};
 use crate::files::{text, write};
 use crate::js::{fixed, head};
-use crate::model::{Project, Publish};
+use crate::model::{Locked, Project, Publish};
 use crate::run::{ffmpeg, run};
 use crate::timing::{scene_start, thumb_time};
 use serde::Serialize;
@@ -29,6 +29,16 @@ pub fn tidy(v: &Value) -> Option<Publish> {
     p.has_words().then_some(p)
 }
 
+/// A search looks at the title and the beginning of the description. Whether the words people type are there, for Claude to put right.
+pub fn unfound(k: &Publish, l: &Locked) -> Option<String> {
+    const SMALL: &[&str] = &["the", "and", "for", "was", "were", "are", "did", "does", "how", "why", "what", "who", "when", "where", "which", "with", "from", "that", "this", "his", "her", "their", "you", "your", "not", "has", "had", "have", "into", "about"];
+    let search = l.searches.first()?;
+    let start: String = k.description.split_inclusive(['.', '!', '?', '…', '\n']).filter(|s| s.chars().any(char::is_alphanumeric)).take(2).collect();
+    let seen = format!("{} {start}", if l.title.is_empty() { &k.title } else { &l.title }).to_lowercase();
+    // “escapes” is found by “escape”, and the other way round.
+    let gone: Vec<String> = search.to_lowercase().split(|c: char| !c.is_alphanumeric()).filter(|w| w.chars().count() > 2 && !SMALL.contains(w)).filter(|w| !seen.contains(w.strip_suffix('s').filter(|x| x.chars().count() > 2).unwrap_or(w))).map(|w| format!("“{w}”")).collect();
+    (!gone.is_empty()).then(|| format!("publish.json: somebody who types “{search}” does not find this film. Work {} into the first two sentences of the description, the way a person would say it", gone.join(", ")))
+}
 #[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct Label { pub needed: bool, pub text: String }
 /// Whether the film holds something made by AI that sounds real. The app knows its own voice, not where a recording came from.
@@ -107,6 +117,17 @@ mod tests {
         assert!(label(&p).needed);
         p.muted_tracks = vec!["narration".into()];
         assert!(!label(&p).needed, "a voice nobody hears needs no label");
+    }
+    #[test]
+    fn a_post_holds_the_words_people_type() {
+        let k = |title: &str, description: &str| Publish { title: title.into(), description: description.into(), ..Publish::default() };
+        let l = |s: &str, t: &str| Locked { searches: vec![s.into(), "never looked at".into()], title: t.into(), ..Locked::default() };
+        assert_eq!(unfound(&k("I'm made of cement", "Three men left Alcatraz in 1962. The escape was never solved."), &l("the Alcatraz escapes", "")), None);
+        let told = unfound(&k("I'm made of cement", "A head sleeps. Nobody looks. Alcatraz, 1962."), &l("alcatraz dummy head", "")).unwrap();
+        assert!(told.contains("“alcatraz”, “dummy”") && !told.contains("“head”"), "only what comes first counts: {told}");
+        assert_eq!(unfound(&k("Something else", "Nothing."), &l("mona lisa theft", "The Mona Lisa theft")), None, "the chosen title counts, not the one Claude wrote");
+        assert_eq!(unfound(&k("", ""), &Locked::default()), None);
+        assert_eq!(unfound(&k("கடைசி ரயில்", ""), &l("கடைசி ரயில்", "")), None);
     }
     #[test]
     fn the_cover_follows_its_scene() {

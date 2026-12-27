@@ -6,6 +6,7 @@ import { Films } from './pages/Films'
 import { LibraryPage } from './pages/Library'
 import { Looks } from './pages/Looks'
 import { NewFilm } from './pages/NewFilm'
+import { ResultsPage } from './pages/Results'
 import { SettingsPage } from './pages/Settings'
 import { Band } from './shell/Band'
 import { FilmDialogs } from './shell/filmMenu'
@@ -34,6 +35,7 @@ export function App() {
       on('project.activity', ({ id, activity }) => takeActivity(id, activity)),
       on('claude.status', (claude) => set({ claude })),
       on('export.state', (exporting) => set({ exporting })),
+      on('study.state', ({ text }) => { if (![null, 'Stopping'].includes(useStudio.getState().studying)) set({ studying: text }) }),
       on('storage.move', (move) => set({ move })),
       on('toast', (t) => toast(t.text, t.tone))
     ]
@@ -60,6 +62,7 @@ export function App() {
           {page === 'new' && <NewFilm />}
           {page === 'looks' && <Looks />}
           {page === 'library' && <LibraryPage />}
+          {page === 'results' && <ResultsPage />}
           {page === 'settings' && <SettingsPage />}
         </main>
       )}

@@ -13,7 +13,9 @@ use std::fs;
 use std::path::PathBuf;
 
 /// About four seconds of speech.
-const HOOK_WORDS: usize = 12;
+pub const HOOK_WORDS: usize = 12;
+/// What is said up to the first full stop.
+pub fn first_sentence(line: &str) -> &str { line.split_inclusive(['.', '!', '?', '…']).find(|s| s.chars().any(char::is_alphanumeric)).unwrap_or("") }
 
 pub fn path(id: &str, rel: &str) -> PathBuf { if rel.is_empty() { at(id, "stage") } else { at(id, "stage").join(rel) } }
 fn copy(from: &str, id: &str, to: &str) -> Res { fs::copy(resources(from), path(id, to)).map_err(|e| format!("{from}: {e}"))?; Ok(()) }
@@ -128,7 +130,7 @@ pub fn hook_problems(board: &Board, direction: &Direction, narrated: bool) -> Ve
     let at = board.scenes.iter().position(|s| s.id == of("answered"));
     if board.scenes.len() > 1 && at.is_none_or(|i| i == 0) { out.push("creative-direction.json: hook.answered must be the id of a later scene, the one that pays the hook off".into()) }
     let line = of("line");
-    let first = line.split_inclusive(['.', '!', '?', '…']).find(|s| s.chars().any(char::is_alphanumeric)).unwrap_or("").split_whitespace().count();
+    let first = first_sentence(&line).split_whitespace().count();
     if first > HOOK_WORDS { out.push(format!("creative-direction.json: the first sentence of hook.line has {first} words. Say it in {HOOK_WORDS} or fewer")) }
     if narrated {
         let words = |s: &str| s.split(|c: char| !c.is_alphanumeric()).filter(|w| !w.is_empty()).map(str::to_lowercase).collect::<Vec<_>>();

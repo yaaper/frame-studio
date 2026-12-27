@@ -107,6 +107,38 @@ export interface ExportState {
 }
 export interface RawMaterial { id: string; name: string; film: boolean; bytes: number }
 export interface Idea { title: string; hook: string; story: string }
+export interface StudyPart { ok: boolean; says: string }
+export interface StudyFact { says: string; state: 'confirmed' | 'disputed' | 'wrong' | 'unsure'; note: string; source: string }
+/** What Claude found in a script before it is locked. Every fix is tied to words that are in the script exactly once. */
+export interface Study {
+  /** The person's own script, untouched, or one written from their idea. */
+  script: string; written: boolean
+  strongest: string; opening: StudyPart; middle: StudyPart; ending: StudyPart
+  /** The words a new opening takes the place of. With keep, it goes in front of them. */
+  first: { quote: string; keep: boolean }
+  hooks: { line: string; picture: string; why: string }[]
+  fixes: { part: 'opening' | 'middle' | 'ending'; quote: string; instead: string; why: string }[]
+  loop: string; searches: string[]; titles: string[]; told: string; gap: string; facts: StudyFact[]
+  /** The web was searched for it. */
+  web: boolean
+}
+type Part = 'opening' | 'story' | 'ending'
+/** How one film did. The numbers are typed in by the person, and null while nobody did. */
+export interface ResultRow {
+  id: string; title: string; seconds: number; opening: string; line: string; story: string; ending: string
+  views: number | null; stayed: number | null; watched: number | null; shares: number | null; made: number
+  /** Still in the app. Other rows are films made elsewhere, or deleted ones whose numbers were kept. */
+  film: boolean
+  /** What the film itself knows, so nobody has to say it. */
+  knows: Part[]
+  typed: boolean
+  /** Enough people saw it to compare it. */
+  counts: boolean
+}
+export type ResultPatch = Partial<Pick<ResultRow, 'title' | 'seconds' | 'line' | Part | 'views' | 'stayed' | 'watched' | 'shares'>>
+/** A kind that is ahead of the others: how far, and how many films that is based on. */
+export interface ResultLead { part: Part; kind: string; points: number; films: number; others: number }
+export interface Results { films: ResultRow[]; counted: number; stayed: number | null; watched: number | null; leads: ResultLead[] }
 export interface LibraryItem {
   id: string; kind: 'music' | 'sfx' | 'narration' | 'image' | 'scene'
   name: string; note: string; url: string; duration: number; builtIn: boolean; source: string; style?: string
@@ -164,6 +196,11 @@ export interface Calls {
   'claude.test': [void, ClaudeStatus]
   /** A few stories to choose from, for someone who has none. wish is what they typed so far. */
   'claude.ideas': [{ style: string; seconds: number; wish: string }, Idea[]]
+  /** Reads an idea or a script before the film is made. Null when it was stopped. */
+  'claude.study': [{ brief: Brief; web: boolean }, Study | null]
+  'claude.unstudy': [void, void]
+  /** Opens a page that Claude found for a fact, in the person's own browser. */
+  'app.source': [{ url: string }, void]
   'projects.list': [void, ProjectCard[]]
   'projects.create': [Brief, { id: string }]
   'projects.open': [{ id: string }, LiveProject]
@@ -190,6 +227,11 @@ export interface Calls {
   'audio.treat': [{ id: string; clip: string; patch: AudioTreatment }, void]
   'audio.speak': [{ id: string; text: string; at: number }, void]
   'layer.image': [{ id: string; at: number; item?: string }, { added: number }]
+  /** How finished films did, what is usual, and what stands out. */
+  'results.list': [void, Results]
+  /** Only what was changed. An empty id adds a film that was made elsewhere. */
+  'results.save': [{ id: string; patch: ResultPatch }, { id: string }]
+  'results.forget': [{ id: string }, void]
   'library.list': [void, LibraryItem[]]
   'library.import': [{ kind: 'music' | 'sfx' | 'narration' | 'image' }, { added: number }]
   'library.delete': [{ item: string }, void]
@@ -207,8 +249,9 @@ export interface Calls {
 }
 export const CALLS = [
   'window.full', 'window.frame', 'app.info', 'app.diagnostics', 'settings.get', 'settings.set', 'settings.reset', 'settings.pick', 'storage.places', 'storage.choose', 'storage.use', 'storage.stop', 'storage.open', 'storage.usage', 'storage.clean', 'storage.raw', 'storage.clearRaw', 'claude.check', 'claude.login', 'claude.test', 'claude.ideas',
-  'projects.list', 'projects.create', 'projects.open', 'projects.rename', 'projects.duplicate', 'projects.delete', 'projects.import', 'projects.reveal',
+  'claude.study', 'claude.unstudy', 'app.source', 'projects.list', 'projects.create', 'projects.open', 'projects.rename', 'projects.duplicate', 'projects.delete', 'projects.import', 'projects.reveal',
   'project.op', 'project.undo', 'project.redo', 'project.act', 'project.stop', 'project.dismiss', 'project.attach', 'project.snapshot', 'project.versions', 'project.snapshots', 'project.restore',
+  'results.list', 'results.save', 'results.forget',
   'audio.import', 'audio.use', 'audio.peaks', 'audio.treat', 'audio.speak', 'layer.image', 'library.list', 'library.import', 'library.delete', 'library.saveScene', 'library.useScene',
   'export.start', 'export.cancel', 'export.reveal', 'export.play', 'export.pickDir', 'export.encoder', 'export.kit'
 ] as const satisfies readonly (keyof Calls)[]
@@ -219,12 +262,14 @@ export interface Events {
   'claude.status': ClaudeStatus
   'export.state': ExportState
   'storage.move': MoveState | null
+  /** What the check of a script is doing now. */
+  'study.state': { text: string }
   'toast': { text: string; tone: 'info' | 'error' }
   'window.full': { on: boolean }
   /** The window fills the screen, or no longer does. */
   'window.large': { on: boolean }
 }
-export const EVENTS = ['project.changed', 'project.activity', 'claude.status', 'export.state', 'storage.move', 'toast', 'window.full', 'window.large'] as const satisfies readonly (keyof Events)[]
+export const EVENTS = ['project.changed', 'project.activity', 'claude.status', 'export.state', 'storage.move', 'study.state', 'toast', 'window.full', 'window.large'] as const satisfies readonly (keyof Events)[]
 
 export interface StudioBridge {
   call<K extends keyof Calls>(name: K, ...args: Calls[K][0] extends void ? [] : [Calls[K][0]]): Promise<Calls[K][1]>

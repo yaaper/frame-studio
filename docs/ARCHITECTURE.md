@@ -24,6 +24,8 @@ The window uses the page engine that comes with the system (WebKitGTK on Linux),
 | `speech`, `sketch` | where the words of a recording are and how loud it is; reference pictures |
 | `sound`, `band` | the music and the noises made for a film; the band that plays |
 | `variety`, `publish` | keeping a new film apart from the last ones; the words, cover and AI label for a post |
+| `results` | how finished films did, and what the next plan learns from it |
+| `study` | reads a script before it is locked |
 | `ideas` | stories to choose from, for someone who has none |
 | `watch` | looks at a scene twice a second, the way a viewer would |
 | `lint`, `checks`, `draw`, `canvas_linux`, `picture` | trying scenes out and drawing exact frames |
@@ -177,6 +179,8 @@ Moving or recolouring something in the Studio stores an *override* next to the s
 
 ## From story to film (`production.rs`)
 
+0. **Research and check** (`study.rs`, optional). Before a film exists, Claude reads the story in an empty temporary folder and writes `study.json`: what the opening, middle and ending do, three other openings, changes, searches, titles and facts. An idea is written out as a script. A finished script is never touched: every change names the exact words it is about, and the engine only passes on those that are in the script exactly once and do not overlap. What does not fit goes back to Claude, twice at most, then it is dropped. A fact counts as confirmed only with the address of a page, otherwise the app sets it to not checked. There are no scores. Lengths are counted by the app (`lib/study.ts`), not judged by Claude
+   When the person locks it, what they chose goes into the brief (`locked`). The script then counts as finished, no plan is shown again, and the storyboard step hears how to stage it: the strongest moment first, something new to see every 2 to 4 seconds, no goodbye. The engine also checks that the words of the main search are in the title or the first two sentences of the description (`publish.rs`, `unfound`)
 0. **An idea or a script** (`prompts.rs`, `is_script`). Text with scene numbers, times or speakers, or with enough words to fill the film, is a finished script: its events, order and words stay, and Claude only stages it. An idea is worked out first: the rule that causes everything, and what is different after each scene. With **Show me the plan first**, an idea waits as a plan (`gen.stage` is `plan`): nothing is recorded or drawn until the person says so, and every request changes the plan alone
 1. **Storyboard.** Claude writes a creative direction and a storyboard. Both are checked. Lengths are fitted to the exact number of frames.
    **Every film needs a hook**: what the first frame shows, the question it opens, and the later scene that pays it off. With narration, the hook is also the first words. A plan without one goes back to Claude with what is missing, at most twice, and no scene is drawn before it has one. The hook is kept in the creative direction (`stage.rs`, `hook_problems`), so later requests know it too
@@ -206,6 +210,14 @@ A copy of this repository can hold its films itself, in `projects/`: git ignores
 An export also saves a cover and a text file with title, description, tags, first comment and the AI label reminder, named like the video. The cover is a frame of that very video, the first one unless another was picked. Changes on the Export page are saved in the film (`publish` in `project.json`) and written again beside the last video. A file that was there before is never overwritten: the video, the cover and the words take the next free name together.
 
 The reminder is based on what the app knows: a voice it made itself needs the label. It cannot know where an imported recording came from, and says so.
+
+## Learning from results (`results.rs`)
+
+The person types in views, how many stayed, how much was watched, and shares. Nothing is fetched and no account is connected. The rows are in `results.json` beside the settings, not in the films, so they outlive a deleted film and can hold films made elsewhere. What a film knows about itself (opening, first words, story shape, ending) goes over what was typed. A file that cannot be read is never written over.
+
+A film counts from 100 views on. Openings are compared by how many stayed, stories and endings by how much was watched, and there only among films of about the same length, because short films are watched further. A kind is named when it has three films, there are three others, it wins four of five comparisons, and it leads by five points or more in the middle. That can still be luck, so the page and the prompt both call it a hint.
+
+With three films that count, `lesson` goes into the prompt for a new story and for ideas. It is left out when the person brings a finished script. The check for films that are too alike stays as strict as before, so a good result never leads to the same film again.
 
 ## Export (`exporter.rs`, `draw.rs`, `encoder.rs`)
 

@@ -5,8 +5,9 @@ import { ANSWERED, applyOp, type Op } from '../../../shared/ops'
 import { styleById, STYLES } from '../../../shared/styles'
 import { sceneAt } from '../../../shared/timing'
 import { call } from './bridge'
+import type { Checked } from './study'
 
-export type Page = 'film' | 'films' | 'new' | 'looks' | 'library' | 'settings' | 'export'
+export type Page = 'film' | 'films' | 'new' | 'looks' | 'library' | 'results' | 'settings' | 'export'
 /** Director is simple and visual. Studio is the full editor. */
 export type View = 'director' | 'studio'
 export type Selection = { kind: 'scene' | 'audio' | 'caption' | 'layer'; id: string } | { kind: 'element'; id: string; sceneId: string }
@@ -37,6 +38,11 @@ interface State {
   places: Record<FolderKind, Place> | null
   move: MoveState | null
   draft: Draft
+  /** The script of the new film while it is checked, and what the check is doing. It outlives a closed window, because it took minutes. */
+  study: Checked | null
+  studying: string | null
+  /** Whether the check may search the web. */
+  web: boolean
   live: LiveProject | null
   view: View
   /** The way of directing that is on. Remembered for each film on this computer. */
@@ -73,7 +79,7 @@ interface State {
 const night = matchMedia('(prefers-color-scheme: dark)')
 const isMode = (m: unknown): m is DirectorMode => MODES.includes(m as DirectorMode)
 export const useStudio = create<State>(() => ({
-  page: 'films', projects: null, draft: blankDraft(), live: null, view: 'director', mode: 'point', fold: localStorage.getItem('fold') === 'on', jobs: {}, tabs: [], playScope: 'film', scope: 'scene', cinema: false, find: false, tab: 'scenes', saving: 0, unsaved: false, sceneId: null, sel: null, exporting: null, writing: null, before: null, resume: null, readNote: null, toasts: [], activity: null, settings: null, night: night.matches, settingsTab: 'storage', places: null, move: null,
+  page: 'films', projects: null, draft: blankDraft(), study: null, studying: null, web: localStorage.getItem('web') !== 'off', live: null, view: 'director', mode: 'point', fold: localStorage.getItem('fold') === 'on', jobs: {}, tabs: [], playScope: 'film', scope: 'scene', cinema: false, find: false, tab: 'scenes', saving: 0, unsaved: false, sceneId: null, sel: null, exporting: null, writing: null, before: null, resume: null, readNote: null, toasts: [], activity: null, settings: null, night: night.matches, settingsTab: 'storage', places: null, move: null,
   claude: { state: 'checking', path: null, version: null, plan: null, detail: '', tested: null }
 }))
 export const set = useStudio.setState
@@ -95,6 +101,20 @@ useStudio.subscribe(wear)
 night.addEventListener('change', () => set({ night: night.matches }))
 // However full screen ends, the window of the system goes along.
 useStudio.subscribe((s, was) => { if (s.cinema !== was.cinema) void call('window.full', { on: s.cinema }).catch(() => {}) })
+
+try {
+  const kept = JSON.parse(localStorage.getItem('study') ?? 'null') as { study: Checked; draft: Draft } | null
+  if (kept?.study?.data?.hooks && kept.draft?.story) set({ study: kept.study, draft: { ...blankDraft(), ...kept.draft } })
+} catch { localStorage.removeItem('study') }
+let keeping: ReturnType<typeof setTimeout> | undefined
+useStudio.subscribe((s, was) => {
+  if (s.study === was.study && (!s.study || s.draft === was.draft)) return
+  clearTimeout(keeping)
+  if (!s.study) return localStorage.removeItem('study')
+  keeping = setTimeout(() => { const { study, draft } = get(); if (study) localStorage.setItem('study', JSON.stringify({ study, draft })) }, 300)
+})
+export const patchStudy = (f: (c: Checked) => Checked) => set((s) => (s.study ? { study: f(s.study) } : {}))
+export const setWeb = (web: boolean) => { localStorage.setItem('web', web ? 'on' : 'off'); set({ web }) }
 
 let toastId = 0
 export const dropToast = (id: number) => set((s) => ({ toasts: s.toasts.filter((t) => t.id !== id) }))

@@ -36,7 +36,7 @@ export function Find() {
         ...(live!.canUndo ? [{ kind: 'Action' as const, text: 'Undo', side: 'Ctrl+Z', icon: 'undo' as const, run: undo }] : [])
       ] : []),
       { kind: 'Action', text: 'New film', side: 'Ctrl+N', icon: 'plus', run: () => go('new') },
-      { kind: 'Action', text: 'All films', icon: 'films', run: () => go('films') }, { kind: 'Action', text: 'Looks', icon: 'looks', run: () => go('looks') }, { kind: 'Action', text: 'Library', icon: 'library', run: () => go('library') },
+      { kind: 'Action', text: 'All films', icon: 'films', run: () => go('films') }, { kind: 'Action', text: 'Looks', icon: 'looks', run: () => go('looks') }, { kind: 'Action', text: 'Library', icon: 'library', run: () => go('library') }, { kind: 'Action', text: 'Results', icon: 'results', run: () => go('results') },
       { kind: 'Action', text: 'Settings', side: 'Ctrl+,', icon: 'sliders', run: () => go('settings') },
       ...THEMES.map((t) => ({ kind: 'Action' as const, text: t.does, icon: t.icon, run: () => void wearTheme(t.id) })),
       ...(p ? p.scenes.map((s) => ({ kind: 'Scene' as const, text: s.name, side: short(sceneStart(p, s.id)), pic: s.rev ? frameUrl(p.id, s) : null, run: inFilm(() => selectScene(s.id)) })) : []),

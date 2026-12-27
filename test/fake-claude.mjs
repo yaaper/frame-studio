@@ -88,6 +88,24 @@ if (/New words for the voice/.test(prompt)) {
   await write('storyboard.json', JSON.stringify(b))
   finish('The voice says something new.')
 }
+if (/Write study\.json|cannot use study\.json yet/.test(prompt)) {
+  const again = /cannot use study\.json yet/.test(prompt)
+  const web = args.includes('WebSearch') && args.includes('--allowedTools') && /WebSearch/.test(args[args.indexOf('--tools') + 1])
+  if (web && !again) { out({ type: 'assistant', message: { content: [{ type: 'tool_use', id: 'w1', name: 'WebSearch', input: { query: 'yellow square mystery' } }] } }); out({ type: 'user', message: { content: [{ type: 'tool_result', tool_use_id: 'w1', is_error: false }] } }) }
+  if (/a slow check/.test(prompt)) await wait(20000)
+  const script = /FINISHED SCRIPT/.test(prompt) || (again && JSON.parse(fs.readFileSync('study.json', 'utf8')).script === '')
+  const own = 'Scene 1: A yellow square stands in an empty frame.\nNarrator: Hello and welcome. Nobody drew me, and still I am here in this frame today.\nScene 2: It knocks on the edge of the picture.\nNarrator: Something knocked back.'
+  await write('study.json', JSON.stringify({
+    script: script ? '' : own, strongest: 'Something knocks back from outside the picture',
+    opening: { ok: false, says: 'It starts with a greeting, and the knock comes too late.' }, middle: { ok: false, says: 'One sentence says what the picture shows.' }, ending: { ok: true, says: 'It ends on the knock and stops there.' },
+    first: { quote: script && !again ? 'words that are not there' : 'Hello and welcome.', keep: false },
+    hooks: [['Something knocked back.', 'A square with its ear at the edge'], ['Nobody drew me.', 'An empty frame with one yellow square'], ['There is somebody outside this picture.', 'A crack in the frame']].map(([line, picture]) => ({ line, picture, why: 'Who is there?' })),
+    fixes: script ? [{ part: 'middle', quote: ' As I said, it was a square.', instead: '', why: 'said twice' }, { part: 'middle', quote: 'It was at that point in time that it knocked.', instead: 'It knocked.', why: 'shorter' }, { part: 'ending', quote: "So yeah, that's it.", instead: '', why: 'nothing comes after the payoff' }] : [],
+    loop: 'The knock at the end is the first sound of the film', searches: ['yellow square mystery', 'who knocked'], titles: ['The Yellow Square Mystery', 'Something Knocked Back'], told: `Films about squares show corners.`, gap: 'Who is outside.',
+    facts: [{ says: 'Squares have four corners', state: 'confirmed', note: 'An encyclopedia says so.', source: 'https://example.org/square' }, { says: 'This one is the oldest', state: 'confirmed', note: 'Claimed without a page.', source: '' }]
+  }))
+  finish('DONE')
+}
 if (/Write \d+ ideas into ideas\.json/.test(prompt)) { await write('ideas.json', JSON.stringify({ ideas: [1, 2, 3, 4, 5].map((k) => ({ title: `Idea ${k}`, hook: `A lamp burns in an empty lighthouse, night ${k}.`, story: `A keeper finds the lamp burning on night ${k}, though nobody has climbed the stairs. She waits behind the door and sees her own brother.` })) })); finish('DONE') }
 if (/Now draw the film|You draw these|does not work yet|Draw scene-|Add a new scene|and said:|person said:/.test(prompt)) {
   const jobs = /Now draw the film|You draw these/.test(prompt) ? [...prompt.matchAll(/^- (scene-\d{3}) “[^”]*”: ([\d.]+) s/gm)].map((m) => [m[1], Number(m[2])]) : (() => { const id = /scene-\d{3}/.exec(prompt)[0]; const f = `scenes/${id}/scene.json`; const len = /([\d.]+) s\b/.exec(prompt); const anew = /again from nothing, ([\d.]+) s long/.exec(prompt); return [[id, anew ? Number(anew[1]) : fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, 'utf8')).duration : Number(len?.[1] ?? 3)]] })()

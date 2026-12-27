@@ -4,7 +4,8 @@ import { FORMATS, MAX_SECONDS, MIN_SECONDS } from '../../../shared/model'
 import { STYLES, type VideoStyle } from '../../../shared/styles'
 import { attempt, call } from '../lib/bridge'
 import { calm } from '../lib/place'
-import { blankDraft, get, goSettings, openProject, pickLook, set, setDraft, toast, useStudio, type Draft } from '../lib/store'
+import { blankDraft, get, goSettings, openProject, pickLook, set, setDraft, setWeb, toast, useStudio, type Draft } from '../lib/store'
+import { begin, lockedOf, scriptOf, type Checked } from '../lib/study'
 import { Button, Field, NumberField, Segments, Select, Switch } from '../ui/controls'
 import { reel } from '../lib/host'
 
@@ -16,18 +17,45 @@ export function useDrawFilm() {
   const draft = useStudio((s) => s.draft)
   const claude = useStudio((s) => s.claude)
   const enough = draft.story.trim().length >= 12
-  const start = async () => {
+  /** With a checked script, that one is locked and made. Without one, the story as it stands. */
+  const start = async (locked?: Checked) => {
     if (!enough || busy) return
     if (claude.state !== 'ready' && claude.state !== 'checking') { toast(claude.detail || 'Connect Claude Code first', 'error'); goSettings('claude'); return }
     setBusy(true)
     try {
-      const { id } = await call('projects.create', get().draft)
-      set({ draft: blankDraft(draft.style, get().settings) })
+      const now = get().draft
+      const { id } = await call('projects.create', locked ? { ...now, story: scriptOf(locked).trim(), locked: lockedOf(locked) } : now)
+      set({ draft: blankDraft(draft.style, get().settings), study: null })
       await openProject(id)
     } catch (e) { toast((e as Error).message, 'error') }
     setBusy(false)
   }
   return { start, busy, enough }
+}
+/** Has Claude read the story before anything is made of it. It goes on while the person looks at other pages. */
+let halted = false
+export function useCheck() {
+  const words = useStudio((s) => s.studying)
+  const start = async (story = get().draft.story) => {
+    if (get().studying != null || story.trim().length < 12) return
+    halted = false
+    set({ studying: 'Getting ready' })
+    if (get().claude.state === 'checking') { const c = await attempt('claude.check'); if (c) set({ claude: c }) }
+    const { claude, draft, web } = get()
+    if (claude.state !== 'ready') { set({ studying: null }); toast(claude.detail || 'Connect Claude Code first', 'error'); goSettings('claude'); return }
+    const data = halted ? null : await attempt('claude.study', { brief: { ...draft, story }, web })
+    set({ studying: null })
+    if (!data || halted) return
+    set({ study: begin(get().draft.story, data) })
+    if (get().page !== 'new') toast('Your script has been checked', 'info', { label: 'Look at it', run: () => set({ page: 'new' }) })
+  }
+  // The check may only be on its way when somebody stops it, so it is told until it has heard.
+  const stop = async () => {
+    halted = true
+    set({ studying: 'Stopping' })
+    while (get().studying != null) { await attempt('claude.unstudy'); await new Promise((r) => setTimeout(r, 300)) }
+  }
+  return { start, stop: () => void stop(), busy: words != null, words }
 }
 /** Stories to choose from, for a day without one. What is typed already gives them a direction. */
 export function Ideas({ children }: { children?: ReactNode }) {
@@ -105,6 +133,7 @@ function MusicChoice() {
 }
 export function MoreSettings() {
   const d = useStudio((s) => s.draft)
+  const web = useStudio((s) => s.web)
   const voice = useStudio((s) => !!s.settings?.voiceCommand)
   const pictures = useStudio((s) => !!s.settings?.pictureCommand)
   return (
@@ -120,10 +149,11 @@ export function MoreSettings() {
       <div className="field switches">
         <Switch on={d.sfx} onChange={(sfx) => setDraft({ sfx })}>Sound effects</Switch>
         <Switch on={d.narration} onChange={(narration) => setDraft({ narration })} hint={d.narration && !voice ? 'No voice is set up, so the words will appear as captions' : undefined}>Narration</Switch>
+        <Switch on={web} onChange={setWeb} hint={web ? 'During the check, Claude looks up facts and what people search for. Its searches come from your story' : 'The check works without it, but facts stay unchecked'}>Research on the web</Switch>
         <Switch on={!!d.approve} onChange={(approve) => setDraft({ approve })} hint="For a short idea. A finished script is kept word for word and drawn at once">Show me the plan first</Switch>
         <Switch on={!!d.pictures} onChange={(on) => setDraft({ pictures: on })} hint={!d.pictures ? undefined : pictures ? 'Drawn first, for Claude to look at. The film itself stays code' : 'No picture program is set up yet. Add one in Settings'}>Reference pictures</Switch>
       </div>
     </div>
   )
 }
-export const DrawButton = ({ enough, busy }: ReturnType<typeof useDrawFilm>) => <Button kind="main" className="btn-big" type="submit" busy={busy} disabled={!enough}>{busy ? 'Opening the film' : 'Create film'}</Button>
+export const DrawButton = ({ enough, busy, start }: ReturnType<typeof useDrawFilm>) => <Button className="btn-big" busy={busy} disabled={!enough} onClick={() => void start()}>{busy ? 'Opening the film' : 'Create film'}</Button>

@@ -10,6 +10,8 @@ use crate::looks::caption_style;
 use crate::media::{clip, speak, take_sound, voice};
 use crate::model::*;
 use crate::prompts as say_to;
+use crate::publish;
+use crate::results;
 use crate::settings::settings;
 use crate::stage::{self, spoken};
 use crate::storage;
@@ -247,10 +249,10 @@ impl Job {
         let id = &self.id;
         set_stage(id, "story", None)?;
         working(id, "Reading your story", None);
-        let before = variety::recent(id);
+        let (before, lesson) = (variety::recent(id), results::lesson());
         let pictures = project(id)?.brief.pictures && sketch::ready();
         if project(id)?.brief.pictures && !pictures { studio_says(id, None, "No picture program is set up, so this film is drawn without reference pictures. Add one in Settings.") }
-        let mut r = self.turn(|_| { let mut p = project(id)?; p.brief.pictures = pictures; Ok(say_to::story(&p, &before)) })?;
+        let mut r = self.turn(|_| { let mut p = project(id)?; p.brief.pictures = pictures; Ok(say_to::story(&p, &before, &lesson)) })?;
         let brief = project(id)?.brief;
         let mut plan = stage::read_new_plan(id);
         for _ in 0..2 {
@@ -262,7 +264,7 @@ impl Job {
                     let words = if close.is_empty() { "Tidying the storyboard" } else { "Setting it apart from your other films" };
                     let mut all = close;
                     all.extend(variety::unnamed(d));
-                    if stage::read_publish(id).is_none() { all.push("publish.json is missing, or has no title and description. Load reel:publish and write it".into()) }
+                    match (stage::read_publish(id), &brief.locked) { (None, _) => all.push("publish.json is missing, or has no title and description. Load reel:publish and write it".into()), (Some(k), Some(l)) => all.extend(publish::unfound(&k, l)), _ => {} }
                     if pictures { if let Err(e) = sketch::wanted(id) { all.push(e) } }
                     (all, words)
                 }
@@ -275,7 +277,8 @@ impl Job {
         }
         let (board, direction) = plan.map_err(|e| format!("The storyboard could not be used. {}", e.first().map_or("", String::as_str)))?;
         let close = variety::alike(&brief, &board, &direction, &before);
-        let post = stage::read_publish(id);
+        // The title was chosen when the script was locked.
+        let post = stage::read_publish(id).map(|k| match &brief.locked { Some(l) if !l.title.is_empty() => Publish { title: l.title.clone(), ..k }, _ => k });
         let p = project(id)?;
         let lengths = fit_durations(&board.scenes.iter().map(|s| s.duration).collect::<Vec<_>>(), p.brief.seconds, p.fps);
         let scale: HashMap<String, f64> = board.scenes.iter().zip(&lengths).map(|(s, l)| (s.id.clone(), l / s.duration)).collect();
@@ -651,7 +654,7 @@ pub fn produce(id: &str) -> Res {
             job.develop()?;
             let b = project(id)?.brief;
             // An idea is shown as a plan first, if the person wants that. A finished script is their own plan.
-            if b.approve && !say_to::is_script(&b.story, b.seconds) {
+            if b.approve && !say_to::finished(&b) {
                 set_stage(id, "plan", None)?;
                 say(id, "The plan is ready", None, "done");
                 store::clear_undo(id);

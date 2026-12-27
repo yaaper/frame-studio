@@ -16,8 +16,10 @@ use std::sync::atomic::{AtomicBool, Ordering::SeqCst};
 use std::sync::{Arc, Mutex, MutexGuard, mpsc};
 use std::time::Duration;
 
-/// File tools only, confined to the folder of the film. No shell, no web.
+/// File tools only, confined to the folder of the film. No shell, no web. Only the check of a script may search the web, in an
+/// empty folder of its own, and even there no page is opened.
 const TOOLS: &str = "Read,Write,Edit,Glob,Grep,Skill";
+const WITH_WEB: &str = "Read,Write,Edit,Glob,Grep,Skill,WebSearch";
 /// Claude says something every few seconds, even while thinking. Minutes of silence mean it is stuck.
 const SILENCE: Duration = Duration::from_secs(300);
 const NEEDS: &[&str] = &["--restricted", "--output-format", "--plugin-dir", "--tools", "--permission-prompts"];
@@ -107,12 +109,16 @@ impl Handle {
 }
 pub struct Outcome { pub ok: bool, pub text: String, pub session: Option<String>, pub reason: &'static str, pub denied: Vec<String> }
 /// `branch` goes on from a conversation without adding to it, so that several can go on from the same point at once.
+pub fn run(cwd: &Path, prompt: &str, session: Option<&str>, branch: bool, stop: &Handle, on_event: impl FnMut(Event), on_raw: impl FnMut(&str)) -> Outcome { run_with(false, cwd, prompt, session, branch, stop, on_event, on_raw) }
+/// The same, with the choice to let Claude search the web.
 #[allow(clippy::too_many_arguments)]
-pub fn run(cwd: &Path, prompt: &str, session: Option<&str>, branch: bool, stop: &Handle, mut on_event: impl FnMut(Event), mut on_raw: impl FnMut(&str)) -> Outcome {
+pub fn run_with(web: bool, cwd: &Path, prompt: &str, session: Option<&str>, branch: bool, stop: &Handle, mut on_event: impl FnMut(Event), mut on_raw: impl FnMut(&str)) -> Outcome {
     let failed = |t: &str| Outcome { ok: false, text: t.into(), session: session.map(String::from), reason: "failed", denied: vec![] };
     let Some(bin) = find() else { return failed("Claude Code was not found.") };
     let mut c = program(&bin);
-    c.args(["-p", "--output-format", "stream-json", "--verbose", "--include-partial-messages", "--restricted", "--strict-mcp-config", "--tools", TOOLS, "--permission-mode", "acceptEdits", "--permission-prompts", "none", "--plugin-dir"]).arg(resources("plugin"));
+    c.args(["-p", "--output-format", "stream-json", "--verbose", "--include-partial-messages", "--restricted", "--strict-mcp-config", "--tools", if web { WITH_WEB } else { TOOLS }, "--permission-mode", "acceptEdits", "--permission-prompts", "none", "--plugin-dir"]).arg(resources("plugin"));
+    // Named twice: once to have it at all, and once so that nobody has to be asked for it.
+    if web { c.args(["--allowedTools", "WebSearch"]); }
     let model = settings().model;
     if model != "default" { c.args(["--model", &model]); }
     if let Some(s) = session { c.args(["--resume", s]); if branch { c.arg("--fork-session"); } }

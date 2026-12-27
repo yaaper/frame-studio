@@ -197,7 +197,9 @@ export const Brief = z.object({
   /** Have reference pictures made before the scenes are drawn. */
   pictures: z.boolean().optional(),
   /** Show the plan and wait before anything is drawn. Only for an idea: a finished script needs no planning. */
-  approve: z.boolean().optional()
+  approve: z.boolean().optional(),
+  /** The script was checked and locked by the person. This is what was found and chosen then. */
+  locked: z.object({ searches: z.array(z.string().max(80)).max(5), title: z.string().max(100), picture: z.string().max(400), loop: z.string().max(400), facts: z.array(z.string().max(800)).max(20) }).optional()
 })
 export type Brief = z.infer<typeof Brief>
 

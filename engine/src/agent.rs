@@ -20,7 +20,7 @@ struct Block { id: String, name: String, json: String, sent: bool }
 pub struct Reader { blocks: HashMap<u64, Block>, known: HashMap<String, (String, Option<String>)> }
 
 fn text(v: &Value) -> String { v.as_str().unwrap_or("").to_string() }
-fn path_of(input: &Value) -> Option<String> { ["file_path", "skill", "path"].iter().find_map(|k| input[*k].as_str().map(String::from)) }
+fn path_of(input: &Value) -> Option<String> { ["file_path", "skill", "path", "query"].iter().find_map(|k| input[*k].as_str().map(String::from)) }
 impl Reader {
     fn start(&mut self, id: String, name: String, path: Option<String>) -> Vec<Event> {
         if self.known.contains_key(&id) { return vec![] }

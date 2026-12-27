@@ -22,7 +22,7 @@ The instruction goes in on standard input. The working folder is `stage/` inside
 | Choice | Why |
 |---|---|
 | `--restricted` | File tools reach only the working folder. Personal settings, hooks and other plugins are not loaded |
-| Tool list | It can read and write files. There is no shell and no web |
+| Tool list | It can read and write files. There is no shell and no web. One step is different: while a script is checked, `WebSearch` is added, unless **Research on the web** is off. That step runs in an empty temporary folder, sees no film, and cannot open pages, only search |
 | `--strict-mcp-config` | None of your connected services take part |
 | `acceptEdits` | Lets it write inside `stage/` without asking for each file |
 | `--permission-prompts none` | Anything else is refused, not approved. The app never uses a bypass mode |
@@ -35,7 +35,7 @@ It does not read, copy or store tokens or credential files. Signing in is Claude
 
 ## What leaves the computer
 
-What Claude Code sends when it works: the story, the directions, the files in `stage/`, and small sheets of rendered frames during review. When a new film is planned, also the titles, first words and story shapes of your last eight films, so that the new one can be different. The app itself contacts nothing.
+What Claude Code sends when it works: the story, the directions, the files in `stage/`, and small sheets of rendered frames during review. When a new film is planned, also the titles, first words and story shapes of your last eight films, so that the new one can be different. The app itself contacts nothing. When a script is checked with **Research on the web** on, Claude's searches are made from the story. If you have typed in results, the titles, first words and numbers of up to twelve films are sent along for a check, a plan and ideas.
 
 With reference pictures switched on, the descriptions Claude wrote for them go to the picture program you set up, and to whatever service that program uses. Claude Code then also reads the finished pictures.
 
@@ -50,7 +50,7 @@ With reference pictures switched on, the descriptions Claude wrote for them go t
 
 ## Skills
 
-`resources/plugin/` holds short guides that Claude reads as it needs them: storytelling, the hook, short-form pacing, the words for a post, creative direction, the rules for scene files, motion, sound, review, reference pictures, and one for each look.
+`resources/plugin/` holds short guides that Claude reads as it needs them: storytelling, the hook, short-form pacing, the words for a post, creative direction, the rules for scene files, motion, sound, review, reference pictures, the check of a script, and one for each look.
 
 ## Cost
 

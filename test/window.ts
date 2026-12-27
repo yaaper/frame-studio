@@ -168,7 +168,7 @@ export class Locator {
       if (Math.abs(one.x - r.x) + Math.abs(one.y - r.y) + Math.abs(one.width - r.width) > 0.5) return { no: 'still moving' }
       const x = (Math.max(0, r.x) + Math.min(innerWidth, r.right)) / 2, y = (Math.max(0, r.y) + Math.min(innerHeight, r.bottom)) / 2
       const hit = document.elementFromPoint(x, y); const label = hit?.closest('label')
-      return hit && (e.contains(hit) || label?.control === e || [...(e.labels || [])].some((l) => l.contains(hit))) ? { ok: [x, y] } : { no: 'covered by ' + (hit?.outerHTML.slice(0, 120) ?? 'nothing') }
+      return hit && (e.contains(hit) || label?.control === e || [...(e.labels || [])].some((l) => l.contains(hit))) ? { ok: [x, y] } : (e.scrollIntoView({ block: 'center', inline: 'nearest' }), { no: 'covered by ' + (hit?.outerHTML.slice(0, 120) ?? 'nothing') })
     }`, [], o.timeout)
   }
   async click(o: Wait = {}) { const [x, y] = await this.point(o); await this.page.mouse.click(x, y) }

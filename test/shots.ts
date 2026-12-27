@@ -1,9 +1,9 @@
 // Pictures of every screen, for looking at. node test/shots.ts <empty folder> [names] [widthxheight] [film] [light or dark]
-// names: films, new, looks, library, settings, point, script, cutting, studio, export, or all. film: tall (made up, with a voice), wide (long, with chapters), or a part of the name of one of the examples.
+// names: films, new, looks, library, results, settings, check, point, script, cutting, studio, export, or all. film: tall (made up, with a voice), wide (long, with chapters), or a part of the name of one of the examples.
 import fs from 'node:fs'
 import path from 'node:path'
 import { launch, root, shoot } from './app.ts'
-import { plantStory } from './stories.ts'
+import { plantResults, plantStory } from './stories.ts'
 const [home, only, size = '1440x900', film = 'tall', theme = 'light'] = process.argv.slice(2)
 const want = (...n: string[]) => !only || only === 'all' || n.some((x) => only.split(',').includes(x))
 const [w, h] = size.split('x').map(Number)
@@ -14,6 +14,7 @@ if (!fs.existsSync(path.join(films, 'short-story'))) {
   plantStory(home); plantStory(home, { wide: true })
 }
 fs.writeFileSync(path.join(home, 'data/settings.json'), JSON.stringify({ claudePath: path.join(root, 'test/fake-claude.mjs'), theme }))
+plantResults(home)
 const { app, page, errors } = await launch(home)
 page.setDefaultTimeout(6000)
 await page.resize(w, h)
@@ -22,7 +23,12 @@ const shot = async (n: string) => { await shoot(page, path.join(home, 'shots', `
 const nav = (n: string) => page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name: n, exact: true }).click()
 const part = async (n: string, fn: () => Promise<void>) => { try { await fn() } catch (e) { console.log(`${n}: ${(e as Error).message.slice(0, 300)}`); await shot(`${n}-stuck`) } }
 if (want('films')) await part('films', async () => { await shot('films') })
-for (const [n, label] of [['new', 'New film'], ['looks', 'Looks'], ['library', 'Library'], ['settings', 'Settings']]) if (want(n)) await part(n, async () => { await nav(label); await page.waitForTimeout(900); await shot(n); if (n === 'new') { await page.getByRole('button', { name: 'More settings' }).click(); await page.waitForTimeout(300); await shot('new-more') } })
+for (const [n, label] of [['new', 'New film'], ['looks', 'Looks'], ['library', 'Library'], ['results', 'Results'], ['settings', 'Settings']]) if (want(n)) await part(n, async () => { await nav(label); await page.waitForTimeout(900); await shot(n); if (n === 'new') { await page.getByRole('button', { name: 'More settings' }).click(); await page.waitForTimeout(300); await shot('new-more') } })
+if (want('check')) await part('check', async () => {
+  await nav('New film'); await page.locator('.story').fill('Scene 1: A yellow square stands at a door.\nNarrator: Hello and welcome. Nobody had opened it for years, and everybody in the village knew why. As I said, it was a square.\nScene 2: It knocks.\nNarrator: It was at that point in time that it knocked.\nNarrator: So yeah, that\'s it.'); await page.getByRole('button', { name: 'Research and check', exact: true }).click()
+  await page.locator('.chk').waitFor(); await page.getByRole('button', { name: 'Cut it' }).nth(0).click(); await page.getByRole('radio', { name: /Nobody drew me/ }).click(); await page.waitForTimeout(400); await shot('check')
+  await page.locator('.chk-found').evaluate((e) => { e.scrollTop = 9999; return true }); await page.waitForTimeout(300); await shot('check-end'); await page.getByRole('button', { name: 'Back to the story' }).click()
+})
 if (want('point', 'script', 'cutting', 'studio', 'export')) {
   const name = film === 'tall' ? 'The dark suit' : film === 'wide' ? 'The man who jumped' : film
   await nav('All films'); await page.locator('.card', { hasText: name }).locator('.card-hit').click()

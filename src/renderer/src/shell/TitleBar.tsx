@@ -10,7 +10,7 @@ import { Icon } from '../ui/icons'
 import { Tabs, StudioMenus } from '../studio/Menus'
 import { useOpenFilmMenu } from './filmMenu'
 
-export const PAGES: Record<Exclude<Page, 'film'>, string> = { films: 'All films', new: 'New film', looks: 'Looks', library: 'Library', settings: 'Settings', export: 'Export' }
+export const PAGES: Record<Exclude<Page, 'film'>, string> = { films: 'All films', new: 'New film', looks: 'Looks', library: 'Library', results: 'Results', settings: 'Settings', export: 'Export' }
 
 // ---- the buttons of the window ---------------------------------------------------------------
 const useFrame = () => {

@@ -7,7 +7,7 @@ import { Icon, type IconName } from '../ui/icons'
 import { filmMenu } from './filmMenu'
 import { leftOf, Progress } from './Progress'
 
-const NAV: [Page, string, IconName][] = [['films', 'All films', 'films'], ['looks', 'Looks', 'looks'], ['library', 'Library', 'library']]
+const NAV: [Page, string, IconName][] = [['films', 'All films', 'films'], ['looks', 'Looks', 'looks'], ['library', 'Library', 'library'], ['results', 'Results', 'results']]
 function Film({ f, slim }: { f: ProjectCard; slim: boolean }) {
   const on = useStudio((s) => s.live?.project.id === f.id && (s.page === 'film' || s.page === 'export'))
   const job = useStudio((s) => s.jobs[f.id])

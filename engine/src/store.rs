@@ -315,6 +315,8 @@ pub fn list() -> Vec<Value> {
     l.sort_by(|a, b| b["updatedAt"].as_f64().unwrap_or(0.0).total_cmp(&a["updatedAt"].as_f64().unwrap_or(0.0)));
     l
 }
+/// A film as it is now, without opening it.
+pub fn peek(id: &str) -> Option<Project> { if !is_project_id(id) { return None } let open = docs().get(id).map(|d| d.project.clone()); open.or_else(|| read(id).ok()) }
 /// Every film but this one. Damaged ones are left out.
 pub fn others(id: &str) -> Vec<Project> {
     let open: HashMap<String, Project> = docs().iter().map(|(k, d)| (k.clone(), d.project.clone())).collect();
