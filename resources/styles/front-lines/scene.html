@@ -1,0 +1,145 @@
+<style>
+.frame{background:#6d7271}
+.tmp{display:none}
+.map,.film,.things{position:absolute;left:-90px;top:-90px;width:1260px;height:2100px}
+.wax{position:absolute;left:0;top:0;width:1080px;height:1920px}
+.air{position:absolute;inset:0;background:linear-gradient(152deg,rgba(255,255,255,.16),rgba(255,255,255,0) 34%),radial-gradient(120% 86% at 40% 38%,rgba(20,26,30,0) 52%,rgba(20,26,30,.5) 100%)}
+</style>
+<div class="frame" data-scene="scene-001">
+  <canvas class="tmp"></canvas>
+  <svg class="tmp" viewBox="0 0 1080 1920"><g class="coast"></g></svg>
+  <div data-depth="1" style="position:absolute;inset:0"><canvas class="map" data-el="map"></canvas></div>
+  <div data-depth="0.8" style="position:absolute;inset:0"><canvas class="film"></canvas></div>
+  <div data-depth="1" style="position:absolute;inset:0"><canvas class="wax" data-el="wax"></canvas><canvas class="things" data-el="pencils"></canvas></div>
+  <div class="air"></div>
+</div>
+<script>
+RM.scene('scene-001', (s) => {
+  const { tl, D } = s
+  const { lerp, clamp, smooth, mulberry } = s.util
+  const RED = '#c62f22'; const BLUE = '#1f4fa3'; const PRINT = '#474c4d'; const TAU = 6.283185
+  const seeds = mulberry(1914); const grid = Float32Array.from({ length: 65536 }, () => seeds())
+  const noise = (x, y) => { const [i, j] = [Math.floor(x), Math.floor(y)]; const [u, v] = [smooth(x - i), smooth(y - j)]; const at = (a, b) => grid[((b & 255) << 8) | (a & 255)]; return lerp(lerp(at(i, j), at(i + 1, j), u), lerp(at(i, j + 1), at(i + 1, j + 1), u), v) }
+  const sheet = (w, h) => { const c = s.$('.tmp').cloneNode(); c.width = w; c.height = h; return [c, c.getContext('2d')] }
+  const still = (q, w, h) => { const c = s.$(q); c.width = w; c.height = h; return c.getContext('2d') }
+
+  // ---- the printed sheet: real coast, real rivers, towns, folds ----
+  const map = s.atlas('.coast', { show: [[51.15, 2.7], [48, 6.1], [48.9, 2]], box: [80, 262, 1000, 1562], frame: [-90, -90, 1170, 2010], as: 'plain', sea: '#aab', rivers: '#889' })
+  const at = (p) => map.at(p)
+  {
+    const Z = 1.15; const g = still('.map', 1260 * Z, 2100 * Z); g.scale(Z, Z); g.translate(90, 90); g.lineCap = g.lineJoin = 'round'
+    const d = (n) => { try { return new Path2D(map.part(n).firstChild.getAttribute('d')) } catch (e) { return new Path2D() } }
+    const [land, coast, rivers] = [d('land'), d('coast'), d('rivers')]
+    g.fillStyle = '#b3b9ba'; g.fillRect(-90, -90, 1260, 2100)
+    g.strokeStyle = 'rgba(60,72,78,.34)'; g.lineWidth = 1.5; for (let y = -90; y < 700; y += 7) { g.beginPath(); g.moveTo(-90, y); g.lineTo(1170, y); g.stroke() }
+    g.strokeStyle = 'rgba(214,218,216,.9)'; g.lineWidth = 15; g.stroke(coast); g.fillStyle = '#d2d4cf'; g.fill(land)
+    g.strokeStyle = '#8b979c'; g.lineWidth = 3; g.stroke(rivers); g.strokeStyle = PRINT; g.lineWidth = 3.6; g.stroke(coast)
+    // The grid, with letters and numbers along it.
+    g.strokeStyle = 'rgba(71,76,77,.3)'; g.lineWidth = 1.4; g.font = '500 22px "Reel Wide"'; g.fillStyle = 'rgba(71,76,77,.6)'; g.textAlign = 'left'; g.textBaseline = 'alphabetic'
+    for (let i = 0; i < 9; i++) { const x = 34 + i * 150; g.beginPath(); g.moveTo(x, -90); g.lineTo(x, 2010); g.stroke(); for (let j = 0; j < 14; j++) { const y = 30 + j * 150; if (!i) { g.beginPath(); g.moveTo(-90, y); g.lineTo(1170, y); g.stroke() } if ((i + j) % 3 === 0) g.fillText('ABCDEFGHI'[i] + (j + 1), x + 7, y + 24) } }
+    // Towns, where they are.
+    const small = { Calais: [50.951, 1.858], Lille: [50.637, 3.063], Mons: [50.454, 3.956], Cambrai: [50.176, 3.235], 'St. Quentin': [49.848, 3.287], Laon: [49.564, 3.624], Meaux: [48.96, 2.879], Troyes: [48.297, 4.074], Sedan: [49.702, 4.94], Namur: [50.467, 4.867], Noyon: [49.583, 2.999], Beauvais: [49.43, 2.081], Brussels: [50.847, 4.357], Ghent: [51.054, 3.725], 'Vitry': [48.725, 4.585], Albert: [50.003, 2.652], Melun: [48.54, 2.66], Sens: [48.197, 3.283], Auxerre: [47.798, 3.567], Chaumont: [48.111, 5.139], Orleans: [47.903, 1.909], 'St. Mihiel': [48.889, 5.54], Charleroi: [50.411, 4.444], Bruges: [51.209, 3.225], Antwerp: [51.22, 4.4], 'Liège': [50.633, 5.567], Maubeuge: [50.277, 3.973], 'Bar-le-Duc': [48.773, 5.16], Toul: [48.675, 5.89], Provins: [48.56, 3.299], Fontainebleau: [48.404, 2.702], Langres: [47.86, 5.333], Douai: [50.37, 3.08], Montargis: [47.997, 2.733], Avallon: [47.49, 3.908], Dijon: [47.322, 5.041], Dinant: [50.26, 4.912], Longwy: [49.52, 5.76] }
+    const large = { Paris: [48.857, 2.352], Amiens: [49.894, 2.302], Reims: [49.254, 4.031], Verdun: [49.16, 5.385], Ypres: [50.851, 2.886], Arras: [50.291, 2.777], Soissons: [49.381, 3.323] }
+    // Names keep clear of the line that will be drawn: beside the town, or below it.
+    const beside = { Ypres: [-74, 12, 'right'], Arras: [-84, 8, 'right'], Amiens: [-6, 56, 'center'], Paris: [-16, 14, 'right'], Soissons: [-44, 78, 'right'], Reims: [-96, 90, 'left'], Verdun: [-62, 82, 'right'], Noyon: [12, -10, 'left'], Albert: [-12, 9, 'right'], Meaux: [-12, 9, 'right'], Douai: [12, 4, 'left'], Bruges: [10, 26, 'left'] }
+    const town = (name, p, big) => { const [x, y] = at(p); const [dx, dy, side] = beside[name] || [13, 9, 'left']; g.fillStyle = g.strokeStyle = PRINT; g.beginPath(); g.arc(x, y, big ? 9 : 5, 0, TAU); if (big) { g.lineWidth = 3.4; g.fillStyle = '#d2d4cf'; g.fill(); g.stroke(); g.beginPath(); g.arc(x, y, 3.6, 0, TAU); g.fillStyle = PRINT } g.fill(); if (Math.abs(dy) > 60) { g.lineWidth = 1.6; g.beginPath(); g.moveTo(x, y + 9); g.lineTo(x + dx * 0.6, y + dy - 34); g.stroke() } g.font = big ? '400 46px "Reel Serif"' : '400 28px "Reel Serif"'; g.textAlign = side; g.lineWidth = 7; g.strokeStyle = 'rgba(210,212,207,.85)'; g.strokeText(name, x + dx, y + dy); g.fillStyle = big ? '#272c2e' : '#5b6163'; g.fillText(name, x + dx, y + dy) }
+    for (const [n, p] of Object.entries(small)) town(n, p, false); for (const [n, p] of Object.entries(large)) town(n, p, true)
+    // The scale, worked out from the map.
+    const k = map.px(50); g.strokeStyle = PRINT; g.lineWidth = 3; g.fillStyle = PRINT; for (let i = 0; i < 4; i++) { g.strokeRect(70 + (i * k) / 2, 1822, k / 2, 11); if (i % 2 === 0) g.fillRect(70 + (i * k) / 2, 1822, k / 2, 11) } g.font = '500 25px "Reel Wide"'; g.textAlign = 'center'; for (const [x, w] of [[0, '0'], [k, '50'], [2 * k, '100 km']]) g.fillText(w, 70 + x, 1806)
+    // Paper: fibres, folds, worn corners where the folds meet.
+    const [low, l] = sheet(630, 1050); const pic = l.createImageData(630, 1050); for (let y = 0; y < 1050; y++) for (let x = 0; x < 630; x++) { const i = (y * 630 + x) * 4; const a = noise((x * 0.8 + y * 0.6) * 0.45, (y * 0.8 - x * 0.6) * 0.45) - noise((x * 0.8 + y * 0.6) * 0.45 - 0.45, (y * 0.8 - x * 0.6) * 0.45 - 0.45); const b = noise(x * 0.011, y * 0.009) * 0.6 + noise(x * 0.03 + 9, y * 0.026) * 0.4; const v = 236 + a * 34 + (b - 0.5) * 40; pic.data[i] = v; pic.data[i + 1] = v; pic.data[i + 2] = v - 3; pic.data[i + 3] = 255 } l.putImageData(pic, 0, 0); g.globalCompositeOperation = 'multiply'; g.drawImage(low, -90, -90, 1260, 2100)
+    const fold = (x0, y0, x1, y1, up) => { const [nx, ny] = x0 === x1 ? [1, 0] : [0, 1]; for (const [sd, c] of [[-1, up ? '96,104,108' : '255,255,255'], [1, up ? '255,255,255' : '96,104,108']]) { const f = g.createLinearGradient(x0, y0, x0 + nx * sd * 70, y0 + ny * sd * 70); f.addColorStop(0, `rgba(${c},.42)`); f.addColorStop(0.08, `rgba(${c},.2)`); f.addColorStop(1, `rgba(${c},0)`); g.globalCompositeOperation = c[0] === '2' ? 'screen' : 'multiply'; g.fillStyle = f; if (nx) g.fillRect(sd < 0 ? x0 - 70 : x0, y0, 70, y1 - y0); else g.fillRect(x0, sd < 0 ? y0 - 70 : y0, x1 - x0, 70) } }
+    fold(322, -90, 322, 2010, true); fold(742, -90, 742, 2010, false); fold(-90, 596, 1170, 596, true); fold(-90, 1196, 1170, 1196, false)
+    g.globalCompositeOperation = 'source-over'; for (const x of [322, 742]) for (const y of [596, 1196]) for (let i = 0; i < 60; i++) { g.fillStyle = `rgba(232,233,228,${0.2 + 0.5 * seeds()})`; const [a, r] = [seeds() * TAU, seeds() ** 2 * 26]; g.beginPath(); g.arc(x + Math.cos(a) * r, y + Math.sin(a) * r * 0.8, 1 + 2.4 * seeds(), 0, TAU); g.fill() }
+  }
+
+  // ---- the front, from towns that are known. Each state has the same number of points, from west to east ----
+  const states = [
+    [[50.55, 3.45], [50.46, 3.62], [50.42, 3.8], [50.39, 3.98], [50.34, 4.15], [50.34, 4.32], [50.34, 4.5], [50.28, 4.72], [50.2, 4.87], [50.02, 4.95], [49.85, 5.15], [49.72, 5.35], [49.6, 5.55], [49.5, 5.72], [49.3, 5.9], [49.05, 6.05], [48.88, 6.25], [48.68, 6.6], [48.35, 6.95]],
+    [[49.2, 2.8], [49.06, 2.88], [48.95, 2.98], [48.82, 3.1], [48.72, 3.3], [48.72, 3.56], [48.8, 3.8], [48.74, 4.02], [48.68, 4.35], [48.73, 4.6], [48.82, 4.95], [49.03, 5.12], [49.24, 5.2], [49.3, 5.42], [49.12, 5.62], [48.94, 5.85], [48.86, 6.2], [48.66, 6.55], [48.35, 6.9]],
+    [[49.62, 2.8], [49.54, 2.95], [49.48, 3.1], [49.42, 3.25], [49.41, 3.4], [49.43, 3.58], [49.44, 3.76], [49.36, 3.95], [49.27, 4.15], [49.2, 4.5], [49.19, 4.8], [49.23, 5.02], [49.28, 5.22], [49.25, 5.5], [49.06, 5.6], [48.89, 5.53], [48.91, 5.98], [48.86, 6.32], [48.5, 6.85]]
+  ].map((l) => l.map(at))
+  const north = [[49.62, 2.8], [49.7, 2.76], [49.82, 2.76], [49.94, 2.74], [50.03, 2.7], [50.13, 2.66], [50.22, 2.74], [50.29, 2.83], [50.42, 2.77], [50.53, 2.76], [50.62, 2.86], [50.7, 2.92], [50.77, 2.9], [50.85, 2.98], [50.94, 2.92], [51.03, 2.87], [51.09, 2.8], [51.145, 2.73]].map(at)
+  // Early in 1917 one stretch was given up on purpose, between Arras and the Aisne. It is drawn too.
+  const cut = [[50.27, 2.87], [50.19, 2.93], [50.1, 3.06], [50.02, 3.15], [49.95, 3.21], [49.85, 3.25], [49.74, 3.32], [49.65, 3.35], [49.55, 3.4], [49.46, 3.48]].map(at)
+  const top = [[51.36, 3.24], [51.22, 3.5], [51.22, 3.9], [51.36, 4.3], [51.46, 4.75], [51.26, 5.3], [51.15, 5.75], [50.75, 5.72], [50.74, 6.05], [50.7, 7.5]].map(at)
+  const curve = (p, n = 9) => { const o = []; for (let i = 0; i < p.length - 1; i++) { const [a, b, c, d] = [p[i - 1] || p[i], p[i], p[i + 1], p[i + 2] || p[i + 1]]; for (let k = 0; k < n; k++) { const f = k / n; o.push([0, 1].map((m) => 0.5 * (2 * b[m] + (c[m] - a[m]) * f + (2 * a[m] - 5 * b[m] + 4 * c[m] - d[m]) * f * f + (3 * b[m] - a[m] - 3 * c[m] + d[m]) * f ** 3))) } } o.push(p[p.length - 1]); return o }
+  const shift = (p, by) => p.map((q, i) => { const [a, b] = [p[Math.max(0, i - 2)], p[Math.min(p.length - 1, i + 2)]]; const l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [q[0] - ((b[1] - a[1]) / l) * by, q[1] + ((b[0] - a[0]) / l) * by] })
+  const between = (v) => { const i = Math.min(1, Math.floor(v)); const f = v - i; return states[i].map((p, k) => [lerp(p[0], states[i + 1][k][0], f), lerp(p[1], states[i + 1][k][1], f)]) }
+
+  const last = curve(north.slice(7).reverse().concat(cut, states[2].slice(6)))
+  const gone = (() => { const a = curve(north.slice(0, 8)).reverse().concat(curve(states[2].slice(0, 7))); return a })()
+
+  // ---- wax pencil: thick, uneven, full of small holes where the film is smooth ----
+  const [grain, gg] = sheet(256, 256); const [streak, sg] = sheet(256, 256)
+  { const a = gg.createImageData(256, 256); const b = sg.createImageData(256, 256); for (let i = 0; i < 65536; i++) { const [x, y] = [i & 255, i >> 8]; a.data[i * 4 + 3] = 255 * clamp((noise(x * 0.5, y * 0.5) * 0.55 + grid[i] * 0.45 - 0.66) * 3.6); b.data[i * 4 + 3] = 255 * clamp(noise((x + y) * 0.03, (x - y) * 0.42) * 1.5 - 0.34) } gg.putImageData(a, 0, 0); sg.putImageData(b, 0, 0) }
+  const mask = sheet(270, 480); const [live, w] = sheet(1080, 1920); const [rub, r] = sheet(1080, 1920)
+  const wax = (g, p, colour, width, { to = 1, seed = 0, wild = 3 } = {}) => { g.strokeStyle = colour; g.lineCap = g.lineJoin = 'round'; const n = (p.length - 1) * clamp(to); for (let i = 1; i <= Math.ceil(n); i++) { const k = Math.min(1, n - i + 1); const j = (m, o) => (noise(m * 0.13 + seed * 7.7, o + seed) - 0.5) * wild * 2; const [a, b] = [p[i - 1], p[i]]; const [x, y] = [a[0] + j(i - 1, 3), a[1] + j(i - 1, 60)]; g.lineWidth = width * (0.82 + 0.36 * noise(i * 0.11, seed * 3 + 11)); g.beginPath(); g.moveTo(x, y); g.lineTo(lerp(x, b[0] + j(i, 3), k), lerp(y, b[1] + j(i, 60), k)); g.stroke() } }
+  const arrow = (g, p, colour, width, to, seed) => { if (to <= 0) return; wax(g, p, colour, width, { to, seed, wild: 2 }); const i = clamp(Math.round((p.length - 1) * to), 3, p.length - 1); const [a, b] = [p[i - 3], p[i]]; const t = Math.atan2(b[1] - a[1], b[0] - a[0]); for (const d of [2.45, -2.45]) wax(g, [0, 1, 2, 3, 4].map((k) => [b[0] + Math.cos(t) * 10 + Math.cos(t + d) * k * width * 0.62, b[1] + Math.sin(t) * 10 + Math.sin(t + d) * k * width * 0.62]), colour, width * 0.95, { seed: seed + d, wild: 2 }) }
+  const red = [[[50.75, 3.75], [50.1, 3.25], [49.35, 2.98]], [[50.62, 4.5], [49.85, 3.95], [49.0, 3.62]], [[50.15, 5.3], [49.5, 4.75], [48.95, 4.55]]].map((l) => curve(l.map(at), 12))
+  const blue = [[[48.72, 2.62], [49.02, 2.86], [49.3, 3.02]], [[48.38, 3.45], [48.75, 3.55], [49.2, 3.6]], [[48.28, 4.55], [48.65, 4.5], [49.02, 4.42]]].map((l) => curve(l.map(at), 12))
+
+  const go = { v: 0, sea: 0 }
+  tl.to(go, { v: 1, duration: 1.55, ease: 'sine.inOut' }, 0.2); tl.to(go, { v: 2, duration: 0.75, ease: 'power2.out' }, 2.3); tl.to(go, { sea: 1, duration: 0.85, ease: 'sine.inOut' }, 3.05)
+  const years = [[4.35, '1915'], [5.05, '1916'], [5.75, '1917']]
+  // Where the front stood at each drawing, so that the traces of the old ones stay.
+  const day = (t) => { const e = (a, b) => clamp((t - a) / b); return t < 2.3 ? 0.5 - 0.5 * Math.cos(Math.PI * e(0.2, 1.55)) : 1 + 1 - (1 - e(2.3, 0.75)) ** 3 }
+  const ghosts = []; for (let t = 0.1; t < 3.05; t += 0.1) ghosts.push([t, curve(between(day(t)), 4)])
+
+  s.canvas('.wax', (g, t) => {
+    // Ten drawings a second while it moves. What stands still is not drawn again.
+    const beat = t < 4 ? Math.floor(t * 10 + 1e-4) : 40; const now = Math.min(t, beat / 10 + 0.099); const v = day(beat / 10); const main = curve(between(v)); const full = go.sea > 0 ? curve(north.slice(0, 18)).slice(0, Math.max(2, Math.round(go.sea * 154))) : []
+    const front = full.length ? full.slice().reverse().concat(main) : main
+    // What was rubbed out.
+    r.globalCompositeOperation = 'source-over'; r.clearRect(0, 0, 1080, 1920)
+    for (const [k, p] of ghosts) { if (k > t - 0.12) break; const a = k < 1.8 ? 0.055 : 0.1; for (const o of [0, 14, 27]) wax(r, p.map(([x, y]) => [x + o * 0.8, y - o * 0.55]), `rgba(188,58,48,${a * (1 - o / 44)})`, 46, { seed: k, wild: 8 }) }
+    if (t > 1.9) for (const p of red) wax(r, p, `rgba(188,58,48,${0.1 * clamp((t - 1.9) * 6)})`, 64, { seed: 4, wild: 14 })
+    if (t > 3.5) for (const p of blue) wax(r, p, `rgba(44,84,160,${0.15 * clamp((t - 3.5) * 6)})`, 50, { seed: 5, wild: 14 })
+    r.globalCompositeOperation = 'destination-out'; r.fillStyle = r.createPattern(streak, 'repeat'); r.fillRect(0, 0, 1080, 1920)
+
+    w.globalCompositeOperation = 'source-over'; w.clearRect(0, 0, 1080, 1920)
+    // The ground that is held: long strokes, thinner the further they are from the line.
+    const head = front[0]; w.save(); w.beginPath(); front.forEach((p) => w.lineTo(...p)); w.lineTo(1400, front[front.length - 1][1]); const inner = at([50.98, 4.25]); top.slice().reverse().forEach((p) => w.lineTo(p[0] < inner[0] ? lerp(inner[0], p[0], go.sea) : p[0], p[0] < inner[0] ? lerp(inner[1], p[1], go.sea) : p[1])); w.closePath(); w.clip()
+    for (let i = 0; i < 62; i++) { const x = -640 + i * 38; const p = Array.from({ length: 40 }, (_, k) => [x + k * 33, 1500 - k * 44]); wax(w, p, 'rgba(198,47,34,.62)', 9, { seed: i, wild: 6 }) }
+    w.restore(); w.save()
+    w.globalCompositeOperation = 'destination-in'; { const [m, mg] = mask; mg.clearRect(0, 0, 270, 480); mg.lineJoin = mg.lineCap = 'round'; for (const [q, a] of [[150, 0.22], [112, 0.3], [76, 0.45], [40, 0.6]]) { mg.strokeStyle = `rgba(0,0,0,${a})`; mg.lineWidth = q; mg.beginPath(); front.forEach((p) => mg.lineTo(p[0] / 4, p[1] / 4)); mg.stroke() } w.drawImage(m, 0, 0, 1080, 1920) }
+    w.restore(); w.globalCompositeOperation = 'source-over'
+    // Arrows push, and are rubbed out when their work is done.
+    if (t < 1.95) red.forEach((p, i) => arrow(w, p, RED, 31, clamp((now + 0.5 - i * 0.16) / 1.75), i + 1))
+    if (t > 2.05 && t < 3.55) blue.forEach((p, i) => arrow(w, p, BLUE, 31, clamp((now - 2.05 - i * 0.1) / 0.6), i + 7))
+    // Two sides, one line each. From here on the same line, again and again.
+    const seed = t < 3.05 ? beat : 31; wax(w, shift(front, -12), RED, 23, { seed, wild: 3.5 })
+    const other = shift(front, 15); if (t > 1.95) wax(w, other, BLUE, 21, { seed: seed + 40, wild: 3.5, to: t < 2.3 ? (t - 1.95) / 0.3 : 1 })
+    years.forEach(([y], i) => { const to = clamp((t - y) / 0.45); if (!to) return
+      // The old line gives way where it was given up.
+      if (i === 2) { w.save(); w.globalCompositeOperation = 'destination-out'; w.fillStyle = w.strokeStyle = `rgba(0,0,0,${0.62 * clamp((t - y - 0.1) / 0.3)})`; w.lineWidth = 74; w.lineJoin = 'round'; w.beginPath(); gone.concat(curve(cut).reverse()).forEach((p) => w.lineTo(...p)); w.closePath(); w.fill(); w.beginPath(); gone.slice(6, -5).forEach((p) => w.lineTo(...p)); w.stroke(); w.restore() }
+      const p = i === 2 ? last : front; wax(w, shift(p, -14 - i * 2.5), i % 2 ? '#b3261b' : '#a92218', 25 + i * 2, { to, seed: 90 + i, wild: 7 }); wax(w, shift(p, 17 + i * 2.5), i % 2 ? '#1b4590' : '#183d80', 23 + i * 2, { to, seed: 70 + i, wild: 7 }) })
+    // The date, in the same wax.
+    const write = (x, words, from, until) => { if (t < from) return; const gone = t > until; w.save(); w.translate(x, 246); w.rotate(-0.025); w.globalAlpha = gone ? 0.1 : 1; w.font = '700 112px "Reel Hand"'; w.textBaseline = 'alphabetic'; w.textAlign = 'left'; const wide = w.measureText(words).width; w.beginPath(); w.rect(-20, -140, (wide + 40) * clamp((t - from) / 0.24 + (from ? 0.05 : 1)), 200); w.clip(); w.fillStyle = w.strokeStyle = '#20262c'; w.lineWidth = 2; w.lineJoin = 'round'; w.fillText(words, 0, 0); w.strokeText(words, 0, 0); w.restore() }
+    write(112, 'Aug 1914', 0, 1.15); write(112, 'Sept 1914', 1.25, 3.2); write(112, 'Nov 1914', 3.3, 4.25); years.forEach(([y, n], i) => write(112 + i * 300, n, y, 99))
+    w.globalCompositeOperation = 'destination-out'; w.fillStyle = w.createPattern(grain, 'repeat'); w.fillRect(0, 0, 1080, 1920)
+    // On the film, a little above the paper.
+    g.globalAlpha = 0.8; g.drawImage(rub, 0, 0); g.globalAlpha = 0.2; g.drawImage(live, 7, 10); g.globalAlpha = 0.95; g.drawImage(live, 0, 0); g.globalAlpha = 1
+  })
+
+  // ---- the film: the window that shows in it, its edge, the tape, and two pencils lying on it ----
+  {
+    let g = still('.film', 1260, 2100); g.translate(90, 90); g.lineCap = 'round'
+    const [c, l] = sheet(126, 210); l.scale(0.1, 0.1); l.translate(90, 90); l.rotate(-0.42); l.fillStyle = 'rgba(255,255,255,.55)'; for (const [x, wide, a] of [[-420, 190, 0.4], [-200, 90, 0.4], [560, 250, 0.26], [840, 70, 0.26]]) { l.globalAlpha = a; l.fillRect(x, -400, wide, 3200) } g.globalAlpha = 1; g.drawImage(c, -90, -90, 1260, 2100); g.globalAlpha = 1
+    g.fillStyle = 'rgba(186,212,220,.1)'; g.fillRect(-90, -90, 1260, 2100)
+    // Ripples and fine scratches.
+    for (let i = 0; i < 90; i++) { const [x, y, a, n] = [seeds() * 1080, seeds() * 1920, -0.9 + seeds() * 0.7, 30 + seeds() * 150]; g.strokeStyle = `rgba(255,255,255,${0.08 + 0.2 * seeds()})`; g.lineWidth = 0.8 + seeds(); g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + Math.cos(a) * n * 0.5 + 6, y + Math.sin(a) * n * 0.5, x + Math.cos(a) * n, y + Math.sin(a) * n); g.stroke() }
+    g = still('.things', 1260, 2100); g.translate(90, 90); g.lineCap = 'round'
+    g.save(); g.shadowColor = 'rgba(20,26,30,.5)'; g.shadowBlur = 9; g.shadowOffsetX = 4; g.shadowOffsetY = 5; g.strokeStyle = 'rgba(255,255,255,.62)'; g.lineWidth = 3; g.strokeRect(30, 78, 1020, 1806); g.restore(); 
+    const tape = (x, y, a, n) => { g.save(); g.translate(x, y); g.rotate(a); g.shadowColor = 'rgba(20,26,30,.45)'; g.shadowBlur = 8; g.shadowOffsetY = 4; g.fillStyle = 'rgba(206,196,164,.93)'; g.beginPath(); g.moveTo(-n / 2, -29); for (let i = 0; i <= 8; i++) g.lineTo(n / 2 + (i % 2 ? 5 : -3), -29 + i * 7.25); for (let i = 8; i >= 0; i--) g.lineTo(-n / 2 + (i % 2 ? 4 : -4), -29 + i * 7.25); g.fill(); g.shadowColor = 'transparent'; for (let i = 0; i < 26; i++) { g.strokeStyle = `rgba(${seeds() > 0.5 ? '255,250,230' : '120,108,78'},.16)`; g.lineWidth = 1.4; const yy = -27 + seeds() * 54; g.beginPath(); g.moveTo(-n / 2 + 4, yy); g.lineTo(n / 2 - 4, yy); g.stroke() } g.restore() }
+    tape(40, 88, -0.72, 200); tape(1040, 90, 0.7, 200); tape(1044, 1876, -0.75, 210)
+    const pencil = (x, y, a, dark, mid, pale) => { g.save(); g.translate(x, y); g.rotate(a); g.save(); g.shadowColor = 'rgba(16,20,24,.65)'; g.shadowBlur = 20; g.shadowOffsetX = 10; g.shadowOffsetY = 18; g.fillStyle = mid; g.fillRect(0, -22, 640, 44); g.restore(); const f = g.createLinearGradient(0, -22, 0, 22); f.addColorStop(0, pale); f.addColorStop(0.3, mid); f.addColorStop(0.34, pale); f.addColorStop(0.42, mid); f.addColorStop(1, dark); g.fillStyle = f; g.fillRect(0, -22, 640, 44); const q = g.createLinearGradient(0, -22, 0, 22); q.addColorStop(0, '#f1dcb6'); q.addColorStop(1, '#a5824f'); g.fillStyle = q; g.beginPath(); g.moveTo(0, -22); g.lineTo(-60, -11); g.lineTo(-60, 11); g.lineTo(0, 22); for (let i = 5; i >= 0; i--) g.lineTo(i % 2 ? 9 : -3, -22 + i * 8.8); g.fill(); g.fillStyle = mid; g.beginPath(); g.moveTo(-59, -11); g.quadraticCurveTo(-92, -7, -97, 0); g.quadraticCurveTo(-92, 8, -59, 11); g.fill(); g.fillStyle = 'rgba(255,255,255,.8)'; g.font = '600 21px "Reel Wide"'; g.textBaseline = 'middle'; g.fillText('FOR FILM AND GLASS', 210, 3); g.restore() }
+    pencil(560, 1716, 0.09, '#5c120c', RED, '#ee7a68'); pencil(640, 1820, -0.05, '#0d2450', BLUE, '#7ba0dd')
+  }
+
+  s.cam.zoom = 1.09; s.cam.x = 14; s.cam.y = -70
+  s.camera({ zoom: 1.09, x: 6, y: -8 }, { at: 0.2, dur: 2.2, ease: 'sine.inOut' }); s.camera({ zoom: 1, x: 0, y: 0 }, { at: 2.5, dur: 1.4, ease: 'sine.inOut' }); s.camera({ zoom: 1.07, x: -20, y: -24 }, { at: 4.3, dur: D - 4.3, ease: 'sine.inOut' })
+  s.hit('a wax pencil squeaks across film', 0.25); s.hit('a cloth wipes over film', 1.95); s.hit('short hard strokes of a wax pencil', 2.3); for (const [y] of years) s.hit('the same line is drawn again, heavier', y)
+  s.check('red has come down to the Marne, east of Paris', 1.85); s.check('one thick line from the sea to Verdun, drawn over again and again', D - 0.3)
+})
+</script>

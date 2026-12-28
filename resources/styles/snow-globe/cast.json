@@ -1,0 +1,4 @@
+{
+  "him": { "name": "He", "body": "figure", "skin": "#e0ae8a", "hair": "short", "hairColor": "#3a261c", "hat": "none", "outfit": "coat", "shirt": "#34507a", "under": "#efe6d4", "trousers": "#26303f", "shoes": "#1c1715", "accent": "#d9b25a", "extras": ["scarf"] },
+  "her": { "name": "She", "body": "figure", "tall": 1.62, "skin": "#ecc09c", "hair": "bob", "hairColor": "#7a3a22", "outfit": "coat", "shirt": "#c9362c", "under": "#efe6d4", "trousers": "#4a2a28", "shoes": "#1c1715", "accent": "#f4ead6", "extras": ["scarf"] }
+}

@@ -109,7 +109,7 @@ pub fn shares(p: &Project, scene: &str, part: &str) -> bool {
 }
 /// Whether a scene draws a map. The shapes of the world are a megabyte, so only films with a map carry them.
 pub fn maps(scene: &str) -> bool {
-    static CALL: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\batlas\s*\(").unwrap());
+    static CALL: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\b(atlas|earth|relief)\s*\(").unwrap());
     CALL.is_match(scene)
 }
 /// Whether a scene builds a set with real light. Its renderer is only loaded for films that have one.
@@ -261,7 +261,7 @@ mod tests {
     fn only_films_with_a_set_carry_the_renderer() {
         let p = film();
         let page = |script: &str| page(&p, &p.scenes.iter().map(|s| (s.id.clone(), format!("<div class=\"frame\"></div><script>{script}</script>"))).collect(), 1.0);
-        let with = page("RM.scene('x',(s)=>{ const m = s.model('.set', { light: 'day' }); m.atlas({ show: ['Rome'] }) })");
+        let with = page("RM.scene('x',(s)=>{ const m = s.model('.set', { light: 'day' }); m.earth({ r: 1 }) })");
         assert!(with.find("lib/atlas.js").unwrap() < with.find("lib/model.js").unwrap() && with.find("lib/model.js").unwrap() < with.find("lib/things.js").unwrap());
         for none in ["const model = 3", "remodel(2)"] { assert!(!page(none).contains("lib/model.js"), "{none}") }
         assert!(page("s.gouache('.sky')").contains("lib/paint.js") && !page("s.cut('.sky')").contains("lib/paint.js"));

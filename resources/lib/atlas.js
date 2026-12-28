@@ -383,6 +383,7 @@
     }
     return out
   }
-  RM.atlas = { find, km, ways: WAYS }
+  /** `shapes('land')` are the coasts themselves, for a globe. */
+  RM.atlas = { find, km, ways: WAYS, shapes: layer }
   RM.extras.push((ctx) => { ctx.atlas = (parent, opt) => atlas(ctx, parent, opt) })
 })()

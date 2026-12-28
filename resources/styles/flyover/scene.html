@@ -1,0 +1,98 @@
+<style>
+.frame{background:#efc9a0}
+.name{margin:0;font:700 46px/1 "Reel Wide";font-stretch:112%;letter-spacing:.02em;color:#fff;white-space:nowrap;text-shadow:0 2px 14px rgba(14,48,62,.55)}
+.far{margin:0;font:800 92px/1 "Reel Wide";font-stretch:88%;letter-spacing:-.01em;color:#fff;white-space:nowrap;text-shadow:0 3px 22px rgba(14,48,62,.6)}
+.far small{font-size:.52em;font-weight:700;margin-left:.16em}
+b{font-weight:800}
+.swam{color:#fff;text-shadow:none;background:#d6321f;padding:14px 24px 16px;border-radius:12px}
+</style>
+<div class="frame" data-scene="scene-001">
+  <canvas class="wx set"></canvas>
+  <p class="name dover" data-el="dover">Dover</p>
+  <p class="name calais" data-el="calais">Calais</p>
+  <p class="far wide" data-el="wide">33<small>km</small></p>
+  <p class="far swam" data-plain><b>0</b><small>km</small></p>
+</div>
+<script>
+RM.scene('scene-001', (s) => {
+  const { tl, D } = s
+  const { lerp, smooth, clamp } = s.util
+  const m = s.model('.set', {
+    light: 'evening', blur: 0.28, sun: { from: [-4.6, 1.75, 4.2], color: '#ffb877', power: 4.2, soft: 0.03 },
+    camera: { look: [0, 0, 0], far: 2.45, turn: 62, up: 15, fov: 40 },
+    world: { fill: 0.56, sky: '#a4c3ea', soil: '#7d8a86', back: ['#7fb4cf', '#ffe0b4'], horizon: [0.62, 0.98], fog: 0.085, fogFrom: 4.5, glow: 0.4, gloss: 0.8, corners: 0.7, edges: 0.2, contrast: 0.32 }
+  })
+  // The real strait, 126 km from edge to edge. 1 km is 0.111 here.
+  const sea = m.relief({ name: 'coast', show: ['Dover, United Kingdom', 'Calais, France'], across: 126, w: 14, d: 14, points: 300, high: 0.17, sea: '#12616f', shallow: '#57c3b8', land: '#93a653', cliff: '#fff8ea', sharp: 1.8, over: (g) => {
+    // Fields, only where there is land.
+    const k = g.canvas.width / 1000; const all = g.getImageData(0, 0, g.canvas.width, g.canvas.height); const isLand = (x, y) => { const i = (Math.round(y * k) * all.width + Math.round(x * k)) * 4; return all.data[i] > all.data[i + 2] + 40 }
+    const tones = ['#b9a951', '#7f9a48', '#a3b45c', '#bfb45e', '#6f8c45', '#98a552', '#ada55a']
+    for (let y = -400; y < 1400; y += 15) for (let x = -400; x < 1400; x += 21) { const [u, v] = [x + (y % 2) * 6 + s.rnd(-3, 3), y + s.rnd(-2, 2)]; const [cx, cy] = [500 + (u - 500) * 0.94 - (v - 500) * 0.34, 500 + (u - 500) * 0.34 + (v - 500) * 0.94]; const tone = tones[Math.floor(s.rand() * tones.length)]; const [w, h] = [s.rnd(13, 20), s.rnd(9, 14)]; if (s.rand() < 0.3 || cx < 16 || cy < 16 || cx > 984 || cy > 984 || ![[-13, -11], [13, 11], [13, -11], [-13, 11]].every(([p, q]) => isLand(cx + p, cy + q))) continue; g.save(); g.translate(cx, cy); g.rotate(0.35); g.globalAlpha = 0.62; g.fillStyle = tone; g.fillRect(-w / 2, -h / 2, w, h); g.restore() }
+  } })
+  // Small waves that catch the sun.
+  const waves = Array.from({ length: 11 }, (_, i) => { const a = 0.5 + s.rnd(-0.9, 0.9); const f = 7 * 1.24 ** i; return [Math.cos(a) * f, Math.sin(a) * f, s.rnd(0, 6), 0.05 / f] })
+  const swell = (x, z) => waves.reduce((h, [a, b, c, k]) => h + Math.sin(x * a + z * b + c + Math.sin(x * 1.7 - z * 2.3 + c) * 1.6) * k, 0)
+  m.land({ in: sea, w: 14, d: 14, points: 330, height: swell, y: 0.012, color: '#2b93a0', clear: 0.5, rough: 0.16, stuff: 'plain', shadow: false })
+
+  // His way: out with the ebb, north-east with the flood, south-west with the next ebb, and the last flood carries him to Calais.
+  const swum = [[51.115, 1.332], [51.092, 1.333], [51.099, 1.41], [51.145, 1.495], [51.1, 1.555], [51.01, 1.53], [50.941, 1.54], [50.948, 1.64], [50.98, 1.74], [50.972, 1.838]]
+  const flat = (p) => { const q = sea.at(p); return [q[0], q[2]] }
+  const way = m.arrow({ in: sea, name: 'way', points: swum.map(flat), width: 0.05, high: 0.012, y: 0.028, color: '#e2321f', stuff: 'plain', head: false, at: 0.1, dur: 5.1, ease: 'sine.inOut' })
+  // The narrowest way across, in white.
+  const [a, b] = [flat([51.105, 1.295]), flat([50.872, 1.585])]; const turn = Math.atan2(b[0] - a[0], b[1] - a[1]) * 180 / Math.PI
+  for (let i = 0; i < 17; i++) { const k = (i + 0.5) / 17; m.box({ in: sea, w: 0.028, h: 0.01, d: 0.12, round: 0, x: lerp(a[0], b[0], k), z: lerp(a[1], b[1], k), y: 0.026, turn, color: '#ffffff', glow: 0.25, stuff: 'plain' }) }
+
+  const fly = { k: 0 }; const mid = [0.6, 0, 0.5]; const count = s.$('.swam b')
+  // The swimmer. Breaststroke, a red costume.
+  const he = m.group({ in: sea, name: 'swimmer', grow: 1 })
+  const skin = '#e9b48c'
+  m.ball({ in: he, r: 0.05, y: 0.055, z: 0.075, color: skin, stuff: 'skin' }); m.ball({ in: he, r: 0.052, y: 0.07, z: 0.065, sy: 0.8, color: '#3a2417' })
+  for (const i of [-1, 1]) m.ball({ in: he, r: 0.008, x: i * 0.018, y: 0.062, z: 0.121, color: '#1d1410' }); m.bar({ in: he, r: 0.009, h: 0.04, x: 0.02, y: 0.042, z: 0.124, lean: 90, color: '#3a2417' })
+  m.bar({ in: he, r: 0.055, r2: 0.03, h: 0.2, y: 0.02, z: 0.03, tip: -90, sx: 1.15, color: '#e2321f', stuff: 'cloth' })
+  const arms = [-1, 1].map((i) => m.bar({ in: he, r: 0.02, r2: 0.017, h: 0.15, x: i * 0.045, y: 0.03, z: 0.04, tip: 90, color: skin, stuff: 'skin' }))
+  const rings = [0, 1, 2].map(() => m.tube({ in: he, closed: true, r: 0.006, points: Array.from({ length: 14 }, (_, i) => [Math.sin(i / 14 * 6.283) * 0.13, 0.012, Math.cos(i / 14 * 6.283) * 0.13]), color: '#ffffff', glow: 0.2, clear: 0.7, shadow: false }))
+  // The lugger and two rowing boats that went with him.
+  const boat = (size, sails) => {
+    const g = m.group({ in: sea, grow: size }); m.slab({ in: g, tip: -90, y: 0.03, points: [[-0.05, -0.16], [0.05, -0.16], [0.065, 0.02], [0, 0.19], [-0.065, 0.02]], d: 0.06, round: 0.012, color: sails ? '#3a3f4c' : '#a5673a', stuff: 'wood' })
+    if (sails) for (const [z, h] of [[0.07, 0.3], [-0.09, 0.24]]) { m.bar({ in: g, r: 0.006, h: h + 0.06, y: 0.05, z, color: '#4a3324' }); m.slab({ in: g, turn: 78, x: 0.012, z, y: 0.09, points: [[-0.1, 0], [0.09, 0.015], [0.07, h * 0.72], [-0.05, h]], d: 0.006, color: sails, glow: 0.12, stuff: 'cloth' }) }
+    else for (const i of [-1, 1]) { m.ball({ in: g, r: 0.028, y: 0.12, z: i * 0.05, color: '#2d3546' }); m.ball({ in: g, r: 0.018, y: 0.155, z: i * 0.05, color: skin }) }
+    return g
+  }
+  const lugger = boat(1, '#f0a24e'); const rows = [boat(0.8), boat(0.8)]
+  const heading = (p) => { const [q, r] = [way.at(clamp(p - 0.03)), way.at(clamp(p + 0.03))]; return Math.atan2(r[0] - q[0], r[2] - q[2]) }
+  // `side` and `back` are seen from the camera, so that no boat ever hides him.
+  const beside = (thing, p, side, back, t, k) => { const [x, , z] = way.at(clamp(p)); Object.assign(thing, { x: x + 0.5 * side - 0.87 * back, z: z - 0.87 * side - 0.5 * back, y: 0.012 + Math.sin(t * 3 + k) * 0.006, turn: heading(p) * 57.3, lean: Math.sin(t * 2.6 + k) * 5, tip: Math.sin(t * 3.1 + k * 2) * 3 }) }
+  m.each((t) => {
+    const p = way.state.p; beside(he, p - 0.024 * fly.k, 0, 0, t, 0); he.lean = 0; he.grow = lerp(1.1, 1.7, fly.k)
+    const w = Math.sin(t * 5.2) * 0.5 + 0.5; arms.forEach((r, i) => { r.turn = (i ? 1 : -1) * (8 + 88 * smooth(w)) })
+    rings.forEach((r, i) => { const k = (t * 0.9 + i / 3) % 1; r.grow = 0.5 + k * 1.3; r.clear = 0.75 * (1 - k) })
+    const out = smooth(clamp(p * 5)); const [q0, q1, late] = [[0.12, 0.25], [0.3, 0.25], [0.68, 0.2]].map(([from, long]) => smooth(clamp((p - from) / long)))
+    beside(lugger, p, 0.5, lerp(-0.16, 0.14, out), t, 1); beside(rows[0], p, lerp(-0.46, -0.3, q0), lerp(-0.06, 0.5, q0), t, 2.4); beside(rows[1], p - 0.12 * late, lerp(lerp(-0.4, -0.52, q1), -0.1, late), lerp(lerp(-0.36, -0.08, q1), 0.1, late), t, 4)
+    count.textContent = Math.round(p * 63)
+  })
+
+  // What stands on the land: the castle over Dover, a few roofs, the lighthouse of Calais.
+  const keep = m.group({ in: sea }); sea.put(keep, [51.1295, 1.312]); m.box({ in: keep, w: 0.13, h: 0.12, d: 0.13, color: '#d9cdb4', stuff: 'concrete' }); for (const i of [-1, 1]) for (const j of [-1, 1]) m.box({ in: keep, w: 0.04, h: 0.15, d: 0.04, x: i * 0.055, z: j * 0.055, color: '#d9cdb4', stuff: 'concrete' })
+  const roofs = (place, n, wide) => { for (let i = 0; i < n; i++) { const g = m.group({ in: sea, turn: s.rnd(0, 90), grow: s.rnd(0.7, 1.1) }); const p = sea.at(place); g.x = p[0] + s.rnd(-wide, wide); g.z = p[2] + s.rnd(-wide, wide); g.y = sea.height(g.x, g.z) - 0.005; if (g.y < 0.08) { g.show = 0; continue } m.box({ in: g, w: 0.07, h: 0.045, d: 0.05, round: 0, color: '#f3e9d6' }); m.slab({ in: g, points: [[-0.03, 0], [0.03, 0], [0, 0.028]], d: 0.078, turn: 90, y: 0.045, color: '#b8563a' }) } }
+  roofs([51.128, 1.27], 12, 0.26); roofs([50.945, 1.855], 20, 0.34)
+  const light = m.group({ in: sea }); sea.put(light, [50.955, 1.862]); m.cyl({ in: light, r: 0.028, r2: 0.02, h: 0.24, color: '#fffaf0', stuff: 'paint' }); m.cyl({ in: light, r: 0.026, h: 0.035, y: 0.24, color: '#2c2f36' })
+  // Clouds, and sails far away.
+  const cloud = (x, y, z, size, turn = 0) => { const g = m.group({ x, y, z, grow: size, turn }); for (let i = 0; i < 20; i++) { const u = (i / 19 - 0.5) * 2; const q = 0.17 * (1.05 - u * u * 0.75); m.ball({ in: g, x: u * 0.42 + s.rnd(-0.03, 0.03), y: q * 0.55 + s.rnd(0, 0.09) * (1 - u * u), z: s.rnd(-0.11, 0.11), r: q * s.rnd(0.75, 1.05), sy: 0.85, color: '#fffaf2', glow: 0.24, rough: 1 }) } tl.fromTo(g, { x }, { x: x + 0.45, duration: D, ease: 'none' }, 0); return g }
+  cloud(-3.3, 0.95, -2.5, 1.3, 30); cloud(-3.9, 1.0, -0.2, 1.5, 10); cloud(-1.9, 1.15, -3.3, 1, 60); cloud(-0.3, 1.3, -1.9, 0.9, 40); cloud(-1.3, 1.25, 1.75, 1, 20)
+  for (const [x, z, t] of [[-0.9, 2.0, 30], [0.7, -2.4, 200], [-1.9, 1.5, 60]]) { const g = boat(0.6, '#fff4e0'); Object.assign(g, { x, z, y: 0.01, turn: t }); tl.fromTo(g, { x, z }, { x: x + 0.3, z: z - 0.3, duration: D, ease: 'none' }, 0) }
+
+  // The flight: low beside him, then up, until the whole way can be seen.
+  const [start, goal] = [way.at(0), way.at(1)]
+  tl.to(fly, { k: 1, duration: 2.7, ease: 'sine.inOut' }, 2.6)
+  tl.to(m.world, { fogFrom: 9.5, duration: 2.7, ease: 'sine.inOut' }, 2.6)
+  m.camera({ far: 3.1, turn: 58, up: 22 }, { at: 0, dur: 2.7, ease: 'sine.in' })
+  m.camera({ far: 9.6, turn: 53, up: 52 }, { at: 2.6, dur: D - 2.9 })
+  m.each(() => { const p = way.at(way.state.p); const q = way.state.p; m.cam.lx = lerp(p[0] * 0.76 + lerp(start[0], goal[0], q) * 0.24, mid[0], fly.k); m.cam.lz = lerp(p[2] * 0.76 + lerp(start[2], goal[2], q) * 0.24, mid[2], fly.k); m.cam.ly = lerp(0.26, 0, fly.k) })
+  m.pin('.dover', () => { const p = sea.at([51.1295, 1.312]); return [p[0], 0.3, p[2]] }, { dx: 44, dy: -96, line: true })
+  m.pin('.calais', () => { const p = sea.at([50.94, 1.86]); return [p[0], 0.24, p[2]] }, { dx: 44, dy: 6, line: true, at: 4.7 })
+  m.pin('.wide', () => [lerp(a[0], b[0], 0.36), 0, lerp(a[1], b[1], 0.36)], { dx: 34, dy: -34, at: 3.4, dur: 0.3 })
+  const chip = m.pin('.swam', he, { dx: -74, dy: -250 }); tl.to(chip, { dy: -262, dx: -110, duration: 2.6, ease: 'sine.inOut' }, 2.6)
+  s.hit('a man slips into the sea', 0.15); s.hit('oars knock on the wood of a small boat', 1.7); s.hit('wind, as we rise high over the water', 3.0); s.hit('small waves run out on sand', 5.2)
+  s.check('the man in red swims in front of white cliffs, with three boats beside him', 1.0); s.check('the red way of 63 km and the white one of 33 km can be compared', 6.2)
+})
+</script>

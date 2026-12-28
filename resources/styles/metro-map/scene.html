@@ -1,0 +1,120 @@
+<style>
+.frame{background:#f2ead8}
+.map{position:absolute;left:0;top:0;width:1080px;height:1920px;overflow:visible}
+.line{fill:none;stroke-width:56;stroke-linejoin:round}
+.map text{font:700 88px/1 "Reel Text";fill:#1f1d1b;letter-spacing:-.01em}
+.map .title{font:800 176px/1 "Reel Wide";font-stretch:80%;letter-spacing:-.02em}
+.map .sign{fill:#fbf5e6}
+.map .end{text-anchor:end}
+.stop{fill:#fbf5e6;stroke:#1f1d1b;stroke-width:16}
+.dot{fill:#fbf5e6}
+</style>
+<div class="frame" data-scene="scene-001">
+  <svg class="map" viewBox="0 0 1080 1920">
+    <defs>
+      <linearGradient id="fold" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="#5a4326" stop-opacity="0"/><stop offset=".48" stop-color="#5a4326" stop-opacity=".2"/><stop offset=".52" stop-color="#fffdf4" stop-opacity=".6"/><stop offset="1" stop-color="#fffdf4" stop-opacity="0"/></linearGradient>
+    </defs>
+    <g class="move">
+      <path class="river" fill="none" stroke="#cfdfdb" stroke-width="200" stroke-linejoin="round"/>
+      <g class="grid" stroke="#1f1d1b" fill="none"></g>
+      <g class="faint"></g>
+      <g class="lines"></g>
+      <g class="stops"></g>
+      <g class="names">
+        <g data-el="title"><text class="title" x="146" y="420">One life,</text><text class="title" x="146" y="580">all lines</text></g>
+        <text class="was" x="544" y="830">School</text><text class="was" x="512" y="1130">Law school</text><text class="was" x="722" y="1410">The firm</text>
+        <text class="plan" x="912" y="2150">Partner</text><text class="plan end" x="488" y="2690">Corner</text><text class="plan end" x="488" y="2776">office</text>
+        <text class="end" x="1784" y="930">Art school</text><text class="end" x="1784" y="1320">A missed bus</text><text data-el="anna" x="1544" y="2170">Anna</text><text class="n-shop" data-el="bakery" x="1544" y="2370">The bakery</text><text class="n-mia" data-el="mia" x="1606" y="2560">Mia</text><text class="n-two end" x="930" y="3470">Bakery no. 2</text><text class="n-now" x="1704" y="3470">Today</text>
+        <g class="plate" data-el="change"><rect x="906" y="1534" width="744" height="140" rx="22" fill="#d42c23"/><rect x="919" y="1547" width="718" height="114" rx="13" fill="none" stroke="#fbf5e6" stroke-width="6"/><text class="sign" x="1278" y="1634" text-anchor="middle">The wrong train</text></g>
+      </g>
+      <g class="trains"></g>
+      <circle class="ring" cx="900" cy="1760" r="100" fill="none" stroke="#d42c23" stroke-width="26"/>
+      <circle class="me" r="30" fill="#1f1d1b" stroke="#fbf5e6" stroke-width="10"/>
+      <g class="worn"></g>
+    </g>
+  </svg>
+</div>
+<script>
+RM.scene('scene-001', (s) => {
+  const { tl } = s
+  const { clamp } = s.util
+  const [BLUE, RED, YELLOW, GREEN, PLUM] = ['#1b4f9f', '#d42c23', '#f0a81a', '#1c7c50', '#66306a']
+  s.sheet('paper', { base: '#f2ead8', tooth: 0.3 })
+  // Only 90 and 45 degrees. Every corner has the same soft bend.
+  const way = (pts, r = 100) => { let d = `M${pts[0]}`; for (let i = 1; i < pts.length - 1; i++) { const [p, q, n] = [pts[i - 1], pts[i], pts[i + 1]]; const cut = (a) => { const l = Math.hypot(a[0] - q[0], a[1] - q[1]); const k = Math.min(r, l / 2) / l; return [q[0] + (a[0] - q[0]) * k, q[1] + (a[1] - q[1]) * k].map((v) => +v.toFixed(1)) }; d += `L${cut(p)}Q${q} ${cut(n)}` } return `${d}L${pts[pts.length - 1]}` }
+  const line = (name, color, pts, host = '.lines') => { const p = s.svg('path', { d: way(pts), class: `line ${name}`, stroke: color }, s.$(host)); p.long = p.getTotalLength(); return p }
+  /** How far along a line a height of the map lies. */
+  const down = (p, y) => { let [a, b] = [0, p.long]; for (let i = 0; i < 24; i++) { const m = (a + b) / 2; if (p.getPointAtLength(m).y < y) a = m; else b = m } return a }
+  s.$('.river').setAttribute('d', way([[-900, 2010], [330, 2010], [700, 2380], [1060, 2380], [1900, 1540], [3200, 1540]], 220))
+
+  const ahead = [[840, 1760], [840, 2320], [560, 2600], [560, 3230]]
+  const blue = line('blue', BLUE, [[440, 800], [440, 1200], [840, 1600], [840, 1760]])
+  const planned = line('planned', BLUE, ahead)
+  const never = line('never', '#b5ac99', ahead, '.faint'); never.style.strokeWidth = 24; never.style.strokeDasharray = '46 40'
+  const plum = line('plum', PLUM, [[1400, 2340], [1250, 2340], [1000, 2590], [1000, 3440]])
+  const green = line('green', GREEN, [[1520, 2530], [1520, 2580], [2050, 3110], [2050, 4200]])
+  const yellow = line('yellow', YELLOW, [[1840, -300], [1840, 1600], [1460, 1980], [1460, 2575], [1620, 2735], [1620, 4200]])
+  const red = line('red', RED, [[960, 1760], [1180, 1760], [1400, 1980], [1400, 2600], [1560, 2760], [1560, 4200]])
+
+  // Stops: a white dot on one line, a white bar where lines meet.
+  const stops = s.$('.stops')
+  const stop = (x, y, name) => s.svg('circle', { cx: x, cy: y, r: 18, class: `dot ${name || ''}` }, stops)
+  const bar = (x0, x1, y, name) => s.svg('rect', { x: x0 - 50, y: y - 50, width: x1 - x0 + 100, height: 100, rx: 50, class: `stop ${name}` }, stops)
+  s.svg('path', { d: 'M368 800H512', stroke: BLUE, 'stroke-width': 56 }, stops)
+  stop(440, 1100); stop(640, 1400); stop(840, 2120); stop(560, 2700); stop(1840, 560); stop(1840, 900); stop(1840, 1290)
+  bar(1400, 1460, 2140, 'b-anna'); bar(1400, 1460, 2340, 'b-shop'); bar(1400, 1520, 2530, 'b-mia'); bar(1560, 1620, 3440, 'b-now'); bar(1000, 1000, 3440, 'b-two'); bar(840, 960, 1760, 'b-change').setAttribute('data-el', 'stop')
+
+  // Trains: cars that follow their line.
+  const train = (path, cars, name, tone) => { const g = s.svg('g', { class: name }, s.$('.trains')); const l = Array.from({ length: cars }, (_, i) => { const c = s.svg('g', {}, g); s.svg('path', { d: i ? 'M-40 -25H40Q50 -25 50 -15V15Q50 25 40 25H-40Q-50 25 -50 15V-15Q-50 -25 -40 -25Z' : 'M-40 -25H22Q60 -25 60 0Q60 25 22 25H-40Q-50 25 -50 15V-15Q-50 -25 -40 -25Z', fill: '#fbf5e6', stroke: '#1f1d1b', 'stroke-width': 10 }, c); for (const x of [-34, -4]) s.svg('rect', { x, y: -11, width: 21, height: 22, rx: 5, fill: tone }, c); if (!i) s.svg('path', { d: 'M28 -10Q44 -8 44 0Q44 8 28 10Z', fill: '#1f1d1b' }, c); return c }); return { d: 0, draw() { l.forEach((c, i) => { const at = clamp(this.d - i * 112, 1, path.long - 1); const [p, q] = [path.getPointAtLength(at - 1), path.getPointAtLength(at + 1)]; c.setAttribute('transform', `translate(${p.x.toFixed(1)} ${p.y.toFixed(1)}) rotate(${(Math.atan2(q.y - p.y, q.x - p.x) * 57.2958).toFixed(1)})`) }) } } }
+  const old = train(blue, 3, 'old', BLUE); const on = train(planned, 3, 'on', BLUE); const mine = train(red, 3, 'mine', RED); const hers = train(yellow, 3, 'hers', '#c47f08'); const small = train(green, 1, 'small', GREEN)
+
+  // The planned way: down the blue line, as far as one station.
+  tl.fromTo(old, { d: 420 }, { d: blue.long, duration: 1.9, ease: 'sine.inOut' }, 0)
+  s.hit('a small train rolls over the joints of the rails', 0.25); s.hit('it stops, doors open', 1.9)
+  tl.set('.on', { opacity: 0 }, 0); tl.set('.on', { opacity: 1 }, 2.6); tl.set('.old', { opacity: 0 }, 2.6)
+  // One dot changes trains.
+  tl.fromTo('.me', { attr: { cx: 840, cy: 1760 }, opacity: 0 }, { attr: { cx: 840, cy: 1760 }, opacity: 1, duration: 0.1 }, 1.95)
+  tl.to('.me', { attr: { cx: 1070, cy: 1760 }, duration: 0.5, ease: 'sine.inOut' }, 2.06); tl.to('.me', { opacity: 0, duration: 0.1 }, 2.56)
+  s.hit('two steps across the platform', 2.1)
+  tl.fromTo('.plate', { scale: 0, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.35, ease: 'back.out(1.8)', origin: '906 1760' }, 2.1)
+  tl.fromTo(on, { d: 60 }, { d: planned.long, duration: 2.2, ease: 'power1.in' }, 2.6); tl.to(['.on', '.planned'], { opacity: 0, duration: 0.3 }, 4.4)
+  tl.to('.plan', { fill: '#a39a87', duration: 0.6 }, 3.2)
+
+  // The other one. Everything grows out of it.
+  const meet = [down(red, 2140), down(yellow, 2140)]
+  tl.fromTo(mine, { d: 344 }, { d: down(red, 3372), duration: 2.95, ease: 'sine.inOut' }, 2.65)
+  s.hit('the other train pulls out', 2.65)
+  const grow = (p, at, dur) => tl.fromTo(p, { strokeDashoffset: p.long }, { strokeDashoffset: 0, duration: dur, ease: 'power2.inOut' }, at)
+  for (const p of [plum]) p.style.strokeDasharray = `${p.long} ${p.long}`
+  grow(plum, 4.35, 0.9); tl.fromTo(['.small', '.green'], { opacity: 0 }, { opacity: 1, duration: 0.08 }, 4.6); tl.fromTo(small, { d: 0 }, { d: down(green, 3560), duration: 1.75, ease: 'sine.inOut' }, 4.6)
+  const pop = (names, at) => tl.fromTo(names, { opacity: 0 }, { opacity: 1, duration: 0.25 }, at)
+  pop(['.n-shop', '.b-shop'], 4.2); pop(['.n-mia', '.b-mia'], 4.5); pop(['.n-two', '.b-two'], 5.15); pop(['.n-now', '.b-now'], 5.35)
+  tl.fromTo('.ring', { attr: { r: 90 }, opacity: 0 }, { attr: { r: 90 }, opacity: 0.9, duration: 0.05 }, 5.6); tl.to('.ring', { attr: { r: 300 }, opacity: 0, duration: 0.85, ease: 'power2.out' }, 5.65)
+  tl.to('.plate', { scale: 1.1, duration: 0.4, ease: 'back.out(2)' }, 5.6)
+  s.hit('a station bell, once', 5.6)
+
+  // The camera goes with the train, then sees the whole map.
+  const eye = { x: 565, y: 1075, z: 1.12 }
+  tl.to(eye, { x: 1190, y: 1700, z: 0.9, duration: 1.8, ease: 'sine.inOut' }, 0.3)
+  tl.to(eye, { x: 1400, y: 2060, z: 0.9, duration: 1.4, ease: 'sine.inOut' }, 2.6)
+  tl.to(eye, { x: 1080, y: 1920, z: 0.5, duration: 1.7, ease: 'power2.inOut' }, 3.9)
+  const [move, shown] = [s.$('.move'), (p, d) => { p.style.strokeDasharray = `${p.long} ${p.long}`; p.style.strokeDashoffset = p.long - clamp(d, 0, p.long) }]
+  s.onFrame(() => {
+    move.setAttribute('transform', `translate(540 960) scale(${eye.z.toFixed(4)}) translate(${(-eye.x).toFixed(2)} ${(-eye.y).toFixed(2)})`)
+    hers.d = mine.d < meet[0] ? meet[1] - (meet[0] - mine.d) * 1.5 : meet[1] + mine.d - meet[0]
+    for (const t of [old, on, mine, hers, small]) t.draw()
+    shown(red, mine.d + 40); shown(yellow, Math.max(meet[1], hers.d + 40)); shown(green, small.d + 40)
+    // The line that was planned goes out behind the empty train.
+    planned.style.strokeDasharray = `${planned.long} ${planned.long}`; planned.style.strokeDashoffset = -clamp(on.d - 300, 0, planned.long)
+  })
+  s.check('the dot walks from the blue train to the red one, beside the sign', 2.35); s.check('the whole map: every coloured line after the change hangs on that one stop', 6.2)
+
+  // Printed long ago, folded often: creases, and colour that has come off.
+  const worn = s.$('.worn')
+  for (const x of [540, 1080, 1620]) s.svg('rect', { x: x - 26, y: -400, width: 52, height: 4700, fill: 'url(#fold)', opacity: 0.8 }, worn)
+  for (const y of [960, 1920, 2880]) s.svg('rect', { x: -26, y: -3000, width: 52, height: 6000, fill: 'url(#fold)', opacity: 0.8, transform: `translate(0 ${y}) rotate(90)` }, worn)
+  let chips = ''; const chip = (x, y, r) => { const n = 6; chips += Array.from({ length: n }, (_, i) => { const a = i / n * 6.283; const q = r * s.rnd(0.4, 1.3); return `${i ? 'L' : 'M'}${(x + Math.cos(a) * q * 1.4).toFixed(1)} ${(y + Math.sin(a) * q).toFixed(1)}` }).join('') + 'Z' }
+  for (let i = 0; i < 420; i++) { const k = s.rand(); if (k < 0.4) chip([540, 1080, 1620][i % 3] + s.rnd(-9, 9), s.rnd(200, 3900), s.rnd(1.5, 6)); else if (k < 0.7) chip(s.rnd(0, 2160), [960, 1920, 2880][i % 3] + s.rnd(-9, 9), s.rnd(1.5, 6)); else chip(s.rnd(0, 2160), s.rnd(200, 3900), s.rnd(1, 3.6)) }
+  s.svg('path', { d: chips, fill: '#f2ead8', opacity: 0.85 }, worn)
+})
+</script>

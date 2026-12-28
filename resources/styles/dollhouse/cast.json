@@ -1,0 +1,7 @@
+{
+  "mother": {"body": "clay", "stuff": "paint", "outfit": "shirt", "shirt": "#2f7f86", "accent": "#f3e3bd", "skin": "#c98d66", "hair": "bun", "hairColor": "#3b2219", "shoes": "#7a2f2a", "tall": 1.56, "trousers": "#2f7f86"},
+  "father": {"body": "clay", "stuff": "paint", "outfit": "shirt", "shirt": "#fbf3e2", "trousers": "#4a6fa5", "skin": "#e2ad86", "hair": "short", "hairColor": "#8a4a22", "extras": ["moustache"], "shoes": "#5a3a2a", "tall": 1.64},
+  "girl": {"body": "clay", "stuff": "paint", "outfit": "shirt", "shirt": "#f0b429", "skin": "#d79c74", "hair": "ponytail", "hairColor": "#5a2c17", "shoes": "#d24b3a", "tall": 1.12, "trousers": "#fbf1dc"},
+  "boy": {"body": "clay", "stuff": "paint", "outfit": "shirt", "shirt": "#d9503f", "trousers": "#35507a", "skin": "#d79c74", "hair": "short", "hairColor": "#6d3a1c", "shoes": "#f3e3bd", "tall": 1.02},
+  "fifth": {"body": "clay", "stuff": "paint", "outfit": "robe", "shirt": "#7a4f8f", "under": "#7a4f8f", "accent": "#7a4f8f", "skin": "#efc3a0", "hair": "none", "hairColor": "#d8d2c6", "extras": ["beard"], "shoes": "#d9503f", "tall": 1.5, "trousers": "#7a4f8f"}
+}

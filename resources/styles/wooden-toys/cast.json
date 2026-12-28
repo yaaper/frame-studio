@@ -1,0 +1,26 @@
+{
+  "red": {
+    "name": "The one who brakes",
+    "body": "peg",
+    "skin": "#f0c79a",
+    "hair": "short",
+    "hairColor": "#5a3520",
+    "hat": "cap",
+    "hatColor": "#f2b632",
+    "shirt": "#fbf4e4",
+    "trousers": "#fbf4e4",
+    "accent": "#e0301e"
+  },
+  "officer": {
+    "name": "The officer",
+    "body": "peg",
+    "skin": "#e0ab7c",
+    "hair": "none",
+    "hairColor": "#3a2a20",
+    "hat": "police",
+    "hatColor": "#24508f",
+    "shirt": "#2f66b3",
+    "trousers": "#24508f",
+    "accent": "#f2b632"
+  }
+}

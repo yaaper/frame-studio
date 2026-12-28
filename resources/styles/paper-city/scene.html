@@ -1,0 +1,86 @@
+<style>
+.frame{background:#efe9dc}
+</style>
+<div class="frame" data-scene="scene-001">
+  <canvas class="wx set"></canvas>
+</div>
+<script>
+RM.scene('scene-001', (s) => {
+  const { tl, D } = s
+  s.step(12)
+  const m = s.model('.set', {
+    light: 'day', blur: 0.35, camera: { look: [-0.1, 0, 0.85], far: 10.6, turn: 24, up: 48, fov: 30 },
+    sun: { from: [-7, 5.6, 1.5], color: '#fff0d8', power: 2.3, soft: 0.06 },
+    world: { sky: '#dfe6f2', soil: '#e8dcc8', fill: 0.42, back: ['#e6e0d2', '#f3eee3'], corners: 1.1, reach: 0.3, line: 0.9, ink: '#a79f92', lineFrom: 0.012, glow: 0.15, contrast: 0.22, edges: 0.14, colour: 1.02, grain: 0.02 }
+  })
+  const WHITE = '#f3efe6'; const RED = '#d8331f'
+  const r = s.util.mulberry(12)
+
+  // The sheet: everything white, with the plan printed on it in thin grey lines.
+  m.box({ w: 40, h: 0.1, d: 40, y: -0.2, color: '#e9e2d3', wide: true, stuff: 'plain' })
+  m.box({ w: 16, h: 0.09, d: 26, y: -0.092, z: -3, color: WHITE, stuff: 'card' })
+
+  /** One house, cut from one piece of card. fold 0 lies flat on the sheet, 1 stands. */
+  const P = new Map()
+  const print = (w, h, gable, doors) => { const key = [w, h, gable, doors].join(); if (!P.has(key)) P.set(key, m.paint(0, w * 420, (h + gable) * 420, (g, W, H) => { const k = 420; g.fillStyle = '#fff'; g.fillRect(0, 0, W, H); g.lineWidth = 3; const n = Math.max(1, Math.round(w / 0.24)); const rows = Math.max(1, Math.round(h / 0.32)); for (let j = 0; j < rows; j++) for (let i = 0; i < n; i++) { const [a, b] = [0.1, 0.15]; const x = (i + 0.5) * (w / n) - a / 2; const y = 0.1 + j * (h / rows); if (doors && j === 0 && i === Math.floor(n / 2)) { g.fillStyle = '#b9b3a8'; g.fillRect(x * k, H - 0.2 * k, 0.11 * k, 0.2 * k); continue } g.fillStyle = '#cbc6bc'; g.fillRect(x * k, H - (y + b) * k, a * k, b * k); g.fillStyle = '#fff'; g.fillRect((x + a / 2) * k - 2, H - (y + b) * k, 4, b * k) } })); return P.get(key) }
+  const house = ({ x, z, turn = 0, w = 0.62, d = 0.7, h = 0.5, rise = 0.24, fold = 1, stuff = 'card', name }) => {
+    const n = m.group({ x, z, turn, name }); n.fold = fold; const t = 0.014; const o = { d: t, color: WHITE, stuff, rough: 0.92 }
+    const slope = Math.atan2(rise, w / 2) * 180 / Math.PI; const len = Math.hypot(rise, w / 2) + 0.05
+    const gable = [[-w / 2, 0], [w / 2, 0], [w / 2, h], [0, h + rise], [-w / 2, h]]; const side = [[-d / 2, 0], [d / 2, 0], [d / 2, h], [-d / 2, h]]; const top = [[-d / 2 - 0.05, 0], [d / 2 + 0.05, 0], [d / 2 + 0.05, len], [-d / 2 - 0.05, len]]
+    const hinge = (hx, hz, tn) => m.group({ in: n, x: hx, z: hz, turn: tn, y: 0.008 })
+    const H = [hinge(0, d / 2, 0), hinge(0, -d / 2, 180), hinge(w / 2, 0, 90), hinge(-w / 2, 0, -90)]
+    m.slab({ in: H[0], ...o, points: gable, picture: print(w, h, rise, 1) }); m.slab({ in: H[1], ...o, points: gable, picture: print(w, h, rise, 0) })
+    const roofs = [2, 3].map((i) => { m.slab({ in: H[i], ...o, points: side, picture: print(d, h, 0, 0) }); const q = m.group({ in: H[i], y: h }); m.slab({ in: q, ...o, points: top }); return q })
+    m.each((t) => { const f = n.rise ? n.rise(t) : n.fold; for (const q of H) q.tip = (1 - f) * 90; for (const q of roofs) q.tip = -f * (90 - slope) })
+    return n
+  }
+  const down = (n, at, dur = 0.42) => { tl.to(n, { fold: 0, duration: dur, ease: 'power2.in' }, at) }
+
+  // Trees: two round cards pushed into each other.
+  const tree = (x, z, h = 0.34) => { const n = m.group({ x, z, turn: r() * 90 }); const c = Array.from({ length: 18 }, (_, i) => { const a = (i / 18) * 6.283; return [Math.cos(a) * h * 0.4, h * 0.66 + Math.sin(a) * h * 0.4] }); for (const a of [0, 90]) m.slab({ in: n, points: c, d: 0.012, turn: a, color: WHITE, stuff: 'card' }); m.cyl({ in: n, r: 0.012, h: h * 0.4, color: '#ded8ca', sides: 8 }); return n }
+
+  // The town. The road is a straight line at x = 0, and nobody asked the houses.
+  const inWay = [2.45, 1.25, 0.05, -1.15].map((z, i) => house({ x: [0.04, -0.06, 0.05, -0.03][i], z, turn: [3, -4, 5, -3][i], h: 0.44 + (i % 2) * 0.1, name: i === 1 ? 'house' : undefined }))
+  const last = house({ x: 0, z: -2.75, turn: 0, w: 0.8, d: 0.8, h: 0.56, rise: 0.32, stuff: 'plain', name: 'last-house' })
+  const around = []
+  for (const sx of [-1, 1]) for (const [k, col] of [[1.28, 0], [2.3, 1], [3.2, 2]]) for (let i = 0; i < 8; i++) {
+    const z = 4.3 - i * 1.2 + (col % 2) * 0.35; if (r() < 0.16) { for (let j = 0; j < 3; j++) tree(sx * (k + (r() - 0.5) * 0.6), z + (r() - 0.5) * 0.7, 0.28 + r() * 0.16); continue }
+    const tall = col === 2 || r() < 0.3
+    around.push(house({ x: sx * k, z, turn: sx * 90 + (r() - 0.5) * 5, w: 0.6 + r() * 0.16, d: 0.62 + r() * 0.3, h: tall ? 0.7 + r() * 0.5 : 0.4 + r() * 0.18, rise: 0.18 + r() * 0.12 }))
+  }
+  for (const [x, z, a] of [[-0.45, -4.5, 8], [0.5, -5.1, -6], [-0.3, -6.3, 4], [1.5, -5.6, 88], [-1.6, -5.9, 92], [0.8, -7.2, 0], [-1.3, -7.6, 90]]) around.push(house({ x, z, turn: a, h: 0.5 + r() * 0.5 }))
+  around.forEach((n) => { if (n.z > -1) return; const from = -0.45 + (-n.z - 1) * 0.3 + r() * 0.2; n.rise = (t) => { const k = s.util.clamp((t - from) / 0.5) - 1; return 1 + 2.4 * k ** 3 + 1.4 * k ** 2 } })
+  for (const [x, z] of [[-0.62, 2.4], [0.64, 1.15], [-0.66, -0.2], [0.66, 3.6], [-0.75, -2.1], [0.8, -2.9], [0.72, -1.6]]) tree(x, z)
+
+  // The road is a roll of red paper.
+  const start = 7; const stop = -1.44; const road = { p: 0.415 }
+  const strip = m.box({ name: 'road', w: 0.56, h: 0.012, d: 1, y: 0.024, color: RED, stuff: 'card', round: 0 })
+  const dash = Array.from({ length: 19 }, (_, i) => m.box({ w: 0.035, h: 0.004, d: 0.2, y: 0.037, z: start - 0.3 - i * 0.44, color: '#fbf4ea', stuff: 'card', round: 0 }))
+  const roll = m.group({ name: 'roll' }); const body = m.group({ in: roll }); m.cyl({ in: body, r: 1, h: 0.58, x: 0.29, lean: 90, color: RED, stuff: 'card', round: 0.004 }); for (const q of [-1, 1]) for (let i = 1; i < 6; i++) m.tube({ in: body, points: Array.from({ length: 24 }, (_, k) => { const a = (k / 24) * 6.283; return [q * 0.291, Math.cos(a) * i * 0.165, Math.sin(a) * i * 0.165] }), closed: true, bend: false, r: 0.008, sides: 6, color: '#8f1d10' })
+  m.each(() => {
+    const gone = road.p * (start - stop); const z = start - gone; const R = Math.sqrt(0.13 ** 2 + (1 - road.p) * 0.075)
+    strip.sz = gone; strip.z = z + gone / 2; Object.assign(roll, { z, y: R + 0.02 }); body.sy = body.sz = R; body.tip = -(gone / 0.22) * 57.3
+    dash.forEach((q) => (q.show = q.z - 0.12 > z ? 1 : 0))
+  })
+  tl.to(road, { p: 1, duration: 3.7, ease: 'sine.inOut' }, 0.4)
+  tl.to(road, { p: 0.989, duration: 0.2, ease: 'sine.out' }, 4.3); tl.to(road, { p: 0.994, duration: 0.25, ease: 'sine.inOut' }, 4.5)
+  s.hit('a roll of paper starts to unroll', 0.6)
+  // Each house gives way just before the roll is there.
+  inWay.forEach((n, i) => { const at = [0.72, 1.5, 2.02, 2.56][i]; down(n, at); if (i < 3) s.hit('a paper house folds flat', at + 0.4) })
+
+  // Somebody folds up out of the sheet, in front of the last door.
+  const who = m.group({ name: 'person', x: 0, z: -2.05, turn: -22, grow: 1.2 }); const fig = m.group({ in: who, y: 0.01 }); const c = { d: 0.02, color: WHITE, stuff: 'card', in: fig }
+  m.slab({ ...c, points: [[-0.075, 0], [-0.015, 0], [0, 0.15], [0.015, 0], [0.075, 0], [0.06, 0.17], [0.07, 0.3], [0.03, 0.33], [-0.03, 0.33], [-0.07, 0.3], [-0.06, 0.17]] })
+  m.slab({ ...c, points: Array.from({ length: 16 }, (_, i) => { const a = (i / 16) * 6.283; return [Math.cos(a) * 0.05, 0.385 + Math.sin(a) * 0.055] }) })
+  const arms = [-1, 1].map((i) => { const a = m.group({ in: fig, x: i * 0.055, y: 0.295, lean: i * 8 }); m.slab({ ...c, in: a, points: [[-0.018, 0.02], [0.018, 0.02], [0.014, -0.17], [-0.014, -0.17]] }); return a })
+  tl.fromTo(fig, { tip: -90 }, { tip: 0, duration: 0.45, ease: 'back.out(1.7)' }, 3.55)
+  arms.forEach((a, i) => tl.to(a, { lean: (i ? 1 : -1) * 92, duration: 0.3, ease: 'back.out(1.6)' }, 4.1))
+  s.hit('a small card figure snaps upright', 3.8); s.hit('the roll of paper stops short', 4.25)
+  s.check('the red roll has stopped right in front of a small white person, the last house stands behind', 5.4)
+
+  m.camera({ look: [0, 0.1, -0.9], far: 7, turn: 19, up: 38 }, { at: 0.4, dur: 2.7 })
+  m.camera({ look: [0, 0.2, -2.0], far: 4.5, turn: 13, up: 25 }, { at: 2.9, dur: 1.9 })
+  m.camera({ look: [0, 0.2, -2.05], far: 4.15, turn: 9, up: 25 }, { at: 4.8, dur: D - 4.8, ease: 'sine.out' })
+  void last
+})
+</script>

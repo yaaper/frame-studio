@@ -1,0 +1,85 @@
+<style>
+.frame{background:#d9a497}
+</style>
+<div class="frame" data-scene="scene-001">
+  <canvas class="wx set"></canvas>
+</div>
+<script>
+RM.scene('scene-001', (s) => {
+  const { tl } = s
+  const { clamp } = s.util
+  s.step(12)
+  const VIEW = 6
+  const m = s.model('.set', { light: 'day', blur: 0.42, sun: { from: [-5, 6, 7], color: '#fff0da', power: 1.8, soft: 0.05 }, camera: { look: [0.04, 1.36, 0], far: 7.6, turn: VIEW, up: 17, fov: 30, focus: 6.7 }, world: { fill: 0.34, sky: '#cfe0f2', soil: '#a98474', back: ['#d9a497', '#d9a497'], edges: 0.2, colour: 1.12, contrast: 0.35 } })
+  // A desk by the window. The light of the panes lies on the wall.
+  m.box({ w: 12, h: 0.2, d: 7, y: -0.2, z: 0.4, color: '#b58a62', stuff: 'planks', size: 1.5 })
+  m.card({ w: 14, h: 9, y: -0.6, z: -3.4, stuff: 'paint', rough: 0.95, paint: (g, w, h) => { g.fillStyle = '#bd7d74'; g.fillRect(0, 0, w, h); g.filter = `blur(${w / 160}px)`; g.fillStyle = '#e6b4a0'; g.setTransform(1, -0.16, -0.22, 1, w * 0.42, h * 0.24); for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) g.fillRect(i * w * 0.105, j * h * 0.18, w * 0.092, h * 0.16) } })
+
+  const tilt = m.group({ y: 1.7, lean: -18 })
+  const e = m.earth({ in: tilt, name: 'globe', r: 1, sea: '#4a83ad', land: '#ecbf6c', coast: '#a8452a', sharp: 4096, over: (g, w, h, at) => {
+    // Twelve strips of printed paper, glued side by side.
+    for (let i = 0; i < 12; i++) { const x = i * w / 12; g.fillStyle = i % 2 ? 'rgba(255,250,235,.12)' : 'rgba(90,50,20,.07)'; g.fillRect(x, 0, w / 12, h) }
+    g.lineWidth = w / 2400; g.strokeStyle = 'rgba(30,50,60,.3)'; g.beginPath(); for (let j = 1; j < 12; j++) { g.moveTo(0, j * h / 12); g.lineTo(w, j * h / 12) } g.stroke()
+    for (let i = 0; i < 12; i++) { const x = i * w / 12; g.fillStyle = 'rgba(60,35,20,.42)'; g.fillRect(x - w / 1300, 0, w / 900, h); g.fillStyle = 'rgba(255,250,232,.55)'; g.fillRect(x + w / 2800, 0, w / 760, h) }
+    // A compass rose where there is only water.
+    const [cx, cy] = at([-26, -118]); const R = h / 17; g.save(); g.translate(cx, cy); g.scale(1.11, 1); g.strokeStyle = '#f6e6c0'; g.lineWidth = w / 1500; g.beginPath(); g.arc(0, 0, R * 0.62, 0, 7); g.stroke()
+    for (const [n, l, b, c] of [[4, 0.62, 0.17, '#f6e6c0'], [0, 1, 0.24, '#f6e6c0']]) for (let i = 0; i < 4; i++) { g.save(); g.rotate((i / 2 + n / 16) * Math.PI); for (const k of [-1, 1]) { g.fillStyle = k < 0 ? c : '#a8452a'; g.beginPath(); g.moveTo(0, -R * l); g.lineTo(k * R * b * 0.7, -R * b * 0.7); g.lineTo(0, 0); g.fill() } g.restore() } g.restore()
+    g.fillStyle = '#a8452a'; for (let i = 0; i < 72; i += 2) g.fillRect(i * w / 72, h / 2 - h / 440, w / 72, h / 220)
+  } })
+  m.cyl({ in: tilt, r: 0.022, h: 2.36, y: -1.28, color: '#e0ab4a', stuff: 'gold' }); m.ball({ in: tilt, r: 0.045, y: 1.09, color: '#e0ab4a', stuff: 'gold' }); m.cyl({ in: tilt, r: 0.06, h: 0.035, y: 0.995, color: '#e0ab4a', stuff: 'gold' })
+  m.turned({ profile: [[0, 0], [0.52, 0], [0.55, 0.03], [0.53, 0.07], [0.42, 0.1], [0.24, 0.13], [0.12, 0.2], [0.085, 0.29], [0.1, 0.36], [0.135, 0.41], [0.12, 0.47], [0.05, 0.5], [0, 0.5]], crease: 60, x: -0.38, color: '#54301f', stuff: 'wood', size: 0.3 })
+
+  // Where it goes. A taut thread takes the shortest way, and so do the kilometres.
+  const field = [34.2, -90.57]; const mill = [-6.9, 107.6]; const sewing = [22.36, 91.78]; const shop = [40.71, -74]
+  const thread = e.thread({ places: [field, mill, sewing, shop], times: [0.45, 2.15, 3.2, 5.1], color: '#d8281e', width: 0.012, high: 0.012 })
+  const front = (place, by = 0) => e.turnTo(place, VIEW + by)
+  tl.set(e, { turn: front(field, 6) }, 0)
+  tl.to(e, { turn: front(mill, 4) + 360, duration: 1.9, ease: 'power2.inOut' }, 0.35)
+  tl.to(e, { turn: front(sewing, 2) + 360, duration: 0.7, ease: 'power2.out' }, 2.45)
+  tl.to(e, { turn: front([40, -84], -5) + 360, duration: 2.0, ease: 'power2.inOut' }, 3.3)
+
+  // A pin with a paper flag.
+  const flag = (place, text, at, high, side = 1) => {
+    const [x, y, z] = e.at(place); const g = m.group({ in: e, x, y, z, turn: Math.atan2(x, z) * 57.2958, tip: 26 }); const w = 0.13 + text.length * 0.062
+    m.cyl({ in: g, r: 0.007, h: high, y: -0.03, color: '#d8c9ae', stuff: 'chrome' }); m.ball({ in: g, r: 0.028, y: high, color: '#d8281e', stuff: 'plastic' })
+    const c = m.group({ in: g, y: high - 0.21, tip: -34 })
+    m.card({ in: c, w, h: 0.17, x: side * (w / 2 + 0.004), z: 0.006, paint: (q, W, H) => { q.fillStyle = '#f3e8cf'; q.fillRect(0, 0, W, H); q.fillStyle = '#d8281e'; q.fillRect(side > 0 ? 0 : W - W * 0.035, 0, W * 0.035, H); q.fillStyle = '#1d1815'; q.font = `700 ${H * 0.62}px "Reel Text"`; q.textAlign = 'center'; q.textBaseline = 'middle'; q.fillText(text, W * 0.52, H * 0.54) }, sharp: 1.4 })
+    m.box({ in: c, w, h: 0.17, d: 0.004, x: side * (w / 2 + 0.004), color: '#f1e6cc', stuff: 'card', round: 0 })
+    if (at) { tl.fromTo(g, { grow: 0.01 }, { grow: 1, duration: 0.22, ease: 'back.out(2)' }, at) }
+    return g
+  }
+  flag(field, 'cotton', 0, 0.62, -1); flag(mill, 'mill', 2.1, 0.4); flag(sewing, 'sewing', 3.15, 0.44); flag(shop, 'shop', 5.05, 0.46)
+
+  // What travels: a cotton boll, then a reel of yarn, then a shirt.
+  const rider = m.group({ in: e, name: 'cotton' })
+  const boll = m.group({ in: rider }); for (const [x, y, z] of [[0, 0.07, 0], [0.055, 0.04, 0.02], [-0.055, 0.04, 0.02], [0, 0.035, 0.06], [0.02, 0.05, -0.05]]) m.ball({ in: boll, x, y, z, r: 0.06, color: '#fffdf6', stuff: 'clay', rough: 1 })
+  for (let i = 0; i < 4; i++) m.slab({ in: boll, points: [[-0.03, 0], [0.03, 0], [0, 0.1]], d: 0.006, turn: i * 90 + 45, tip: 50, y: -0.01, color: '#7b5a34', stuff: 'wood' })
+  const reel = m.group({ in: rider }); m.cyl({ in: reel, r: 0.056, h: 0.15, color: '#d8281e', stuff: 'cloth' }); for (const y of [-0.012, 0.145]) m.cyl({ in: reel, r: 0.068, h: 0.018, y, color: '#8a4b2a', stuff: 'wood' })
+  const shirt = m.group({ in: rider }); m.slab({ in: shirt, d: 0.03, round: 0.01, y: -0.02, points: [[-0.075, 0], [0.075, 0], [0.075, 0.13], [0.115, 0.1], [0.145, 0.15], [0.07, 0.215], [0.03, 0.215], [0, 0.195], [-0.03, 0.215], [-0.07, 0.215], [-0.145, 0.15], [-0.115, 0.1], [-0.075, 0.13]], color: '#d8281e', stuff: 'cloth' })
+  tl.set(boll, { show: 0 }, 2.2); tl.fromTo(reel, { show: 0 }, { show: 1, duration: 0.01 }, 2.2); tl.set(reel, { show: 0 }, 3.25); tl.fromTo(shirt, { show: 0 }, { show: 1, duration: 0.01 }, 3.25)
+  m.each(() => { const [x, y, z] = thread.at(); Object.assign(rider, { x: x * 1.02, y: y * 1.02, z: z * 1.02, turn: Math.atan2(x, z) * 57.2958, tip: 20 }) })
+
+  // The hand that turns it. While the fingers touch, they go exactly as far as the paper does.
+  const hand = m.group({ name: 'hand', grow: 0.82 }); const skin = '#a9683f'; const flesh = { color: skin, stuff: 'skin', rough: 0.55 }
+  m.box({ in: hand, w: 0.46, h: 0.5, d: 0.17, y: -0.62, z: 0.09, round: 0.08, ...flesh })
+  ;[[-0.165, 0.2, 0.17, 5], [-0.055, 0.225, 0.19, 1], [0.058, 0.21, 0.175, -3], [0.165, 0.165, 0.14, -8]].forEach(([x, l1, l2, a], i) => { const k = m.group({ in: hand, x, y: -0.17 - Math.abs(i - 1.2) * 0.018, z: 0.1, lean: a, tip: -10 }); m.bar({ in: k, r: 0.06, r2: 0.054, h: l1, ...flesh }); const q = m.group({ in: k, y: l1, tip: -34 }); m.bar({ in: q, r: 0.054, r2: 0.046, h: l2, ...flesh }); m.ball({ in: q, r: 0.036, y: l2 - 0.02, z: 0.03, sy: 1.3, sz: 0.55, color: '#d99c78', stuff: 'plastic' }) })
+  const thumb = m.group({ in: hand, x: -0.2, y: -0.52, z: 0.06, lean: 42, tip: -14 }); m.bar({ in: thumb, r: 0.075, r2: 0.062, h: 0.24, ...flesh }); const nail = m.group({ in: thumb, y: 0.24, tip: -14, lean: -14 }); m.bar({ in: nail, r: 0.062, r2: 0.052, h: 0.17, ...flesh })
+  m.bar({ in: hand, r: 0.15, r2: 0.135, h: 0.5, y: -1.05, z: 0.09, sz: 0.85, ...flesh }); m.cyl({ in: hand, r: 0.25, r2: 0.235, h: 0.16, y: -1.0, z: 0.09, round: 0.04, color: '#f2ead8', stuff: 'cloth' }); m.cyl({ in: hand, r: 0.33, r2: 0.26, h: 2.4, y: -3.36, z: 0.09, round: 0.04, color: '#31557a', stuff: 'cloth' })
+  const h = { off: 0 }
+  const T0 = front(field, 6)
+  const reach = [[0.35, T0, 14, 46], [2.45, front(mill, 4) + 360, 16, 44]]
+  tl.to(h, { off: 1, duration: 0.35, ease: 'power2.out' }, 1.12); tl.to(h, { off: 0, duration: 0.4, ease: 'power2.inOut' }, 1.95); tl.to(h, { off: 3, duration: 0.55, ease: 'power2.in' }, 3.84)
+  m.each((t) => {
+    const [, t0, a0, most] = reach[t < 1.6 ? 0 : 1]; const a = (a0 + clamp(e.turn - t0, 0, most) + VIEW) * Math.PI / 180; const b = -0.5; const R = 1.03 + h.off * 0.5
+    Object.assign(hand, { x: Math.sin(a) * Math.cos(b) * R + h.off * 0.5, y: 1.7 + Math.sin(b) * R - h.off * 0.35, z: Math.cos(a) * Math.cos(b) * R, turn: a * 57.3 * 0.8, lean: 40, tip: 18 })
+  })
+
+  // On the desk: the reel the thread comes from, and scissors.
+  const big = m.group({ x: 0.36, z: 1.35 }); m.cyl({ in: big, r: 0.13, h: 0.25, y: 0.04, color: '#d8281e', stuff: 'cloth' }); for (const y of [0, 0.29]) m.cyl({ in: big, r: 0.18, h: 0.04, y, color: '#c79a68', stuff: 'wood' })
+  const cut = m.group({ x: -0.56, z: 1.36, y: 0.03, turn: -66 }); for (const i of [-1, 1]) { const b = m.group({ in: cut, turn: i * 11 }); m.slab({ in: b, tip: -90, points: [[-0.028, 0], [0.028, 0], [0.004, 0.5], [-0.012, 0.5]], d: 0.012, color: '#cfd4d8', stuff: 'chrome', rough: 0.25 }); m.tube({ in: b, closed: true, r: 0.022, points: Array.from({ length: 12 }, (_, k) => [i * 0.03 + Math.sin(k / 12 * 6.283) * 0.085, 0, 0.17 + Math.cos(k / 12 * 6.283) * 0.12]), color: '#31557a', stuff: 'plastic' }) }
+
+  m.camera({ look: [0.24, 2.2, 0.4], far: 4.9, turn: 4, up: 19, focus: 4.2 }, { at: 4.7, dur: 1.8 })
+  s.hit('dry fingers push a paper globe, it turns on its brass pin', 0.4); s.hit('a pin goes into the paper', 2.14); s.hit('another pin', 3.19); s.hit('the last pin, right beside the first', 5.09)
+  s.check('fingers lie on the globe, the cotton leaves its flag with a red thread', 0.8); s.check('the flags cotton and shop stand side by side, with the red shirt between them', 6.2)
+})
+</script>

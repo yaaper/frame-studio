@@ -28,7 +28,7 @@ export function NewFilm() {
         <h1 id="ask">What happens in your film?</h1>
         <div className="story-box"><textarea id="story" className="story" value={d.story} maxLength={8000} readOnly={check.busy} autoFocus aria-labelledby="ask" placeholder="Who is in it, what changes, and how does it end? A finished script works too, and is kept word for word." onChange={(e) => setDraft({ story: e.target.value })} onKeyDown={(e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); next() } }} />{d.story.length > 6500 && <small className="num">{8000 - d.story.length} characters left</small>}</div>
         <Ideas>{!d.story.trim() && <Button kind="quiet" onClick={() => { setDraft({ story: look.prompt }); document.getElementById('story')?.focus() }}>Use an example story</Button>}</Ideas>
-        <div className="field"><span className="field-name">Look</span><LookPicker /></div>
+        <LookPicker />
         <div className="new-row">
           <div className="field"><span className="field-name">Length</span><LengthPicker /></div>
           <div className="field"><span className="field-name">Shape</span><Segments label="Shape" value={d.aspect} onChange={(aspect) => setDraft({ aspect })} options={SHAPES} /></div>

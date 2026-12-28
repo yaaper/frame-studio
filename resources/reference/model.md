@@ -25,7 +25,7 @@ Every thing gives back an object. Its numbers can be read, set, and moved with `
 - `color`, `glow` (0 dark, 1 to 6 shines), `clear` (1 solid, 0.1 glass), `rough` (0 mirror, 1 chalk), `metal` (0 to 1), `show` (0 or 1, with `tl.set`), `shadow: false`.
 - `name: 'safe'` lets the person click, move and colour it by hand. Give it to the 3 to 8 things that matter and list them in `scene.json` as `group`. People have the name of their cast entry.
 - `in: group` puts it into a `m.group({ x, z, turn })` and it moves along. `pivot: [x, y, z]` turns it around another point of itself.
-- `m.where(thing, [x, y, z])` is a point on it in the set, right now. `m.each((t) => …)` runs before every frame.
+- `m.where(thing, [x, y, z])` is a point on it in the set, right now. `m.each((t) => …)` runs before every frame, in the order in which things were made: what others need has to be set before them.
 
 Everything stands on its `y`: a box of `h: 0.7` with `y: 0` reaches up to 0.7. Balls, tubes and globes have their `x y z` in the middle.
 
@@ -54,9 +54,17 @@ Inside: `table desk chair armchair bed shelf books cabinet rug frame clock telep
 
 Lamps: `deskLamp hangLamp streetLamp`, with `power`, `on(at)` and `off(at)`.
 
-Outside: `house({ lit })`, `block({ floors, lit })`, `tree({ h, kind: 'round' | 'pine' | 'bare' })`, `car({ color, lights })` with `car.drive(metres, { at, dur })`, `fence`, `rocks`, `air({ n, fall, color })` for snow, dust and sparks, `beam` for lit air, `stars`.
+Outside: `house({ lit })`, `block({ floors, lit })`, `tree({ h, kind: 'round' | 'pine' | 'bare' })`, `car({ color, lights })` with `car.drive(metres, { at, dur })`, `fence`, `rocks`, `air({ n, fall, color })` for snow, dust and sparks (`ball: 0.9` keeps it inside a ball of that size, `stir: { v: 1 }` whirls it), `beam` for lit air, `stars`.
 
 On a table: `m.atlas({ show: [places], w, d })` is a real map, printed on a sheet. `map.at(place)`, `map.put(thing, place)`, `map.size(km)`, `map.km(a, b)`. `m.arrow({ in: map, points: [[x, z], …], width, color, at, dur })` grows, and `arrow.at(0.5)` is the point half way.
+
+The whole Earth: `const e = m.earth({ r: 1, sea, land })` is a ball with the real coasts. `e.at(place, up)` is a point on it, `e.put(thing, place)` puts something there upright, `e.thread({ places, times, color, high })` leads a thread from place to place and gives `at()`, the point it has reached. `e.turnTo(place, angle)` is the `turn` that brings a place to the front, for a camera at `angle`. For a leaning axis put it into a group that leans. Give the camera a `focus` of its distance less `r`, or the front of the ball is blurred.
+
+Coasts to fly over: `const r = m.relief({ show: [places], across: km, w: 6, d: 8 })` raises real land out of the sea. `r.at(place)`, `r.put(thing, place)`, `r.size(km)`, `r.height(x, z)`, below 0 at sea. Its height only tells land from water. North is away from you.
+
+Both, and `m.atlas`, take their own colours (`sea`, `land`, `coast`, for the relief `shallow` and `cliff`) and `over: (g, …) => …` to paint more onto the surface. `high` and `points` make the coast of a relief taller and finer.
+
+Places with a common name need their country: `'Dover, United Kingdom'`. Alone, the largest one is taken.
 
 What is missing you build from shapes. Six to twelve shapes make a thing that everybody knows.
 
@@ -65,10 +73,14 @@ What is missing you build from shapes. Six to twelve shapes make a thing that ev
 `m.person(castId, { x, z, turn, pose, sides, y })`. `turn: 0` looks towards you, 90 to the right. Cast fields: `outfit` shirt, suit, coat, uniform, labcoat, robe, dress, apron. `hat` none, fedora, cap, police, beanie, helmet, hardhat, tophat, crown. `hair` none, short, bob, long, ponytail, bun. `extras` glasses, beard, moustache, scarf, backpack. Colours `skin shirt sleeve trousers shoes hairColor hatColor accent gloves`. `tall` in metres, `girth`.
 
 - `pose(name or numbers, { at, dur })`: stand, relaxed, sit, sitSlump, think, reach, offer, point, wave, cheer, carry, slump, lookUp, lookBack, hips, kneel, crouch, scared, push, phone, write, creep. In numbers: `armR: [shoulder, elbow]`, `legR: [hip, knee]`, `outR` lifts an arm to the side, `nod look tilt` for the head, `lean side twist` for the body.
+- How somebody stands in the first picture is given with `pose` in the options, a name or numbers. A `pose` at 0 seconds only arrives after it.
 - `walk({ to: [x, z] or [[x, z], …], at, dur, run })`. The feet keep to the ground. About 1.2 m in a second. `turn(degrees, { at })`.
 - `reach('R', [x, y, z] or thing, { at, dur, p })` puts the hand on it and keeps it there. An arm is 0.55 m long: step closer or bend down first. `letGo('R', { at })`.
 - `hold('R')` gives a group that stays in the hand. Build the thing in it, around 0 0 0.
 - `sit` needs a chair of `h: 0.45` under them.
+- `body` (in the cast or in the options) is what they are made of. `figure` is the normal one. `clay`: short legs, a big head, large eyes. `peg`: a turned wooden toy without arms and legs, it hops. `match`: a square stick with a head on it, thin arms, large eyes, it hops. `skin` is the colour of the head, `arms`, `wood` and `gloves` are for matches.
+- Large eyes look around: `pose({ eyeX: 1, eyeY: -0.5, brow: 0.8 })`, each from -1 to 1. `brow` below 0 is angry, above 0 startled. `mouth('smile', { at })`: flat, smile, laugh, sad, oh. `say({ at, dur })` nods and opens the mouth with the voice.
+- `ignite({ at, dur, size })` sets the head on fire, with light. Made for matches.
 
 ## Light
 
@@ -76,7 +88,7 @@ What is missing you build from shapes. Six to twelve shapes make a thing that ev
 
 `m.lamp({ x, y, z, color, power, reach, aim: [x, y, z], angle, shadow, in })`. Eight at once. One of them may have `shadow: true`. Move `power` on the timeline to switch it.
 
-`world` can also take: `fog` with `fogFrom`, `glow` (how far bright things shine), `corners` (dark where things meet), `bright`, `colour`, `contrast`, `edges` (dark rim of the picture), `grain`, `line` (an ink line around shapes), `pixels`, `shades`, `facets` and `snap` (see style-low-poly), `print` and `margin` (see style-collage-desk), `cut` (see style-cutaway).
+`world` can also take: `fog` with `fogFrom`, `glow` (how far bright things shine), `corners` (dark where things meet), `bright`, `colour`, `contrast`, `edges` (dark rim of the picture), `grain`, `line` (an ink line around shapes), `wet` (1 mirrors everything in the ground, which has to be `clear` about 0.55 with `shadow: false`), `pixels`, `shades`, `facets` and `snap` (see style-low-poly), `print` and `margin` (see style-collage-desk), `cut` (see style-cutaway).
 
 ## Camera
 

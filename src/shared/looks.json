@@ -264,6 +264,182 @@
       "light": true
     },
     {
+      "id": "night-city",
+      "name": "Night city",
+      "family": "Miniature sets",
+      "blurb": "A model of a town at night after rain. Lit windows lie upside down in the wet street, and every light that goes out says something.",
+      "goodFor": "Blackouts, chases, crime in the open, lonely stories, the last person on the street",
+      "technique": "House fronts with real openings, a street that mirrors, floors that go dark one by one, a camera at eye level",
+      "fonts": [
+        {
+          "family": "Reel Wide",
+          "weight": "700"
+        }
+      ],
+      "captionFont": "Reel Wide",
+      "captionColor": "#fff1d6",
+      "captionY": 0.8,
+      "captionLook": "words",
+      "captionAccent": "#ffc163",
+      "captionSize": 54,
+      "captionCaps": false,
+      "narrated": true,
+      "light": true,
+      "prompt": "A woman arrives in a town with one suitcase. Behind her back the lights go out, house by house. One window stays lit, and somebody in it has been waiting. Tell it in her own words."
+    },
+    {
+      "id": "paper-city",
+      "name": "Paper city",
+      "family": "Miniature sets",
+      "blurb": "An architect's model of white card in daylight. Houses fold up out of the sheet and down again, and one single colour means something.",
+      "goodFor": "Cities, plans, routes, how a place changed, decisions made from above",
+      "technique": "Houses cut from one piece of card with working folds, thin printed edges, a low sun, one colour",
+      "fonts": [
+        {
+          "family": "Reel Text",
+          "weight": "600"
+        }
+      ],
+      "captionFont": "Reel Text",
+      "captionColor": "#2a2622",
+      "captionY": 0.8,
+      "captionLook": "strip",
+      "captionAccent": "#d8331f",
+      "captionSize": 54,
+      "captionCaps": false,
+      "narrated": true,
+      "light": true,
+      "prompt": "The plan was one straight road through the old quarter. House after house is folded away. Then somebody stands in front of the last door and does not move. Tell it from the side of the one who drew the line."
+    },
+    {
+      "id": "dollhouse",
+      "name": "Dollhouse",
+      "family": "Miniature sets",
+      "blurb": "A tall house with its front swung open. Every room has its own wallpaper, its own light and its own small life, and the camera travels between them.",
+      "goodFor": "Families, neighbours, things that happen at the same time, secrets behind a wall",
+      "technique": "Three floors of furnished rooms, painted dolls with large eyes, one lamp per room, a camera that goes through walls",
+      "fonts": [
+        {
+          "family": "Reel Text",
+          "weight": "800"
+        }
+      ],
+      "captionFont": "Reel Text",
+      "captionColor": "#fff8e6",
+      "captionY": 0.8,
+      "captionLook": "spoken",
+      "captionAccent": "#ffd45a",
+      "captionSize": 68,
+      "captionCaps": false,
+      "narrated": true,
+      "light": true,
+      "prompt": "Four people live in this house, and every morning breakfast is laid for five. The smallest one knows why. Let her tell it, room by room, up to the attic."
+    },
+    {
+      "id": "clay-village",
+      "name": "Clay village",
+      "family": "Miniature sets",
+      "blurb": "A village pressed from clay by hand. Coiled houses, fat trees, small people with large eyes, and dents that change while you watch.",
+      "goodFor": "Folk tales, fables, stories for families, small kindnesses",
+      "technique": "Real light on soft clay, twelve pictures a second, water and flowers made of pressed pieces",
+      "fonts": [
+        {
+          "family": "Reel Hand",
+          "weight": "800"
+        }
+      ],
+      "captionFont": "Reel Hand",
+      "captionColor": "#fff6e2",
+      "captionY": 0.78,
+      "captionLook": "spoken",
+      "captionAccent": "#ffd257",
+      "captionSize": 70,
+      "captionCaps": false,
+      "narrated": true,
+      "light": true,
+      "prompt": "The village well has been dry for years, and nobody looks into it any more. A girl lowers the bucket once more. Tell it like an old tale, and let the water find its way through the whole village."
+    },
+    {
+      "id": "wooden-toys",
+      "name": "Wooden toys",
+      "family": "Miniature sets",
+      "blurb": "Painted wooden toys on a nursery floor. Peg people, block cars and a round road show how many small decisions make one large mess.",
+      "goodFor": "Explaining behaviour, traffic, queues, economy, rules, probability",
+      "technique": "Glossy painted wood with visible grain, toys that follow a real calculation, letters on blocks",
+      "fonts": [
+        {
+          "family": "Reel Text",
+          "weight": "800"
+        },
+        {
+          "family": "Reel Wide",
+          "weight": "900"
+        }
+      ],
+      "captionFont": "Reel Text",
+      "captionColor": "#fffaf0",
+      "captionY": 0.8,
+      "captionLook": "spoken",
+      "captionAccent": "#ffd23f",
+      "captionSize": 64,
+      "captionCaps": false,
+      "narrated": true,
+      "light": true,
+      "prompt": "Researchers in Japan let 22 cars drive in a circle and asked everybody to keep the same speed. They published it in 2008. There was no obstacle. A jam came all the same, and it ran backwards. Show with wooden toys why, and what one driver can do about it."
+    },
+    {
+      "id": "snow-globe",
+      "name": "Snow globe",
+      "family": "Miniature sets",
+      "blurb": "One tiny scene inside a glass ball, on a table in a dim warm room. The camera goes in, and when the story turns, the globe is shaken.",
+      "goodFor": "Memories, love, loss, one moment that is kept",
+      "technique": "Glass, a turned wooden base, snow that whirls in water, one lamp outside and one small window inside",
+      "fonts": [
+        {
+          "family": "Reel Serif",
+          "weight": "400"
+        }
+      ],
+      "captionFont": "Reel Serif",
+      "captionColor": "#fbf0da",
+      "captionY": 0.8,
+      "captionLook": "plain",
+      "captionAccent": "#ffc061",
+      "captionSize": 72,
+      "captionCaps": false,
+      "narrated": true,
+      "light": true,
+      "prompt": "She kept one winter in a glass: the one when he turned around at the gate and came back. Every year she shakes it once. Tell it from the table where the globe stands."
+    },
+    {
+      "id": "matchstick",
+      "name": "Matchstick",
+      "family": "Miniature sets",
+      "blurb": "Everybody is a match, in a world of matchboxes, coins, corks and thread. Red heads catch fire for an idea, for shame or for rage.",
+      "goodFor": "Con artists, inventors, hot tempers, funny true crime",
+      "technique": "Match people with gloves and large eyes, a low camera, warm lamps, one real flame in a scene",
+      "fonts": [
+        {
+          "family": "Reel Text",
+          "weight": "800"
+        },
+        {
+          "family": "Reel Wide",
+          "weight": "800"
+        }
+      ],
+      "captionFont": "Reel Text",
+      "captionColor": "#fff8ea",
+      "captionY": 0.78,
+      "captionLook": "spoken",
+      "captionAccent": "#ff9a2e",
+      "captionSize": 70,
+      "captionCaps": false,
+      "narrated": true,
+      "light": true,
+      "prompt": "Otto has had a thousand bad ideas and one bright one. A match can only burn once. He tells us himself how the best evening of his life went, with his head on fire and his friend beside him with a thimble of water."
+    },
+    {
       "id": "low-poly",
       "name": "Low-poly",
       "family": "Retro 3D",
@@ -334,6 +510,170 @@
       "narrated": true,
       "prompt": "In 218 BC Rome had the stronger fleet. So Hannibal took his elephants over the Alps. Show it on one map, from New Carthage to the plain of the Po.",
       "light": true
+    },
+    {
+      "id": "old-parchment",
+      "name": "Old parchment",
+      "family": "Maps",
+      "blurb": "A sea chart on stained skin that draws itself ahead of a small ship. Where nobody has been, it is empty.",
+      "goodFor": "Voyages, discovery, lost ships, legends, trade",
+      "technique": "True coasts in iron ink with fine water lines, a hide with an uneven edge, one ship, one beast, one red line",
+      "fonts": [
+        {
+          "family": "Reel Serif",
+          "weight": "400"
+        }
+      ],
+      "captionFont": "Reel Serif",
+      "captionColor": "#2e1a0e",
+      "captionY": 0.77,
+      "captionLook": "plain",
+      "captionAccent": "#a03a26",
+      "captionSize": 66,
+      "captionCaps": false,
+      "narrated": true,
+      "prompt": "In 1519 five ships left Spain to find a way west to the spice islands. Three years later one of them came home from the other side. Follow the line, and mark where the others stayed."
+    },
+    {
+      "id": "radar-room",
+      "name": "Radar room",
+      "family": "Maps",
+      "blurb": "A green tube in a dark room. The beam goes round, the echoes light up and fade, and somebody counts them.",
+      "goodFor": "Aviation, navy, cold war, things that vanished or should not be there",
+      "technique": "Glowing tube that fades behind its beam, thin true coasts, wax pencil on the glass, a face in the reflection",
+      "fonts": [
+        {
+          "family": "Reel Type",
+          "weight": "400"
+        },
+        {
+          "family": "Reel Hand",
+          "weight": "700"
+        },
+        {
+          "family": "Reel Wide",
+          "weight": "600"
+        }
+      ],
+      "captionFont": "Reel Type",
+      "captionColor": "#d6f2cf",
+      "captionY": 0.77,
+      "captionLook": "plain",
+      "captionAccent": "#ff5a3c",
+      "captionSize": 56,
+      "captionCaps": false,
+      "narrated": true,
+      "prompt": "A night shift at a radar station. Nine aircraft on the screen, all of them known. On the next sweep there are ten. The operator tells what happened in the eleven minutes until it was gone."
+    },
+    {
+      "id": "front-lines",
+      "name": "Front lines",
+      "family": "Maps",
+      "blurb": "A grey staff map under clear film. Red and blue wax pencil pushes forward, is rubbed out, and leaves its traces.",
+      "goodFor": "Wars, elections, epidemics, anything that spreads or is pushed back",
+      "technique": "Printed map with true coasts and towns, thick wax lines redrawn ten times a second, hatching, smears",
+      "fonts": [
+        {
+          "family": "Reel Wide",
+          "weight": "600"
+        },
+        {
+          "family": "Reel Serif",
+          "weight": "400"
+        },
+        {
+          "family": "Reel Hand",
+          "weight": "700"
+        }
+      ],
+      "captionFont": "Reel Wide",
+      "captionColor": "#20262c",
+      "captionY": 0.77,
+      "captionLook": "strip",
+      "captionAccent": "#c62f22",
+      "captionSize": 54,
+      "captionCaps": false,
+      "narrated": true,
+      "prompt": "In August 1914 the front raced across France in five weeks. Then it stopped, and for three years it hardly moved. Show on one map how fast it began and how it froze."
+    },
+    {
+      "id": "metro-map",
+      "name": "Metro map",
+      "family": "Maps",
+      "blurb": "A life drawn as a printed underground map. Thick coloured lines, a small train, and one stop where everything changes.",
+      "goodFor": "Life stories, decisions, processes, timelines, how things are connected",
+      "technique": "Lines at 45 and 90 degrees that print themselves, trains that follow them, folded and worn paper, one pull back to the whole map",
+      "fonts": [
+        {
+          "family": "Reel Text",
+          "weight": "700"
+        },
+        {
+          "family": "Reel Wide",
+          "weight": "800"
+        }
+      ],
+      "captionFont": "Reel Text",
+      "captionColor": "#fbf5e6",
+      "captionY": 0.78,
+      "captionLook": "strip",
+      "captionAccent": "#d42c23",
+      "captionSize": 54,
+      "captionCaps": false,
+      "narrated": true,
+      "prompt": "I had my whole life planned like a railway line: school, law school, the firm, a corner office. One evening I got on the wrong train. Show the map, and what grew out of that one stop."
+    },
+    {
+      "id": "paper-globe",
+      "name": "Paper globe",
+      "family": "Maps",
+      "blurb": "A paper globe on a sunny desk. A hand turns it, a pin goes in, and a red thread is pulled on to the next place.",
+      "goodFor": "Trade, migration, journeys around the world, where things come from",
+      "technique": "The real Earth printed on strips of paper, a thread that takes the shortest way, card flags on pins, a hand that turns it, twelve pictures a second",
+      "fonts": [
+        {
+          "family": "Reel Text",
+          "weight": "700"
+        }
+      ],
+      "captionFont": "Reel Text",
+      "captionColor": "#1d1815",
+      "captionY": 0.78,
+      "captionLook": "strip",
+      "captionAccent": "#d8281e",
+      "captionSize": 54,
+      "captionCaps": false,
+      "narrated": true,
+      "light": true,
+      "prompt": "A cotton T-shirt can travel further than the person who wears it: grown in Mississippi, spun in Indonesia, sewn in Bangladesh, sold in New York. Follow it with one thread, and count the kilometres."
+    },
+    {
+      "id": "flyover",
+      "name": "Flyover",
+      "family": "Maps",
+      "blurb": "Low over a real coast in evening sun. One track draws itself across the water, and then we see how far it really was.",
+      "goodFor": "Crossings, escapes, coasts, rescues, how far something really is",
+      "technique": "True coasts raised out of the sea, small waves that catch the light, a track that counts its kilometres, one long climb",
+      "fonts": [
+        {
+          "family": "Reel Wide",
+          "weight": "700"
+        },
+        {
+          "family": "Reel Wide",
+          "weight": "800"
+        }
+      ],
+      "captionFont": "Reel Wide",
+      "captionColor": "#ffffff",
+      "captionY": 0.8,
+      "captionLook": "spoken",
+      "captionAccent": "#ffd05a",
+      "captionSize": 60,
+      "captionCaps": false,
+      "narrated": true,
+      "light": true,
+      "prompt": "In August 1875 Matthew Webb swam from Dover to Calais, the first person known to do it without aids. The Channel is 33 km wide at its narrowest. The tide made him swim about 63. Fly beside him, then show both ways from above."
     },
     {
       "id": "one-line",

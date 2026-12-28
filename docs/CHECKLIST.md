@@ -11,8 +11,8 @@ node -e "import('./test/stories.ts').then((m) => { m.plantStory('/tmp/films'); m
 Take them in from `/tmp/films/videos/Projects` with **All films → Bring in a film folder**.
 
 ## Making films
-- [x] Seventeen looks with playable previews, in families, with a search
-- [~] Sets with real light: Miniature set, Low-poly, Cutaway, War table, Deep space, Product table, and the cut-outs of Collage desk. Drawn and tested without Claude, not yet in a film that Claude made
+- [x] Thirty looks with playable previews, in families, with a search. The families Miniature sets and Maps are complete
+- [~] Sets with real light: sixteen of the looks, among them the cut-outs of Collage desk. Drawn and tested without Claude, not yet in a film that Claude made
 - [x] Small 3D sets with a moving camera, cartoon people and animals
 - [x] Lines redrawn by hand in pencil, chalk, marker and pen
 - [x] Paper theatre: cut-paper sets, jointed puppets, captions on paper slips

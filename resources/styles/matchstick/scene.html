@@ -1,0 +1,101 @@
+<style>
+.frame{background:#120c0a}
+</style>
+<div class="frame" data-scene="scene-001">
+  <canvas class="wx set"></canvas>
+</div>
+<script>
+RM.scene('scene-001', (s) => {
+  const { tl, D } = s
+  s.step(12)
+  // One metre here is three centimetres of the real thing: a match is a metre and a half tall.
+  const m = s.model('.set', { light: 'lamp', blur: 0.4, camera: { look: [0.12, 0.98, 0], far: 6.3, turn: 9, up: 7, fov: 30 }, sun: { from: [-3, 5, 7], color: '#c9b6d8', power: 0.5, soft: 0.3 }, world: { fill: 0.5, sky: '#8a7f9e', soil: '#6a4a3a', edges: 0.42, colour: 1.12, glow: 0.35 } })
+  const r = s.util.mulberry(4)
+
+  // The room: printed paper, a dado of burnt matches, a floor that is somebody's table.
+  m.ground({ color: '#5a3620', stuff: 'planks', size: 1.9, rough: 0.9, w: 16, d: 12 })
+  m.card({ w: 9, h: 6, z: -1.75, sharp: 1.6, color: '#ffffff', paint: (g, w, h) => {
+    g.fillStyle = '#6e1f1c'; g.fillRect(0, 0, w, h); const k = w / 9; const q = 0.5 * k
+    for (let i = 0; i < 20; i++) { g.fillStyle = i % 2 ? 'rgba(0,0,0,.10)' : 'rgba(255,190,120,.05)'; g.fillRect((i * w) / 20, 0, w / 20, h) }
+    for (let j = 0; j < 14; j++) for (let i = 0; i < 20; i++) { const [x, y] = [(i + (j % 2) / 2) * q, j * q]; g.save(); g.translate(x, y); g.strokeStyle = g.fillStyle = '#d99a3e'; g.lineWidth = k * 0.014; g.beginPath(); g.moveTo(0, k * 0.17); g.lineTo(0, 0); g.stroke(); g.beginPath(); g.ellipse(0, -k * 0.045, k * 0.034, k * 0.062, 0, 0, 7); g.fill(); g.fillStyle = '#f3c667'; g.beginPath(); g.ellipse(0, -k * 0.035, k * 0.015, k * 0.032, 0, 0, 7); g.fill(); for (const e of [-1, 1]) { g.fillStyle = '#d99a3e'; g.beginPath(); g.ellipse(e * k * 0.045, k * 0.1, k * 0.045, k * 0.014, e * -0.6, 0, 7); g.fill() } g.restore() }
+  } })
+  for (let i = 0; i < 40; i++) { const g = m.group({ x: -2.95 + i * 0.152, z: -1.62, y: -0.08 - r() * 0.05, turn: r() * 8 }); m.box({ in: g, w: 0.13, h: 0.82, d: 0.13, color: ['#c99b62', '#b98a52', '#d8ae76'][i % 3], stuff: 'wood', along: 'y' }); m.ball({ in: g, r: 0.09, y: 0.86, sy: 1.2, color: i % 7 === 3 ? '#a8321f' : '#1f1916', stuff: 'concrete', sides: 14 }) }
+
+  // Years of bad ideas, pinned to the wall. Each one is crossed out.
+  const DRAW = { // each on a sheet from -1 to 1
+    wheel: 'M-.55-.5H.55V.5H-.55ZM-.13 0a.13.13 0 1 0 .26 0a.13.13 0 1 0-.26 0M0-.13V-.5M0 .13V.5M-.13 0H-.55M.13 0H.55M-.8.52H.8',
+    umbrella: 'M-.75.1C-.7-.75.7-.75.75.1C.5-.05.4-.05.25.1C.1-.05-.1-.05-.25.1C-.4-.05-.5-.05-.75.1M0 0V.6C0 .8.25.8.25.62M-.35-.25a.1.1 0 1 0 .2 0a.1.1 0 1 0-.2 0M.18-.32a.1.1 0 1 0 .2 0a.1.1 0 1 0-.2 0',
+    shoe: 'M-.6-.55H-.15V-.1C.2-.05.65 0 .68.32H-.6ZM-.5.52a.15.15 0 1 0 .3 0a.15.15 0 1 0-.3 0M.25.52a.15.15 0 1 0 .3 0a.15.15 0 1 0-.3 0',
+    hat: 'M-.45.2C-.45-.45.45-.45.45.2M-.8.2H.8M0-.28V-.62M-.5-.62H.5M-.5-.72V-.52M.5-.72V-.52'
+  }
+  const sheet = (kind, x, y, k, lean, bad = true) => { const g = m.group({ x, y, z: -1.72, lean, grow: k }); m.card({ in: g, w: 0.5, h: 0.6, sharp: 1.6, paint: (q, w, h) => { q.fillStyle = '#ead9b4'; q.fillRect(0, 0, w, h); q.translate(w / 2, h * 0.5); q.lineCap = q.lineJoin = 'round'; q.save(); q.scale(w * 0.42, w * 0.42); q.lineWidth = 0.075; q.strokeStyle = '#2c3a4c'; q.stroke(new Path2D(DRAW[kind])); q.restore(); if (bad) { q.strokeStyle = 'rgba(200,40,28,.82)'; q.lineWidth = w * 0.034; q.beginPath(); q.moveTo(-w * 0.36, -h * 0.34); q.lineTo(w * 0.36, h * 0.36); q.moveTo(w * 0.34, -h * 0.36); q.lineTo(-w * 0.36, h * 0.34); q.stroke() } } }); m.ball({ in: g, r: 0.03, y: 0.55, z: 0.02, color: '#e2a63a', stuff: 'gold', sides: 12 }) }
+  sheet('wheel', -0.95, 1.55, 1, 5); sheet('umbrella', -0.42, 1.95, 0.95, -4); sheet('shoe', 0.98, 1.72, 1, 4); sheet('hat', 0.5, 2.18, 0.95, -6); sheet('umbrella', 1.5, 2.2, 0.9, 7); sheet('shoe', -1.35, 2.2, 0.9, -8); sheet('wheel', 0.06, 2.62, 0.9, 5); sheet('hat', -0.75, 2.72, 0.95, -3); sheet('wheel', 1.1, 2.85, 0.9, -5)
+
+  // A matchbox on two coins is his table. The rough side looks at us.
+  const table = m.group({ name: 'table', x: 0.05, z: 0.62 })
+  for (const x of [-0.62, 0.62]) for (const y of [0, 0.055]) m.cyl({ in: table, x: x + y * 0.4, y, r: 0.36, h: 0.052, round: 0.012, color: '#c88a4a', metal: 0.7, rough: 0.5 })
+  m.box({ in: table, w: 2.1, h: 0.42, d: 1.05, y: 0.11, round: 0.015, color: '#efe2c2', stuff: 'card' })
+  m.card({ in: table, w: 2.08, h: 0.4, y: 0.12, z: 0.527, sharp: 1.6, paint: (g, w, h) => { const q = s.util.mulberry(9); g.fillStyle = '#4a2a22'; g.fillRect(0, 0, w, h); for (let i = 0; i < 2600; i++) { g.fillStyle = q() < 0.5 ? 'rgba(20,8,6,.35)' : 'rgba(170,110,90,.22)'; g.fillRect(q() * w, q() * h, 3, 3) } g.strokeStyle = 'rgba(226,190,160,.5)'; for (let i = 0; i < 16; i++) { const [x, y, l] = [q() * w, q() * h, 60 + q() * 200]; g.lineWidth = 1 + q() * 3; g.beginPath(); g.moveTo(x, y); g.lineTo(x + l, y - 40 + q() * 80); g.stroke() } } })
+  m.card({ in: table, w: 2.06, h: 1.02, tip: -90, y: 0.532, z: 0.51, sharp: 1.4, paint: (g, w, h) => { g.fillStyle = '#2f6b52'; g.fillRect(0, 0, w, h); g.strokeStyle = '#efe2c2'; g.lineWidth = w * 0.012; g.strokeRect(w * 0.03, w * 0.03, w * 0.94, h - w * 0.06); g.fillStyle = '#efe2c2'; g.font = `800 ${h * 0.2}px "Reel Wide"`; g.textAlign = 'center'; g.fillText('SAFETY MATCHES', w / 2, h * 0.87) } })
+  const T = 0.535
+  // On it: his last sheet, crumpled ones, a stub of pencil, a thimble of water.
+  m.card({ in: table, w: 0.42, h: 0.5, x: -0.12, y: T + 0.004, z: 0.3, tip: -90, turn: 6, sharp: 2, paint: (g, w, h) => { g.fillStyle = '#f0e2bf'; g.fillRect(0, 0, w, h) } })
+  for (const [x, z, k] of [[-0.72, 0.18, 0.085], [-0.86, -0.02, 0.07]]) m.ball({ in: table, x, z, y: T + k * 0.8, r: k, sides: 7, sy: 0.85, turn: x * 200, color: '#ead9b4', stuff: 'card' })
+  { const p = m.group({ in: table, x: -0.5, y: T + 0.055, z: 0.36, turn: 72 }); m.cyl({ in: p, r: 0.055, h: 0.5, tip: 90, sides: 6, color: '#e2a63a', stuff: 'paint' }); m.cyl({ in: p, r: 0.052, r2: 0.012, h: 0.12, z: 0.5, tip: 90, color: '#dcb67f', stuff: 'wood' }); m.cyl({ in: p, r: 0.016, r2: 0.002, h: 0.04, z: 0.605, tip: 90, color: '#231c18' }) }
+  const thimble = m.group({ in: table, name: 'thimble', x: 0.77, y: T, z: 0.1 })
+  m.turned({ in: thimble, profile: [[0.0, 0], [0.11, 0], [0.125, 0.03], [0.155, 0.27], [0.172, 0.275], [0.172, 0.305], [0.14, 0.305], [0.12, 0.05], [0, 0.05]], crease: 50, color: '#dfe3e6', stuff: 'metal', metal: 0.35, rough: 0.35 }); for (let j = 0; j < 3; j++) for (let i = 0; i < 14; i++) { const g = m.group({ in: thimble, turn: i * 25.7 + j * 12.8, y: 0.09 + j * 0.055 }); m.ball({ in: g, z: 0.134 + j * 0.0075, r: 0.011, sz: 0.4, sides: 6, color: '#8e979e', shadow: false }) } m.cyl({ in: thimble, r: 0.145, h: 0.012, y: 0.275, color: '#5fb6e8', stuff: 'plastic', rough: 0.1, glow: 0.12 })
+  // A lamp no larger than he is: one bulb on a cork.
+  const cork = m.group({ x: -1.12, z: -0.75 }); m.turned({ in: cork, profile: [[0, 0], [0.34, 0], [0.38, 0.05], [0.42, 0.72], [0.38, 0.78], [0, 0.78]], color: '#b98a5a', stuff: 'concrete' })
+  m.cyl({ in: cork, r: 0.1, h: 0.13, y: 0.78, color: '#d9b25a', stuff: 'gold' }); m.ball({ in: cork, r: 0.15, y: 1.04, sy: 1.1, color: '#ffd9a0', glow: 1.5, shadow: false })
+  const small = m.lamp({ x: -0.95, y: 1.75, z: 1.5, color: '#ffc588', power: 6.2, reach: 7, shadow: true, soft: 0.12, aim: [0.2, 0.8, -0.4], angle: 62 })
+  m.lamp({ x: -1.0, y: 1.2, z: -0.5, color: '#ffbf78', power: 0.9, reach: 3 })
+  m.lamp({ x: 0.3, y: 0.7, z: 3.2, color: '#ffc9a0', power: 1.5, reach: 6 })
+
+  // Otto thinks. Bert has seen this for years.
+  const otto = m.person('otto', { x: -0.28, z: -0.1, turn: 8 })
+  const bert = m.person('bert', { x: 0.62, z: -0.4, turn: -26 })
+  for (const who of [otto, bert]) for (const [side, i] of [['L', -1], ['R', 1]]) { const g = who.hold(side); m.ball({ in: g, r: 0.03, x: i * 0.045, y: 0.045, z: 0.025, sy: 1.4, lean: i * -30, color: '#f6efe0' }) } // thumbs for the gloves
+  Object.assign(otto.state, { armR0: 40, armR1: 112, outR: 4, armL0: 22, armL1: 74, outL: 14, nod: 16, tilt: -7, eyeX: 0.5, eyeY: -0.8 })
+  Object.assign(bert.state, { armL0: 30, armL1: 96, armR0: 24, armR1: 104, outL: -8, outR: -8, nod: 4, eyeX: -0.9, eyeY: 0 })
+  otto.pose({ tilt: 8, eyeX: -0.8, eyeY: -0.6, nod: 12 }, { at: 0.95, dur: 0.25 })
+  otto.pose({ tilt: -4, eyeX: 0.8, eyeY: 0.7, nod: 0 }, { at: 1.6, dur: 0.3 })
+  // The next bad idea flies over his shoulder and meets Bert, who knows this.
+  const ball = m.ball({ r: 0.075, sides: 7, sy: 0.9, color: '#ead9b4', stuff: 'card', x: -0.02, y: T + 0.07, z: 0.86 })
+  otto.pose({ armL: [58, 60], outL: 20 }, { at: 0.72, dur: 0.16, ease: 'power3.out' }).pose({ armL: [22, 74], outL: 14 }, { at: 1.0, dur: 0.3 })
+  tl.to(ball, { x: 0.52, z: -0.12, duration: 0.42, ease: 'none' }, 0.82); tl.to(ball, { y: 1.62, duration: 0.25, ease: 'power2.out' }, 0.82); tl.to(ball, { y: 1.36, duration: 0.17, ease: 'power2.in' }, 1.07); tl.to(ball, { turn: 400, tip: 300, duration: 0.9, ease: 'none' }, 0.82)
+  tl.to(ball, { x: 0.3, z: 0.3, duration: 0.42, ease: 'none' }, 1.24); tl.to(ball, { y: 1.5, duration: 0.12, ease: 'power2.out' }, 1.24); tl.to(ball, { y: T + 0.065, duration: 0.3, ease: 'power2.in' }, 1.36)
+  s.hit('a paper ball bounces off a wooden head', 1.24)
+  bert.pose({ nod: -9, lean: -5 }, { at: 1.24, dur: 0.1, ease: 'power3.out' }).pose({ lean: 0 }, { at: 1.4, dur: 0.25 })
+  bert.pose({ eyeX: 0.5, eyeY: 0.9, nod: -4, tilt: 8 }, { at: 1.5, dur: 0.2 }).pose({ eyeX: -0.9, eyeY: 0, nod: 4, tilt: 0 }, { at: 2.2, dur: 0.25 })
+  // Something moves in there.
+  otto.pose({ eyeX: 0, eyeY: 0.1, tilt: 0, nod: -4, armR: [30, 60], outR: 20 }, { at: 2.65, dur: 0.16, ease: 'power3.out' })
+  otto.mouth('oh', { at: 2.65 })
+  tl.to(otto.state, { side: 3, duration: 0.07, repeat: 7, yoyo: true, ease: 'none' }, 2.85)
+  // One bright idea.
+  otto.ignite({ at: 3.45, size: 0.92 })
+  s.hit('a match flares up', 3.45)
+  otto.mouth('smile', { at: 3.45 })
+  otto.pose({ armL: [150, 24], armR: [150, 24], outL: 34, outR: 34, nod: -8, side: 0, eyeY: 0.9 }, { at: 3.42, dur: 0.2, ease: 'back.out(1.8)' }).move({ lift: 0.12 }, { at: 3.42, dur: 0.16, ease: 'power2.out' }).move({ lift: 0 }, { at: 3.58, dur: 0.16, ease: 'power2.in' })
+  s.hit('he lands back on the floor with a wooden knock', 3.74)
+  tl.to(small, { power: 3, duration: 0.3 }, 3.5)
+  const glow = m.lamp({ x: -0.28, y: 2.5, z: -0.75, color: '#ff9a3c', power: 0, reach: 6 })
+  tl.to(glow, { power: 2.6, duration: 0.35, ease: 'power2.out' }, 3.45)
+  const sparks = m.group({ in: otto.head, y: 0.5, show: 0 }); tl.set(sparks, { show: 1 }, 3.5); m.air({ in: sparks, n: 20, w: 0.8, h: 1.7, d: 0.5, size: 0.011, fall: -1.3, drift: 0.12, color: '#ff8a2a', glow: 2.6 })
+  bert.pose({ lean: -13, eyeX: -0.7, eyeY: 0.6, armL: [66, 104], armR: [66, 104], outL: 12, outR: 12, nod: -6 }, { at: 3.6, dur: 0.16, ease: 'power3.out' })
+  bert.mouth('oh', { at: 3.6 })
+  s.check('his head is on fire, the whole wall is lit, Bert leans away', 4.1)
+  // Bert knows how this ends.
+  bert.pose({ lean: 6, eyeX: -0.6, eyeY: -0.6, nod: 6, armL: [20, 40], outL: 14 }, { at: 4.55, dur: 0.3 })
+  bert.mouth('flat', { at: 4.55 })
+  bert.reach('R', thimble, { at: 4.55, dur: 0.3, p: [0.1, 0.2, -0.12] })
+  tl.to(thimble, { x: 0.36, z: 0.02, duration: 0.65, ease: 'power2.inOut' }, 4.9)
+  s.hit('a thimble of water is pushed over the matchbox', 4.95)
+  otto.pose({ eyeX: 0.9, eyeY: -0.8, nod: 8, look: 16, armL: [60, 60], armR: [60, 60], outL: 16, outR: 16 }, { at: 5.45, dur: 0.2, ease: 'power3.out' })
+  otto.mouth('flat', { at: 5.45 })
+  s.check('Otto looks down at the thimble of water', 5.9)
+
+  m.camera({ far: 5.55, look: [0.06, 1.07, 0], turn: 5 }, { at: 0, dur: 3.3 })
+  m.camera({ far: 6.4, look: [0.04, 1.16, 0], turn: 2, up: 9 }, { at: 3.45, dur: 0.5, ease: 'expo.out' })
+  m.camera({ far: 5.8, look: [0.12, 1.1, 0], turn: -3 }, { at: 4.2, dur: D - 4.2 })
+})
+</script>

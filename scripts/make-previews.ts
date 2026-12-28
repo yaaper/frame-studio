@@ -21,6 +21,19 @@ const all = {
   'collage-desk': [6.4, 4.8, [[0.3, 2.2, 'He finished the marathon first.'], [3.3, 2.6, 'He had taken a car.']]],
   'deep-space': [6.6, 5.6, [[0.4, 1.9, 'It left in 1977.'], [3.1, 2.6, 'It is still flying.']]],
   'product-table': [6.6, 5.6, []],
+  'night-city': [6.8, 6.4, [[2, 1.9, "The whole town went dark."], [4.5, 2.1, "One window did not."]]],
+  'paper-city': [6.8, 6.2, [[0.3, 2.4, "The plan was one straight road."], [4.3, 2.3, "Then somebody stood in the way."]]],
+  dollhouse: [6.9, 6.6, [[0.2, 1.8, "Four people live in this house."], [2.3, 2.1, "Breakfast is laid for five."]]],
+  'clay-village': [6.6, 5.9, [[0.2, 2, "The well had been dry for years."], [2.4, 1.7, "Ada asked it once more."]]],
+  'wooden-toys': [6.6, 5.4, [[0.2, 1.7, "One of them brakes a little."], [3.6, 2.6, "The jam runs backwards."]]],
+  'snow-globe': [6.8, 6.6, [[0.15, 1.7, "She kept one winter in a glass."], [4.9, 1.8, "The one when he turned around."]]],
+  matchstick: [6.6, 4.1, [[0.2, 2.3, "Otto had one bright idea in his life."], [3.65, 1.5, "This is it."]]],
+  'old-parchment': [6.8, 6.4, [[0.1, 1.5, "Five ships left Spain in 1519."], [4.1, 2.6, "Only one sailed all the way around the world."]]],
+  'radar-room': [7, 6.25, [[0.3, 2.9, "One sweep. Nine contacts."], [4.6, 2.3, "The next sweep. Ten."]]],
+  'front-lines': [7, 2.9, [[0.2, 3.3, "In 1914 the front raced across France."], [4.35, 2.6, "Then it hardly moved for three years."]]],
+  'metro-map': [6.8, 6.1, [[0.2, 2.1, "I had my whole line planned."], [4.3, 2.4, "Everything I love is on the wrong train."]]],
+  'paper-globe': [6.8, 6.3, [[0.3, 2.5, "This T-shirt began in a field."], [4.6, 2.1, "33,000 km later, it came home."]]],
+  flyover: [6.8, 4.5, [[0.2, 2.3, "In 1875 a man swam to France."], [4.2, 2.4, "The tide made it almost twice as far."]]],
   'ink-line': [6, 4.6, []], silhouette: [6.5, 4.4, []], 'kinetic-type': [7, 6.4, []]
 } as Record<string, [number, number, [number, number, string][]]>
 // Name some looks to redraw only those.

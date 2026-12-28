@@ -1,0 +1,32 @@
+{
+  "ada": {
+    "name": "Ada",
+    "body": "clay",
+    "tall": 1.12,
+    "skin": "#c98a62",
+    "hair": "none",
+    "hairColor": "#5a3022",
+    "outfit": "shirt",
+    "shirt": "#e2583e",
+    "shoes": "#5a3426",
+    "accent": "#f2c14e",
+    "trousers": "#f0d3a0",
+    "girth": 1.05
+  },
+  "elder": {
+    "name": "The old man",
+    "body": "clay",
+    "tall": 1.5,
+    "girth": 1.15,
+    "skin": "#d9a07a",
+    "hair": "none",
+    "hairColor": "#efe6d6",
+    "outfit": "shirt",
+    "shirt": "#4d7f86",
+    "trousers": "#7a5a3c",
+    "shoes": "#4a3226",
+    "extras": [
+      "beard"
+    ]
+  }
+}

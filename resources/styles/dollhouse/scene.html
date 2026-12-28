@@ -1,0 +1,134 @@
+<style>
+.frame{background:#a9d8d6}
+</style>
+<div class="frame" data-scene="scene-001">
+  <canvas class="wx set"></canvas>
+</div>
+<script>
+RM.scene('scene-001', (s) => {
+  const { tl, D } = s
+  s.step(12)
+  const m = s.model('.set', {
+    light: 'day', blur: 0.25, camera: { look: [0, 2.75, 0], far: 21, turn: 7, up: 5, fov: 30 },
+    sun: { from: [-4, 9, 5], color: '#fff0cf', power: 2.1, soft: 0.08 },
+    world: { sky: '#cfe3f2', soil: '#d9b48c', fill: 0.43, back: ['#7fc4cc', '#fbe3bf'], horizon: [0.22, 0.8], corners: 1, reach: 0.4, glow: 0.35, edges: 0.18, contrast: 0.22, colour: 1.08 }
+  })
+  const CREAM = '#fbf1dc'; const TRIM = { color: CREAM, stuff: 'paint' }
+  const [W, Z] = [4.6, 2.3]; const F1 = 2.45; const F2 = 4.75; const zf = Z / 2
+
+  // The garden.
+  m.ground({ color: '#8fbf6a', stuff: 'grass' })
+  m.box({ w: 5.5, h: 0.12, d: 3.1, y: 0, z: 0.1, color: '#d8a27a', stuff: 'brick' })
+  const h0 = m.group({ y: 0.14, name: 'house' })
+
+  /** A room: floor, three walls, paper on the walls, and a strip of white wood in front. */
+  const paper = (room, side, w, h, holes, draw) => m.card({ in: room.walls[side], w, h, z: 0.063, stuff: 'card', sharp: 0.7, paint: (g, X, Y) => { const k = X / w; g.save(); g.scale(k, k); draw(g, w, h); g.restore(); for (const q of holes) g.clearRect((w / 2 + q.x - q.w / 2) * k, Y - (q.y + q.h) * k, q.w * k, q.h * k) } })
+  const dots = (a, b, gap = 0.2) => (g, w, h) => { g.fillStyle = a; g.fillRect(0, 0, w, h); g.fillStyle = b; for (let j = 0, y = gap / 2; y < h; j++, y += gap * 0.8) for (let x = j % 2 ? gap : gap / 2; x < w; x += gap) { g.beginPath(); g.arc(x, y, gap * 0.13, 0, 7); g.fill() } }
+  const lines = (a, b, gap = 0.26) => (g, w, h) => { g.fillStyle = a; g.fillRect(0, 0, w, h); g.fillStyle = b; for (let x = 0; x < w; x += gap) g.fillRect(x, 0, gap * 0.5, h) }
+  const tiled = (a, b, c) => (g, w, h) => { g.fillStyle = a; g.fillRect(0, 0, w, h); g.fillStyle = b; g.fillRect(0, h - 1.15, w, 1.15); g.strokeStyle = c; g.lineWidth = 0.012; g.beginPath(); for (let x = 0; x < w; x += 0.16) { g.moveTo(x, h - 1.15); g.lineTo(x, h) } for (let y = h - 1.15; y < h; y += 0.16) { g.moveTo(0, y); g.lineTo(w, y) } g.stroke(); g.fillStyle = c; g.fillRect(0, h - 1.17, w, 0.05) }
+  const room = ({ x, y, w, h, wall, floor, stuff, size, windows = [], art }) => {
+    const r = m.room({ in: h0, x, y, w, d: Z, h, wall, floor, stuff, size, windows: windows.map((q) => ({ on: 'back', glow: '#d9f0f4', power: 0.9, ...q })), open: ['front'], base: null, top: CREAM, skirt: CREAM, thick: 0.1 })
+    paper(r, 'back', w, h, windows.map((q) => ({ ...q, w: q.w + 0.1, h: q.h + 0.1, y: q.y - 0.05 })), art); paper(r, 'left', Z, h, [], art); paper(r, 'right', Z, h, [], art)
+    return r
+  }
+  const kitchen = room({ x: 0, y: 0, w: W, h: 2.3, wall: '#f3c95c', floor: '#e8d3b0', stuff: 'tiles', size: 0.3, windows: [{ x: 0.35, y: 0.95, w: 1.0, h: 0.95 }], art: dots('#ffd45a', '#fff0b8') })
+  room({ x: -1.4, y: F1, w: 1.8, h: 2.15, wall: '#9ed6c4', floor: '#f1ece0', stuff: 'tiles', size: 0.2, windows: [{ x: 0.35, y: 1.25, w: 0.5, h: 0.5 }], art: tiled('#8fd0bd', '#f6f3ea', '#cfe3da') })
+  room({ x: 0.95, y: F1, w: 2.7, h: 2.15, wall: '#e88f8a', floor: '#c98a55', windows: [{ x: 0.55, y: 0.9, w: 0.8, h: 0.9 }], art: lines('#ea8f86', '#f3a79c') })
+
+  // The attic: bare boards under the roof. Nobody has said anything about it.
+  const attic = m.group({ in: h0, y: F2 }); const RH = 2.0; const half = W / 2 + 0.1
+  m.box({ in: attic, w: W + 0.2, h: 0.1, d: Z + 0.2, y: -0.1, color: '#8a5f3c', stuff: 'planks' })
+  m.slab({ in: attic, points: [[-half, 0], [half, 0], [half, 0.25], [0, RH + 0.2], [-half, 0.25]], d: 0.1, z: -zf - 0.05, color: '#6b4a34', stuff: 'planks', size: 0.2 })
+  const pitch = Math.atan2(RH - 0.05, half) * 180 / Math.PI; const len = Math.hypot(RH - 0.05, half) + 0.42
+  for (const i of [-1, 1]) {
+    const g = m.group({ in: attic, x: 0, y: RH + 0.28, lean: i * -(90 - pitch) - 0, turn: 0 })
+    m.box({ in: g, w: 0.1, h: len, d: Z + 0.75, y: -len, x: i * 0.05, z: 0.1, color: '#c9503f', stuff: 'tiles', size: 0.24 })
+    m.box({ in: g, w: 0.12, h: len, d: 0.08, y: -len, x: i * 0.05, z: zf + 0.5, ...TRIM })
+    for (const z of [-0.7, 0.1]) m.box({ in: g, w: 0.1, h: len - 0.5, d: 0.1, y: -len + 0.45, x: i * -0.08, z, color: '#7d5638', stuff: 'wood' })
+  }
+  m.box({ in: attic, w: 0.5, h: 1.5, d: 0.5, x: 1.35, y: 0.95, z: -0.5, color: '#b8604a', stuff: 'brick' }); m.box({ in: attic, w: 0.62, h: 0.1, d: 0.62, x: 1.35, y: 2.45, z: -0.5, ...TRIM })
+
+  // White wood in front of every wall and floor, and the two halves of the front, swung open.
+  const bar = (x, y, w, h) => m.box({ in: h0, x, y, w, h, d: 0.08, z: zf + 0.04, ...TRIM })
+  for (const x of [-W / 2 - 0.07, W / 2 + 0.07]) bar(x, -0.1, 0.18, F2 + 0.1); bar(-0.45, F1 - 0.1, 0.13, F2 - F1); for (const y of [-0.12, F1 - 0.16, F2 - 0.16]) bar(0, y, W + 0.32, 0.18)
+  const leaf = [-1, 1].map((i) => {
+    const g = m.group({ in: h0, x: i * (W / 2 + 0.16), z: zf + 0.1, turn: 0 }); const w = W / 2 + 0.12
+    m.wall({ in: g, w, h: F2 - 0.06, d: 0.09, x: -i * w / 2, color: '#7fb4c9', stuff: 'planks', size: 0.18, holes: [{ x: 0, y: 0.95, w: 0.85, h: 1 }, { x: 0, y: 3.25, w: 0.85, h: 1 }] })
+    for (const y of [0.95, 3.25]) { for (const e of [-1, 1]) m.box({ in: g, w: 0.08, h: 1.12, d: 0.14, x: -i * w / 2 + e * 0.46, y: y - 0.06, ...TRIM }); for (const e of [-0.06, 1]) m.box({ in: g, w: 1.0, h: 0.08, d: 0.15, x: -i * w / 2, y: y + e, ...TRIM }); m.box({ in: g, w: 0.05, h: 1, d: 0.06, x: -i * w / 2, y, ...TRIM }) }
+    tl.fromTo(g, { turn: i * 80 }, { turn: i * 106, duration: 1.3, ease: 'power2.out' }, 0); return g
+  })
+  s.hit('the front of the wooden house swings open', 0.1)
+
+  for (const [x, z, q, c] of [[-2.9, 0.9, 0.34, '#5f9a55'], [-3.3, 1.2, 0.24, '#74ad60'], [2.95, 0.7, 0.3, '#5f9a55'], [3.35, 1.1, 0.38, '#6ca65a']]) m.ball({ x, z, y: q * 0.6, r: q, color: c, stuff: 'grass' })
+  for (const [x, z, h] of [[-3.7, -4, 4.2], [3.9, -4.6, 5], [-5, -7, 5.4], [5.6, -8, 5]]) m.tree({ x, z, h, leaf: '#74b06a' })
+  for (let i = 0; i < 26; i++) { const x = s.rnd(-3.6, 3.6); const z = s.rnd(2.1, 4.6); if (Math.abs(x) < 0.7) continue; m.ball({ x, z, y: 0.07, r: 0.05, sy: 0.7, color: ['#ffffff', '#ffd45a', '#e88f8a'][i % 3], stuff: 'paint', sides: 10 }) }
+  for (let i = 0; i < 6; i++) m.box({ x: s.rnd(-0.06, 0.06), z: 2.05 + i * 0.55, w: 0.85, h: 0.05, d: 0.42, turn: s.rnd(-6, 6), color: '#efdcb8', stuff: 'concrete', round: 0.02 })
+  /** How somebody stands in the very first frame. */
+  const begin = (who, o) => Object.assign(who.state, o)
+  /** A skirt that hides the hips of these round people. */
+  const skirt = (who, tall, color) => { const k = tall / 1.72; m.turned({ in: who.chest, profile: [[0.3, -0.36], [0.31, -0.34], [0.235, -0.02], [0.17, 0.16], [0.15, 0.2]].map((q) => q.map((v) => v * k)), crease: 89, sz: 0.9, color, stuff: 'paint' }) }
+
+  // Kitchen. The table is laid for four, and then for five.
+  const K = m.group({ in: h0 })
+  m.box({ in: K, w: 1.5, h: 0.82, d: 0.55, x: -1.5, z: -0.85, color: '#4fa39a', stuff: 'paint' }); m.box({ in: K, w: 1.56, h: 0.05, d: 0.6, x: -1.5, y: 0.82, z: -0.83, color: '#e8c79a', stuff: 'wood' })
+  for (let i = 0; i < 3; i++) { m.box({ in: K, w: 0.44, h: 0.62, d: 0.02, x: -2 + i * 0.5, y: 0.1, z: -0.57, color: '#5fb5ab', stuff: 'paint' }); m.ball({ in: K, r: 0.022, x: -1.84 + i * 0.5, y: 0.55, z: -0.55, color: '#f3d27a', stuff: 'gold', sides: 12 }) }
+  m.box({ in: K, w: 0.62, h: 0.9, d: 0.6, x: 1.85, z: -0.8, color: '#f7efe0', stuff: 'paint', round: 0.05 }); m.box({ in: K, w: 0.44, h: 0.36, d: 0.02, x: 1.85, y: 0.18, z: -0.49, color: '#2f3b44', stuff: 'glass', clear: 1 })
+  m.turned({ in: K, profile: [[0, 0], [0.13, 0], [0.15, 0.1], [0.1, 0.2], [0.03, 0.22], [0, 0.25]], x: 1.85, y: 0.9, z: -0.8, color: '#d9503f', stuff: 'paint' })
+  m.box({ in: K, w: 1.3, h: 0.04, d: 0.24, x: -1.45, y: 1.55, z: -1.0, color: '#e8c79a', stuff: 'wood' }); for (let i = 0; i < 5; i++) m.turned({ in: K, profile: [[0, 0], [0.07, 0], [0.08, 0.1], [0.05, 0.16], [0, 0.17]], x: -1.95 + i * 0.25, y: 1.59, z: -1.0, color: ['#d9503f', '#fbf1dc', '#4fa39a', '#f0b429', '#e88f8a'][i], stuff: 'paint', sides: 20 })
+  m.table({ in: K, w: 1.95, d: 0.85, h: 0.68, z: 0.3, color: '#d99a5c' })
+  const seat = [['#5b84b1', -0.6, -0.32, 0], ['#5b84b1', 0, -0.32, 0], ['#5b84b1', -1.28, 0.34, 90], ['#5b84b1', 1.55, 0.3, -96]].map(([seat, x, z, turn]) => m.chair({ in: K, x, z, turn, color: '#f7efe0', seat }))
+  const red = m.chair({ in: K, name: 'fifth-chair', x: 0.6, z: -0.32, color: '#d9503f', seat: '#d9503f' })
+  const plate = (x, z, name) => { const p = m.group({ in: K, x, y: 0.68, z, name }); m.turned({ in: p, profile: [[0, 0], [0.08, 0], [0.14, 0.022], [0.135, 0.028], [0.085, 0.01], [0, 0.01]], color: '#ffffff', stuff: 'plastic' }); return p }
+  for (const [x, z] of [[-0.6, 0.06], [0, 0.06], [-0.76, 0.42], [0.76, 0.42]]) { plate(x, z); m.cup({ in: K, x: x + (Math.abs(x) > 0.7 ? 0 : 0.17), y: 0.68, z: z + (Math.abs(x) > 0.7 ? 0.2 : 0.04), color: '#5b84b1' }) }
+  m.turned({ in: K, profile: [[0, 0], [0.09, 0], [0.12, 0.08], [0.08, 0.2], [0.09, 0.26], [0.075, 0.26], [0.06, 0.2], [0, 0.18]], x: 0.31, y: 0.68, z: 0.34, color: '#fbf1dc', stuff: 'paint' })
+  for (const [x, z, a] of [[-0.3, 0.42, 20], [-0.2, 0.36, -30]]) m.ball({ in: K, r: 0.07, x, y: 0.73, z, sx: 1.5, sy: 0.8, turn: a, color: '#c98238', stuff: 'plain' })
+  const fifth = plate(0.8, 0.12, 'fifth-plate'); fifth.y = 0.88
+  tl.to(fifth, { x: 0.6, z: 0.08, duration: 0.7, ease: 'power2.inOut' }, 2.15); tl.to(fifth, { y: 0.68, duration: 0.5, ease: 'power2.in' }, 2.4)
+  s.hit('a plate is set down on the wooden table', 2.9); s.check('the fifth plate stands in front of the empty red chair', 3.05)
+  const mum = m.person('mother', { in: K, x: 1.2, z: 0.22, turn: -84 }); mum.mouth('smile')
+  begin(mum, { gripR: 1, lean: 10, nod: 14, eyeY: -0.5 }); mum.reach('R', fifth, { at: 0, dur: 0.01, p: [0.13, 0.03, 0] }); mum.pose({ lean: 24, nod: 20 }, { at: 2.1, dur: 0.6 }).letGo('R', { at: 3.05, dur: 0.4 }); mum.pose({ lean: 0, nod: -16, eyeY: 0.8 }, { at: 3.2, dur: 0.5 })
+  skirt(mum, 1.56, '#2f7f86')
+  const boy = m.person('boy', { in: K, x: -1.2, z: 0.36, turn: 84, pose: 'sit' }); begin(boy, { lift: 0.25, armL0: 40, armL1: 40, armR0: 40, armR1: 40 }); for (let i = 0; i < 6; i++) boy.pose({ legL: [84, i % 2 ? 60 : 96], legR: [84, i % 2 ? 96 : 60] }, { at: 0.1 + i * 0.5, dur: 0.45 })
+  const lamp = m.hangLamp({ in: K, x: 0, y: 1.72, z: 0.3, drop: 0.45, color: '#d9503f', light: '#ffd9a0', power: 2.1, reach: 3.4, angle: 74 })
+
+  // Bathroom.
+  const B = m.group({ in: h0, x: -1.4, y: F1 })
+  m.box({ in: B, w: 0.55, h: 0.12, d: 0.42, x: -0.6, y: 0.68, z: 0.25, round: 0.05, color: '#ffffff', stuff: 'plastic' }); m.cyl({ in: B, r: 0.09, h: 0.68, x: -0.62, z: 0.25, color: '#ffffff', stuff: 'plastic' }); m.box({ in: B, w: 0.03, h: 0.62, d: 0.5, x: -0.82, y: 1.05, z: 0.25, color: '#dff1f5', stuff: 'chrome' })
+  m.box({ in: B, w: 1.3, h: 0.5, d: 0.62, x: 0.1, y: 0.08, z: -0.75, round: 0.16, color: '#ffffff', stuff: 'plastic' }); m.box({ in: B, w: 1.14, h: 0.02, d: 0.46, x: 0.1, y: 0.575, z: -0.75, round: 0.01, color: '#9fdbe6', stuff: 'glass', clear: 1 }); m.box({ in: B, w: 0.7, h: 0.02, d: 0.5, x: 0.1, z: 0.3, color: '#e88f8a', stuff: 'cloth' })
+  const dad = m.person('father', { in: B, x: -0.05, z: 0.25, turn: -84 }); begin(dad, { armL0: 52, armL1: 112, outL: 4, lean: 8, armR0: 30, armR1: 40 }); for (let i = 0; i < 16; i++) dad.pose({ armL: [52, i % 2 ? 104 : 118] }, { at: 0.1 + i * 0.2, dur: 0.18 })
+  { const b = dad.hold('L'); m.bar({ in: b, r: 0.012, h: 0.18, y: -0.02, tip: -60, color: '#d9503f', stuff: 'plastic' }) }
+
+  // The room of the children.
+  const C = m.group({ in: h0, x: 0.95, y: F1 })
+  m.bed({ in: C, x: 0.05, z: -0.45, turn: 90, w: 0.95, d: 1.9, color: '#f7efe0', cover: '#5b84b1' })
+  m.shelf({ in: C, x: 1.1, z: 0.55, turn: -90, w: 0.8, h: 1.2, rows: 3, color: '#f7efe0', colors: ['#d9503f', '#f0b429', '#4fa39a', '#5b84b1'] })
+  m.box({ in: C, w: 1.3, h: 0.02, d: 0.75, x: 0.05, z: 0.6, color: '#f7e3a8', stuff: 'cloth', round: 0.008 }); m.ball({ in: C, r: 0.13, x: -0.55, y: 0.15, z: 0.65, color: '#f0b429', stuff: 'plastic' }); for (const [x, y, c] of [[0.35, 0.02, '#d9503f'], [0.52, 0.02, '#4fa39a'], [0.43, 0.16, '#5b84b1']]) m.box({ in: C, w: 0.14, h: 0.14, d: 0.14, x, y, z: 0.6, color: c, stuff: 'paint' })
+  const girl = m.person('girl', { in: C, x: -0.1, y: 0.58, z: -0.4, turn: 8, pose: 'cheer' }); girl.mouth('laugh'); for (let i = 0; i < 6; i++) { tl.to(girl.state, { lift: 0.3, duration: 0.26, ease: 'power2.out' }, i * 0.52); tl.to(girl.state, { lift: 0, duration: 0.26, ease: 'power2.in' }, 0.26 + i * 0.52) }
+
+  skirt(girl, 1.12, '#f0b429'); girl.pose({ armL: [6, 10], armR: [6, 10], outL: 8, outR: 8, nod: -30, eyeY: 0.9 }, { at: 4.75, dur: 0.35 }).pose({ armR: [150, 30], outR: 26 }, { at: 5.5, dur: 0.35 })
+
+  // Each room has its own light.
+  m.lamp({ in: h0, x: -1.4, y: F1 + 2.0, z: 0.5, color: '#eafcff', power: 2.6, reach: 3, aim: [0, -1, -0.25], aimIn: false, angle: 70 })
+  m.lamp({ in: h0, x: 0.95, y: F1 + 2.0, z: 0.5, color: '#ffe0b8', power: 3.2, reach: 3.2, aim: [0, -1, -0.25], aimIn: false, angle: 72 })
+
+  // Under the roof: a bed, a trunk, and the one nobody mentions.
+  m.bed({ in: attic, x: -1.05, z: -0.55, turn: 90, w: 0.7, d: 1.5, color: '#8a5f3c', cover: '#c98238' }); m.crate({ in: attic, x: 1.2, z: 0.45, s: 0.5 }); m.suitcase({ in: attic, x: 1.2, y: 0.5, z: 0.45, turn: 12, w: 0.5, h: 0.3 })
+  const old = m.person('fifth', { in: attic, x: 0.2, z: 0.12, turn: 6 }); old.mouth('smile'); const cord = m.group({ in: attic, x: -0.2, y: 1.02, z: 0.42 }); m.cyl({ in: cord, r: 0.006, h: 0.74, color: '#f7efe0', sides: 8 }); m.ball({ in: cord, r: 0.022, color: '#f7efe0', sides: 12 })
+  const bulb = m.ball({ in: attic, name: 'attic-light', r: 0.075, x: -0.2, y: 1.72, z: 0.42, color: '#ffe7b0', glow: 0.02, shadow: false }); m.cyl({ in: attic, r: 0.01, h: 0.35, x: -0.2, y: 1.78, z: 0.42, color: '#2b211b', sides: 8 })
+  const light = m.lamp({ in: attic, x: -0.3, y: 1.6, z: 0.95, color: '#ffcb78', power: 0, reach: 4.2 })
+  { const [k, R] = [1.5 / 1.72, 0.185 * 1.5 / 1.72]; const cap = m.group({ in: old.head, y: R * 1.6, z: -R * 0.12, tip: -12 }); const c = { in: cap, color: '#8cc3d6', stuff: 'cloth' }
+    m.turned({ ...c, profile: [[R * 0.98, 0], [R * 0.95, R * 0.28], [R * 0.72, R * 0.7], [R * 0.36, R * 1.05], [0, R * 1.2]], crease: 89 }); m.tube({ ...c, points: [[0, R * 1.0, 0], [R * 0.5, R * 1.25, 0], [R * 1.05, R * 0.95, 0], [R * 1.25, R * 0.4, 0]], r: R * 0.24 }); m.ball({ in: cap, r: R * 0.3, x: R * 1.28, y: R * 0.22, color: '#ffd45a', stuff: 'cloth' }); for (const [y, q] of [[0, 1.0], [0.3, 0.97], [0.58, 0.81]]) m.cyl({ in: cap, r: R * q, h: R * 0.13, y: R * y, color: '#4f86a6', stuff: 'cloth', round: R * 0.05 })
+    m.turned({ in: old.chest, profile: [[0.2, -0.02], [0.218, 0], [0.216, 0.055], [0.19, 0.075]].map((q) => q.map((v) => v * k)), crease: 89, sz: 0.88, color: '#ffd45a', stuff: 'cloth' }) }
+  begin(old, { gripR: 1 }); old.reach('R', cord, { at: 0, dur: 0.01 }); tl.fromTo(old.state, { show: 0 }, { show: 1, duration: 0.01 }, 4.62)
+  tl.to(cord, { y: 0.9, duration: 0.1 }, 4.55); tl.to(cord, { y: 1.02, duration: 0.15 }, 4.68)
+  tl.to(light, { power: 2.1, duration: 0.05 }, 4.65); tl.to(bulb, { glow: 7, duration: 0.05 }, 4.65)
+  s.hit('a cord is pulled and a lamp clicks on', 4.65); s.check('an old man stands in the lit attic with his hand on the cord', 5.6)
+  old.letGo('R', { at: 5.2, dur: 0.4 }).pose('wave', { at: 5.4, dur: 0.4 })
+
+  m.camera({ far: 20.2, turn: 4, look: [0, 2.6, 0] }, { at: 0, dur: 1.4 })
+  m.camera({ look: [-0.02, 0.72, 0.2], far: 8.3, turn: 5, up: 19 }, { at: 1.3, dur: 1.4, ease: 'power2.inOut' })
+  m.camera({ look: [0, 5.35, 0.1], far: 6.2, turn: -6, up: 1 }, { at: 3.15, dur: 1.5, ease: 'power2.inOut' })
+  m.camera({ look: [0, 4.75, 0.1], far: 8.6, turn: -3, up: 3 }, { at: 4.95, dur: D - 4.95, ease: 'sine.inOut' })
+  void kitchen; void seat; void red; void lamp; void leaf
+})
+</script>

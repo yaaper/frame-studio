@@ -136,6 +136,30 @@ fn sets_with_real_light_are_drawn_and_can_be_changed_by_hand() {
     assert_eq!(look(&p, "moved"), (Vec::<String>::new(), Vec::<String>::new()));
     assert_ne!(before, std::fs::read(h.join("moved/05.jpg")).unwrap(), "the crate was moved and painted blue");
 }
+/// Real places on a globe and on raised coasts, and people made of clay, wood and matches.
+#[test]
+fn the_earth_is_true_and_people_can_be_made_of_anything() {
+    let _one = ONE.lock().unwrap_or_else(|e| e.into_inner());
+    let h = home();
+    let id = bring("the-3-am-cringe-replay");
+    let p = store::project(&id).unwrap();
+    let who = p.direction.as_ref().unwrap()["cast"].as_object().unwrap().keys().next().unwrap().clone();
+    let scene = r##"<style>.frame{background:#eee}</style><div class="frame"><canvas class="wx set"></canvas></div><script>RM.scene("scene-001",(s)=>{
+        s.step(12); const m = s.model('.set', { light: 'day', camera: { look: [0, 1, 0], far: 9, turn: 0, up: 15, fov: 40 } })
+        const e = m.earth({ r: 1, y: 2.4 }); const [a, b] = [e.at([0, 0]), e.at([0, 90])]; const d = a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
+        if (Math.abs(d) > 0.001 || Math.abs(e.at([90, 0])[1] - 1) > 0.001) throw new Error('wrong: the globe is bent')
+        e.turn = e.turnTo([0, 30], 0); const f = m.where(e, e.at([0, 30])); if (Math.abs(f[0]) > 0.001 || f[2] < 0.99) throw new Error('wrong: the place is not in front ' + f)
+        const way = e.thread({ places: ['London', 'Cairo'], times: [0.2, 1] })
+        const r = m.relief({ w: 3, d: 3, show: ['Dover, United Kingdom', 'Calais'], across: 120 }); const land = r.at([51.2, 1.05]); const sea = r.at([51.0, 1.55])
+        if (!(r.height(land[0], land[2]) > 0.08 && r.height(sea[0], sea[2]) < 0)) throw new Error('wrong: land and sea ' + r.height(land[0], land[2]) + ' ' + r.height(sea[0], sea[2]))
+        const l = ['clay', 'peg', 'match'].map((body, i) => m.person('WHO', { name: body, body, x: i - 1, z: 2 })); l[0].pose({ eyeX: 1, brow: 1 }, { at: 0.2 }); l[1].walk({ to: [0, 2.5], at: 0.3 }); l[2].ignite({ at: 0.6 }).reach('R', [0.9, 1.1, 2.4], { at: 0.2, dur: 0.3 })
+        const snow = m.air({ n: 40, ball: 0.5, y: 1 })
+        s.onLate((t) => { if (t > 1.2) { const q = way.at(); const c = e.at('Cairo'); if (Math.hypot(...q.map((v, i) => v - c[i])) > 0.05) throw new Error('wrong: the thread is not in Cairo') }
+            if (t > 0.7) { const w = l[2].hand('R'); if (Math.hypot(w[0] - 0.9, w[1] - 1.1, w[2] - 2.4) > 0.08) throw new Error('wrong: the hand is at ' + w) }
+            if (snow.some((q) => Math.hypot(q.n.x, q.n.y - 1, q.n.z) > 0.52)) throw new Error('wrong: snow outside the ball') }) })</script>"##.replace("WHO", &who);
+    let seen = checks::inspect(&p, &p.scenes[0], &scene, &h.join("earth"));
+    assert_eq!((seen.errors, seen.warnings.into_iter().filter(|w| w.contains("wrong:") || w.contains("GL")).collect::<Vec<_>>()), (Vec::<String>::new(), Vec::<String>::new()));
+}
 #[test]
 fn exports_the_right_frames_with_sound() {
     let _one = ONE.lock().unwrap_or_else(|e| e.into_inner());

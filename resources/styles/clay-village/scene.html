@@ -1,0 +1,123 @@
+<style>
+.frame{background:#a9d3dd}
+</style>
+<div class="frame" data-scene="scene-001">
+  <canvas class="wx set"></canvas>
+</div>
+<script>
+RM.scene('scene-001', (s) => {
+  const { tl, D } = s
+  s.step(12)
+  const m = s.model('.set', { light: 'day', blur: 0.4, camera: { look: [0.1, 0.62, 0], far: 6.9, turn: -10, up: 9, fov: 30 }, sun: { from: [-6, 7, 7], color: '#ffe6bd', power: 2.7, soft: 0.1 }, world: { back: ['#79bcd2', '#f7dcae'], horizon: [0.62, 0.92], sky: '#bcd8ea', soil: '#b08a62', fill: 0.56, colour: 1.12 } })
+  const CLAY = { stuff: 'clay' }
+  const r = s.util.mulberry(12)
+  // Clay is touched between two pictures. Every piece changes its dents a little, six times a second.
+  const pressed = []
+  for (const k of ['ball', 'bar', 'box', 'cyl', 'turned', 'tube', 'slab']) { const make = m[k]; m[k] = (o) => { const n = make(o); pressed.push([n, n.seed]); return n } }
+  m.each((t) => { const f = Math.floor(t * 6); pressed.forEach(([n, a], i) => { n.seed = a + s.util.jit(f, i) * 0.1 }) })
+
+  // The ground is one pressed slab. Around the well it has dried up and cracked.
+  m.land({ w: 16, d: 20, points: 90, height: (x, z) => 0.05 * Math.sin(x * 1.7 + 1) * Math.cos(z * 1.3) * Math.min(1, Math.hypot(x, z) / 2) + Math.max(0, -z - 3.2) ** 1.4 * 0.05, stuff: 'clay', sharp: 2, paint: (g, w, h) => {
+    const k = w / 16; const q = s.util.mulberry(5); g.fillStyle = '#d99e58'; g.fillRect(0, 0, w, h); g.translate(w / 2, h / 2); g.scale(k, k); g.lineCap = g.lineJoin = 'round'
+    g.fillStyle = '#e8c083'; g.beginPath(); for (let i = 0; i <= 60; i++) { const a = (i / 60) * 6.283; const e = 1.75 + 0.16 * Math.sin(a * 5) + 0.08 * Math.sin(a * 9 + 1); g.lineTo(Math.cos(a) * e * 1.05, Math.sin(a) * e) } g.fill(); g.fillRect(-0.35, -9, 0.75, 8)
+    for (let i = 0; i < 90; i++) { g.fillStyle = i % 2 ? 'rgba(180,110,50,.22)' : 'rgba(255,226,160,.25)'; g.beginPath(); g.ellipse((q() - 0.5) * 8, (q() - 0.4) * 8, 0.05 + q() * 0.22, 0.04 + q() * 0.1, q() * 3, 0, 7); g.fill() }
+    g.strokeStyle = '#a8703a'; for (let i = 0; i < 17; i++) { let [x, z, a] = [-0.3 + (q() - 0.5) * 2.2, 0.85 + q() * 1.5, q() * 6.28]; g.lineWidth = 0.022 + q() * 0.018; g.beginPath(); g.moveTo(x, z); for (let c = 0; c < 5; c++) { a += (q() - 0.5) * 1.5; x += Math.cos(a) * 0.13; z += Math.sin(a) * 0.09; g.lineTo(x, z) } g.stroke() }
+  } })
+  for (let i = 0; i < 16; i++) { const a = r() * 6.28; const e = 1.25 + r() * 1.3; m.ball({ x: Math.cos(a) * e, z: Math.sin(a) * e * 0.9, y: 0.02, r: 0.035 + r() * 0.05, sy: 0.6, turn: r() * 90, color: ['#c9b69a', '#a8937c', '#e9cfa0'][i % 3], ...CLAY }) }
+  for (const [x, z, a, c] of [[-3.6, -10.5, 3.2, '#8bb06a'], [3.4, -11, 3.6, '#6f9f68'], [0.2, -14, 4.6, '#9cbf80']]) m.ball({ x, z, y: -0.4, r: a, sy: 0.62, color: c, ...CLAY })
+  for (const [x, y, z, k] of [[-1.25, 2.62, -8, 0.85], [1.25, 3.0, -9, 1.1]]) { const c = m.group({ x, y, z, grow: k }); for (const [a, b, q] of [[0, 0, 0.42], [0.45, -0.06, 0.3], [-0.45, -0.08, 0.32], [0.15, 0.2, 0.3]]) m.ball({ in: c, x: a, y: b, r: q, sz: 0.6, sy: 0.85, color: '#fbf4e6', ...CLAY }); tl.fromTo(c, { x: x - 0.12 }, { x: x + 0.12, duration: D, ease: 'none' }, 0) }
+
+  // Houses are rolled coils of clay, one on top of the other, under a fat roof with pressed tiles.
+  const house = ({ x, z, turn = 0, w = 0.8, h = 1.15, wall, roof, door = '#5f7f8c', name }) => {
+    const g = m.group({ x, z, turn, lean: (r() - 0.5) * 5, name })
+    const coils = 6; const p = [[0, 0]]
+    for (let i = 0; i <= coils * 6; i++) { const y = (h * i) / (coils * 6); p.push([w * (0.93 + 0.1 * Math.sin((Math.PI * y) / h) + 0.06 * Math.abs(Math.sin((Math.PI * coils * y) / h))), y].map((v) => +v.toFixed(3))) }
+    m.turned({ in: g, profile: p, crease: 89, sx: 1.04, sz: 0.95, color: wall, ...CLAY })
+    m.turned({ in: g, y: h - 0.05, profile: [[0, 0], [w * 1.25, 0], [w * 1.36, 0.07], [w * 1.3, 0.16], [w * 1.02, 0.42], [w * 0.6, 0.72], [w * 0.22, 0.9], [0, 0.94]], crease: 89, color: roof, ...CLAY })
+    for (const [k, y, q, tip] of [[12, 0.17, 1.27, 52], [10, 0.42, 1.0, 44], [7, 0.65, 0.68, 36]]) for (let i = 0; i < k; i++) { const a = ((i + (k % 2) * 0.5) / k) * 360; const e = m.group({ in: g, y: h - 0.05 + y, turn: a }); m.ball({ in: e, z: w * q, r: w * 0.27, tip, sy: 0.24, sz: 0.85, color: roof, ...CLAY }) }
+    m.ball({ in: g, y: h + 0.92, r: 0.11, color: wall, ...CLAY })
+    m.slab({ in: g, points: [[-0.2, 0], [0.2, 0], [0.21, 0.42], [0.15, 0.6], [0, 0.67], [-0.15, 0.6], [-0.21, 0.42]], d: 0.12, round: 0.04, z: w * 0.96, color: door, ...CLAY })
+    m.ball({ in: g, r: 0.035, x: 0.11, y: 0.32, z: w * 0.96 + 0.08, color: '#f2c14e', ...CLAY })
+    for (const a of [-52, 52]) { const e = m.group({ in: g, y: h * 0.6, turn: a }); m.ball({ in: e, r: 0.17, z: w * 1.0, sz: 0.35, color: '#fbeed2', ...CLAY }); m.ball({ in: e, r: 0.115, z: w * 1.04, sz: 0.4, color: '#4a5f73', ...CLAY }) }
+    return g
+  }
+  house({ name: 'house', x: -1.62, z: -3.0, turn: 24, wall: '#f0d3a0', roof: '#c9553a' })
+  house({ x: 1.62, z: -3.9, turn: -20, w: 0.84, h: 1.2, wall: '#e9b98c', roof: '#4f8a8b', door: '#a8482f' })
+  house({ x: 0.0, z: -6.4, turn: 4, w: 0.9, h: 1.2, wall: '#f3dfb8', roof: '#d98a3a', door: '#6a7f4a' })
+  const tree = (x, z, k, c) => { const g = m.group({ x, z, grow: k }); m.bar({ in: g, r: 0.13, r2: 0.09, h: 0.75, color: '#8a5a38', ...CLAY }); for (const [a, b, q, e] of [[0, 1.05, 0.46, 0], [0.24, 0.88, 0.28, 0.2], [-0.27, 0.92, 0.27, 0.14], [0.02, 1.4, 0.3, 0.02]]) m.ball({ in: g, x: a, y: b, z: e, r: q, color: c, ...CLAY }); return g }
+  tree(-1.35, -1.5, 0.85, '#7fa84f'); tree(-0.42, -4.4, 0.95, '#5f8f52'); tree(-2.5, -5.6, 1.3, '#6f9a4c'); tree(0.95, -5.9, 0.9, '#6f9a4c')
+
+  // The well. Three rows of pressed stones, two posts, a log with a crank.
+  const well = m.group({ name: 'well', x: -0.3, z: 0.1, grow: 0.86 })
+  m.turned({ in: well, profile: [[0.36, 0], [0.4, 0.02], [0.4, 0.46], [0.3, 0.46], [0.3, 0.05], [0, 0.05]], crease: 30, color: '#6e5a4c', ...CLAY })
+  for (let j = 0; j < 3; j++) for (let i = 0; i < 11; i++) { const g = m.group({ in: well, turn: ((i + (j % 2) / 2) / 11) * 360, y: 0.09 + j * 0.165 }); m.ball({ in: g, z: 0.4, r: 0.128, sy: 0.7 + r() * 0.1, sz: 0.62, sx: 0.98 + r() * 0.12, lean: (r() - 0.5) * 14, color: ['#b9a48c', '#a8937c', '#c9b69a', '#9d8c7c'][Math.floor(r() * 4)], ...CLAY }) }
+  for (const i of [-1, 1]) m.bar({ in: well, x: i * 0.5, r: 0.06, r2: 0.05, h: 1.35, color: '#8a5836', ...CLAY })
+  for (const i of [-1, 1]) m.box({ in: well, w: 0.8, h: 0.09, d: 0.62, x: i * 0.31, y: 1.42, lean: i * -30, round: 0.04, color: '#c9553a', ...CLAY })
+  const log = m.group({ in: well, y: 1.1 }); m.bar({ in: log, r: 0.065, h: 1.0, x: 0.5, lean: 90, color: '#a06a42', ...CLAY })
+  for (let i = 0; i < 4; i++) m.tube({ in: log, points: Array.from({ length: 9 }, (_, k) => [-0.09 + i * 0.05, Math.cos((k / 9) * 6.283) * 0.075, Math.sin((k / 9) * 6.283) * 0.075]), closed: true, r: 0.024, sides: 8, color: '#e8cf9c', ...CLAY })
+  m.bar({ in: log, r: 0.03, h: 0.2, x: 0.7, lean: 90, color: '#5a3a28', ...CLAY })
+  m.bar({ in: log, r: 0.03, h: 0.15, x: 0.7, y: -0.15, color: '#5a3a28', ...CLAY })
+  const grip = m.ball({ in: log, r: 0.05, x: 0.74, y: -0.15, color: '#f2c14e', ...CLAY })
+
+  const st = { drop: 0.36, wet: 0, rise: 0 }
+  const rope = m.cyl({ in: well, r: 0.02, h: 1, sides: 10, color: '#e8cf9c', shadow: false })
+  const pail = m.group({ in: well, name: 'bucket' })
+  m.turned({ in: pail, profile: [[0, 0], [0.09, 0], [0.13, 0.17], [0.145, 0.19], [0.13, 0.205], [0.11, 0.19], [0.1, 0.06], [0, 0.05]], crease: 60, color: '#4f8a8b', ...CLAY })
+  m.tube({ in: pail, points: [[-0.13, 0.18, 0], [-0.09, 0.3, 0], [0.09, 0.3, 0], [0.13, 0.18, 0]], r: 0.014, color: '#5a3a28', ...CLAY })
+  const full = m.ball({ in: pail, r: 0.118, y: 0.18, sy: 0.5, color: '#2f9fd6', rough: 0.2, ...CLAY })
+  const water = m.cyl({ in: well, r: 0.31, h: 0.06, round: 0.03, color: '#2f9fd6', rough: 0.2, stuff: 'clay' })
+  m.each(() => { const top = 1.05; pail.y = top - st.drop - 0.3; rope.y = pail.y + 0.3; rope.sy = Math.max(0.05, st.drop); log.tip = st.drop * 1000; full.show = st.wet > 0.5 ? 1 : 0; water.y = -0.02 + st.rise * 0.46; water.show = st.rise > 0.02 ? 1 : 0 })
+  tl.to(st, { drop: 1.0, duration: 1.35, ease: 'sine.inOut' }, 0.1)
+  s.hit('the clay bucket bumps on the dry bottom', 1.45)
+
+  // Ada turns the crank. Her hand stays on it.
+  const ada = m.person('ada', { x: 0.6, z: 0.3, turn: -40 })
+  Object.assign(ada.state, { gripR: 1, lean: 6, nod: 16, armL0: 22, armL1: 30, legR0: -6, eyeX: -0.6, eyeY: -0.7 }) // how she stands in the first frame
+  ada.reach('R', grip, { at: 0, dur: 0.01 })
+  ada.pose({ lean: 15, nod: 20 }, { at: 1.4, dur: 0.35 })
+  // Her own hair, her skirt and a larger head make her a child: pressed on like everything else.
+  ada.head.grow = 1.32
+  { const h = (o) => m.ball({ in: ada.head, color: '#5a3022', ...CLAY, ...o }); h({ r: 0.133, y: 0.162, z: -0.036 }); for (const i of [-1, 1]) { h({ r: 0.056, x: i * 0.165, y: 0.2, z: -0.03 }); h({ r: 0.03, x: i * 0.128, y: 0.19, z: -0.03, color: '#f2c14e' }) } h({ r: 0.06, x: 0.035, y: 0.262, z: 0.055, sy: 0.5, sx: 1.4, lean: -16 }) }
+  ada.mouth('smile').mouth('oh', { at: 2.6 }).mouth('smile', { at: 3.0 }).mouth('laugh', { at: 4.12 })
+  m.turned({ in: ada.chest, profile: [[0, -0.24], [0.21, -0.25], [0.235, -0.22], [0.2, -0.1], [0.155, 0.1], [0.13, 0.16]], crease: 89, sz: 0.92, color: '#e2583e', ...CLAY })
+  m.tube({ in: ada.chest, points: Array.from({ length: 10 }, (_, i) => [Math.cos(i * 0.628) * 0.215, -0.2, Math.sin(i * 0.628) * 0.198]), closed: true, r: 0.018, sides: 10, color: '#f2c14e', ...CLAY })
+  m.tube({ in: ada.chest, points: Array.from({ length: 10 }, (_, i) => [Math.cos(i * 0.628) * 0.128, 0.15, Math.sin(i * 0.628) * 0.112]), closed: true, r: 0.02, sides: 10, color: '#f2c14e', ...CLAY })
+  // Nothing. Then the rope pulls.
+  ada.pose({ lean: 4, nod: 26, eyeY: -1 }, { at: 1.95, dur: 0.35 })
+  ada.pose({ lean: -7, nod: -4, eyeX: -0.7, eyeY: -0.2, armL: [60, 70], outL: 30 }, { at: 2.6, dur: 0.17, ease: 'power3.out' })
+  s.hit('water splashes deep down in the well', 2.6)
+  tl.set(st, { wet: 1 }, 2.7)
+  tl.to(st, { drop: 0.36, duration: 1.05, ease: 'power2.inOut' }, 2.85)
+  s.hit('the crank squeaks and the rope winds up', 2.95)
+  ada.pose({ lean: 8, nod: 4, eyeY: 0.1, armL: [30, 50], outL: 12 }, { at: 2.9, dur: 0.4 })
+  for (let i = 0; i < 9; i++) { const a = i * 2.4; const d = m.ball({ in: well, r: 0.03 + r() * 0.028, color: '#4fb4e2', rough: 0.2, ...CLAY, show: 0 }); const far = 0.16 + r() * 0.3; tl.set(d, { show: 1 }, 2.6 + i * 0.012); tl.fromTo(d, { x: 0, z: 0 }, { x: Math.cos(a) * far, z: Math.sin(a) * far, duration: 0.6, ease: 'none' }, 2.6); tl.fromTo(d, { y: 0.4 }, { y: 0.75 + r() * 0.35, duration: 0.28, ease: 'power2.out' }, 2.6); tl.to(d, { y: 0.02, duration: 0.32, ease: 'power2.in' }, 2.88); tl.set(d, { show: 0 }, 3.2) }
+
+  // The well fills to the edge and a brook runs over it. Every bit of water is a pressed piece of its own.
+  tl.to(st, { rise: 1, duration: 0.8, ease: 'power2.out' }, 3.55)
+  s.hit('water rises and spills over the stones', 4.1)
+  const way = [[-0.42, 0.4, 0.38, 0.13], [-0.47, 0.25, 0.46, 0.12], [-0.5, 0.1, 0.53, 0.13], [-0.52, 0.035, 0.68, 0.18], [-0.42, 0.03, 0.9, 0.2], [-0.2, 0.03, 1.14, 0.24], [0.08, 0.03, 1.24, 0.25], [0.34, 0.03, 1.4, 0.27], [0.5, 0.03, 1.66, 0.3], [0.4, 0.03, 1.98, 0.34], [0.1, 0.03, 2.3, 0.4]]
+  way.forEach(([x, y, z, q], i) => { const b = m.ball({ x, y, z, r: q, sy: i < 3 ? 0.8 : 0.16, sz: i < 3 ? 0.5 : 0.95, turn: i * 40, color: i % 3 === 1 ? '#4fb4e2' : '#2f9fd6', rough: 0.18, ...CLAY, grow: 0.01 }); tl.to(b, { grow: 1, duration: 0.22, ease: 'back.out(1.6)' }, 4.0 + i * 0.085) })
+  // Where it passes, everything stands up again.
+  const flower = (x, z, k, c, at) => {
+    const g = m.group({ x, z, grow: k, tip: 62, turn: r() * 360 }); m.bar({ in: g, r: 0.018, h: 0.3, color: '#a98a52', ...CLAY })
+    const h = m.group({ in: g, y: 0.32, tip: 24, grow: 0.3 }); m.ball({ in: h, r: 0.05, color: '#f2c14e', sz: 0.7, z: 0.02, ...CLAY }); for (let i = 0; i < 6; i++) m.ball({ in: h, r: 0.052, x: Math.cos(i * 1.047) * 0.078, y: Math.sin(i * 1.047) * 0.078, sz: 0.5, color: c, ...CLAY })
+    tl.to(g, { tip: 4, turn: -12 + r() * 24, duration: 0.35, ease: 'back.out(1.8)' }, at); tl.to(h, { grow: 1, duration: 0.3, ease: 'back.out(2.2)' }, at + 0.14)
+  }
+  for (const [i, [x, z, k, c]] of [[-0.98, 0.75, 1, '#fbf4e6'], [-0.88, 1.12, 0.85, '#ef6f8e'], [-1.2, 1.05, 0.9, '#f08a3c'], [0.78, 1.12, 0.9, '#fbf4e6'], [1.02, 1.42, 1, '#ef6f8e'], [1.22, 1.08, 0.8, '#f08a3c'], [-0.72, 1.6, 0.95, '#fbf4e6'], [-1.12, 0.35, 0.8, '#ef6f8e'], [1.32, 0.68, 0.9, '#fbf4e6'], [-0.5, 1.95, 1.05, '#f08a3c'], [-0.62, 1.42, 0.9, '#ef6f8e']].entries()) flower(x, z, k, c, 4.3 + i * 0.075)
+
+  ada.letGo('R', { at: 4.1, dur: 0.15 })
+  ada.pose({ armL: [158, 18], armR: [158, 18], outL: 26, outR: 26, lean: -5, nod: -8, look: 16, eyeX: 0, eyeY: 0.3 }, { at: 4.12, dur: 0.2, ease: 'back.out(1.6)' })
+  ada.move({ turn: -22 }, { at: 4.12, dur: 0.25 })
+  for (let i = 0; i < 3; i++) { ada.move({ lift: 0.13 }, { at: 4.3 + i * 0.42, dur: 0.17, ease: 'power2.out' }); ada.move({ lift: 0 }, { at: 4.47 + i * 0.42, dur: 0.17, ease: 'power2.in' }) }
+  s.hit('small clay feet hop on the ground', 4.65)
+  s.check('water runs over the edge of the well and Ada cheers', 4.9)
+
+  const old = m.person('elder', { x: 1.3, z: -1.45, turn: -30 })
+  old.walk({ to: [1.06, -1.2], at: 4.15, dur: 0.4 }).turn(-14, { at: 4.5, dur: 0.2 })
+  Object.assign(old.state, { nod: 10, eyeX: -0.5 })
+  old.pose({ nod: -4, armL: [120, 40], armR: [120, 40], outL: 30, outR: 30 }, { at: 4.5, dur: 0.25, ease: 'back.out(1.6)' })
+
+  m.camera({ far: 6.1, look: [0.08, 0.6, 0.05], turn: -5 }, { at: 0, dur: 3.4 })
+  m.camera({ far: 6.7, look: [0.04, 0.56, 0.15], turn: -1, up: 12 }, { at: 3.7, dur: D - 3.7, ease: 'power2.out' })
+})
+</script>

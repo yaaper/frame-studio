@@ -1,0 +1,188 @@
+<style>
+.frame{background:#1a100a}
+.tmp{display:none}
+.names p{position:absolute;margin:0;font:400 58px/1 "Reel Serif";color:#3a2416;white-space:nowrap;translate:-50% -50%}
+.air{position:absolute;inset:0;background:radial-gradient(120% 78% at 24% 16%,rgba(255,214,140,.30),rgba(255,196,110,0) 60%),radial-gradient(130% 92% at 42% 40%,rgba(30,14,4,0) 46%,rgba(26,12,4,.62) 100%)}
+</style>
+<div class="frame" data-scene="scene-001">
+  <canvas class="tmp"></canvas>
+  <svg class="tmp" viewBox="0 0 1080 1920"><g class="coast"></g></svg>
+  <canvas class="wx chart" data-el="chart"></canvas>
+  <div class="names" data-depth="1" style="position:absolute;inset:0"><p class="spain" data-el="spain" style="font-size:41px">Spain</p><p class="africa" data-el="africa" style="font-size:74px;letter-spacing:.16em">Africa</p><p class="brazil" data-el="brazil">Brazil</p><p class="left" data-el="year-left" style="left:596px;top:1250px;font-size:84px">1519</p><p class="right" data-el="year-back" style="left:804px;top:1250px;font-size:84px;color:#a03a26">1522</p></div>
+  <svg class="wx" viewBox="0 0 1080 1920" style="overflow:visible"><g data-depth="1">
+    <g class="wreck" fill="none" stroke="#a03a26" stroke-width="7" stroke-linecap="round"><path d="M-17 -15C-6 -5 8 6 17 18"/><path d="M17 -17C5 -6 -6 6 -16 17"/></g>
+    <g class="fleet" data-el="fleet"></g><g class="home" data-el="ship-home"></g></g></svg>
+  <div class="air"></div>
+</div>
+<script>
+RM.scene('scene-001', (s) => {
+  const { tl, D } = s
+  const { lerp, clamp, smooth, mulberry } = s.util
+  const INK = '#3a2416'; const RED = '#a03a26'; const BLUE = '#46687a'; const SKIN = '#dcc093'
+  const sheet = (w, h) => { const c = s.$('.tmp').cloneNode(); c.width = w; c.height = h; return [c, c.getContext('2d')] }
+  const seeds = mulberry(1519); const grid = Float32Array.from({ length: 65536 }, () => seeds())
+  const noise = (x, y) => { const [i, j] = [Math.floor(x), Math.floor(y)]; const [u, v] = [smooth(x - i), smooth(y - j)]; const at = (a, b) => grid[((b & 255) << 8) | (a & 255)]; return lerp(lerp(at(i, j), at(i + 1, j), u), lerp(at(i, j + 1), at(i + 1, j + 1), u), v) }
+  const cloud = (x, y, n) => { let [sum, a] = [0, 0.5]; for (let k = 0; k < n; k++) { sum += a * noise(x, y); [x, y] = [x * 1.62 + y * 1.2 + 17, y * 1.62 - x * 1.2 + 31]; a /= 2 } return sum }
+
+  // The real coasts. Everything else is laid over them with a nib.
+  const map = s.atlas('.coast', { show: [[43.5, -9], [-56, -67], [-20, -72], [0, 12]], box: [70, 30, 1030, 1530], frame: [0, 0, 1080, 1920], as: 'plain', rivers: false, lakes: false })
+  // Land that no ship of this story could have known is left out: the ice in the south, and the islands east of the strait.
+  const dark = map.at([-50.5, -61.5]); const bits = (part) => map.part(part).firstChild.getAttribute('d').replace(/Z/g, '').split('M').filter(Boolean).map((l) => l.split('L').map((p) => p.trim().split(/[ ,]+/).map(Number))).filter((l) => { const [x, y] = [0, 1].map((m) => Math.min(...l.map((p) => p[m]))); return y < 1392 && !(x > dark[0] - 40 && x < 700 && y > dark[1] - 50) })
+  const lines = bits('coast'); const land = new Path2D(bits('land').map((l) => `M${l.map((p) => p.join(' ')).join('L')}Z`).join(''))
+
+  // ---- the skin: a hide with an uneven edge, a neck at the bottom, waves, stains, veins ----
+  const [skin, k] = sheet(1080, 1920)
+  const half = (y) => 508 * (1 - 0.34 * smooth(clamp((y - 1560) / 250))) * Math.sqrt(1 - (1 - clamp((y - 26) / 70)) ** 2 * 0.3) - 26 * clamp((y - 1846) / 34) ** 2
+  const rim = []; for (const sd of [1, -1]) for (let i = 0; i <= 150; i++) { const y = 26 + (sd > 0 ? i : 150 - i) * 12.36; rim.push([540 + sd * (half(y) - 46 * Math.abs(cloud(sd * 3 + 9, y * 0.011, 5) - 0.47) - 5 * noise(sd * 40, y * 0.09)), y + 20 * (cloud(i * 0.2, sd * 7, 2) - 0.4) * (i < 2 || i > 148 ? 1 : 0)]) }
+  for (const [y, sd] of [[26, 1], [1880, -1]]) { const row = Array.from({ length: 46 }, (_, i) => { const x = 540 + sd * (i / 45 - 0.5) * 1.9 * half(y); return [x, y + sd * (46 * Math.abs(cloud(x * 0.011, y, 5) - 0.47) + 4 * noise(x * 0.09, y))] }); if (sd > 0) rim.unshift(...row); else rim.splice(46 + 151, 0, ...row) }
+  const edge = new Path2D(`M${rim.map((p) => p.map((v) => v.toFixed(1)).join(' ')).join('L')}Z`)
+  {
+    const [w, h] = [432, 768]; const [low, g] = sheet(w, h); const pic = g.createImageData(w, h); const H = new Float32Array(w * h)
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) H[y * w + x] = cloud(x * 0.0075, y * 0.006, 5) * 1.25 + 0.022 * noise((x * 0.8 + y * 0.6) * 0.36, (y * 0.8 - x * 0.6) * 0.36) + 0.2 * Math.sin(x * 0.022 + 5 * noise(x * 0.005, y * 0.005) + y * 0.0075)
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const i = y * w + x; const lit = ((H[i] - H[i - (x ? 1 : 0)]) + (H[i] - H[y ? i - w : i])) * 11
+      const old = smooth(clamp(cloud(x * 0.0065 + 40, y * 0.0058 + 7, 4) * 2.3 - 0.66)); const vein = 1 - clamp(Math.abs(cloud(x * 0.014 + 80, y * 0.011, 3) - 0.47) * 46)
+      const out = clamp(1 - Math.min(half(y * 2.5) / 2.5 - Math.abs(x - w / 2), y - 12, h - 12 - y) / 62); const burnt = out * out * (0.6 + 0.8 * noise(x * 0.03, y * 0.03))
+      const f = 1 + lit * 0.42 - vein * 0.05 - burnt * 0.38
+      pic.data[i * 4] = lerp(236, 200, old) * f; pic.data[i * 4 + 1] = lerp(211, 160, old) * f * (1 - burnt * 0.12); pic.data[i * 4 + 2] = lerp(166, 104, old) * f * (1 - burnt * 0.3); pic.data[i * 4 + 3] = 255
+    }
+    g.putImageData(pic, 0, 0)
+    // The wood below, then the shadow of the skin, then the skin.
+    k.fillStyle = '#24160d'; k.fillRect(0, 0, 1080, 1920)
+    for (let i = 0; i < 420; i++) { const y = seeds() * 1920; k.strokeStyle = `rgba(${seeds() > 0.5 ? '92,58,34' : '8,4,2'},${0.1 + seeds() * 0.2})`; k.lineWidth = 1 + seeds() * 3; k.beginPath(); k.moveTo(-10, y); k.bezierCurveTo(300, y + 14 * seeds(), 700, y - 14 * seeds(), 1090, y + 8 * seeds()); k.stroke() }
+    k.save(); k.shadowColor = 'rgba(0,0,0,.85)'; k.shadowBlur = 34; k.shadowOffsetX = 12; k.shadowOffsetY = 18; k.fillStyle = '#8a6238'; k.fill(edge); k.restore()
+    k.save(); k.clip(edge); k.drawImage(low, 0, 0, 1080, 1920)
+    // A ring of a wet cup, spots, pores.
+    for (const [x, y, r, a] of [[176, 252, 80, 0.14], [186, 244, 76, 0.16]]) for (let n = 0; n < 40; n++) { const b = seeds() * 6.28; k.strokeStyle = `rgba(110,62,24,${a * (0.4 + seeds())})`; k.lineWidth = 2 + 6 * seeds(); k.beginPath(); k.arc(x, y, r + 5 * (seeds() - 0.5), b, b + 0.5 + seeds()); k.stroke() }
+    for (let i = 0; i < 5200; i++) { const [x, y, r] = [seeds() * 1080, seeds() * 1920, seeds()]; k.fillStyle = r > 0.45 ? `rgba(94,56,24,${0.05 + 0.2 * r * r})` : 'rgba(255,240,206,.16)'; k.beginPath(); k.arc(x, y, r > 0.995 ? 6 : 0.7 + r * 1.3, 0, 6.3); k.fill() }
+    k.strokeStyle = 'rgba(70,36,12,.55)'; k.lineWidth = 9; k.stroke(edge); k.strokeStyle = 'rgba(255,236,196,.4)'; k.lineWidth = 3; k.translate(3, 4); k.stroke(edge); k.restore()
+  }
+
+  // ---- the ink, once, large enough for the closest view ----
+  const Q = 1.5; const [ink, g] = sheet(1080 * Q, 1920 * Q); g.scale(Q, Q); g.lineCap = g.lineJoin = 'round'
+  const nib = (pts, w, colour, at = g) => { at.strokeStyle = colour; let fat = null; for (let i = 1; i < pts.length; i++) { const [a, b] = [pts[i - 1], pts[i]]; const now = w * (0.5 + 0.8 * Math.abs(Math.sin(Math.atan2(b[1] - a[1], b[0] - a[0]) + 0.75))) * (0.85 + 0.3 * noise(a[0] * 0.02, a[1] * 0.02)); fat = fat == null ? now : lerp(fat, now, clamp(Math.hypot(b[0] - a[0], b[1] - a[1]) / 14, 0.08, 1)); at.lineWidth = fat; at.beginPath(); at.moveTo(...a); at.lineTo(...b); at.stroke() } }
+  const rose = [420, 372]
+  // Water lines: ever wider bands around the coast, each hollowed out again.
+  for (const [o, a] of [[52, 0.3], [40, 0.4], [29, 0.52], [19.5, 0.66], [11, 0.8]]) { g.strokeStyle = `rgba(58,36,22,${a})`; g.lineWidth = o * 2; g.stroke(land); g.globalCompositeOperation = 'destination-out'; g.strokeStyle = '#000'; g.lineWidth = o * 2 - 2.7; g.stroke(land); g.globalCompositeOperation = 'source-over' }
+  for (const [w, a] of [[120, 0.08], [80, 0.1], [44, 0.13], [20, 0.18]]) { g.strokeStyle = `rgba(70,104,122,${a})`; g.lineWidth = w; g.stroke(land) }
+  g.globalCompositeOperation = 'destination-out'; g.fill(land); g.globalCompositeOperation = 'source-over'
+  // Lines of the wind go out from the rose, over the sea only.
+  { const [rays, r] = sheet(1080, 1920); for (let i = 0; i < 32; i++) { const a = (i / 32) * 6.2832; r.strokeStyle = i % 8 === 0 ? 'rgba(58,36,22,.62)' : i % 4 === 0 ? 'rgba(58,36,22,.5)' : i % 2 ? 'rgba(160,58,38,.34)' : 'rgba(70,104,122,.44)'; r.lineWidth = i % 8 ? 1.5 : 2; r.beginPath(); r.moveTo(rose[0] + 96 * Math.cos(a), rose[1] + 96 * Math.sin(a)); r.lineTo(rose[0] + 2400 * Math.cos(a), rose[1] + 2400 * Math.sin(a)); r.stroke() } r.globalCompositeOperation = 'destination-out'; r.fill(land); g.drawImage(rays, 0, 0, 1080, 1920) }
+  // A wash along the inside of the coast, and the coast itself with a broad nib.
+  g.save(); g.clip(land); for (const [w, a] of [[70, 0.09], [40, 0.12], [16, 0.16]]) { g.strokeStyle = `rgba(150,88,34,${a})`; g.lineWidth = w; g.stroke(land) } g.restore()
+  for (const l of lines) nib(l, 4.7, INK)
+  // Hills, trees and a tower, as small signs.
+  const hill = (x, y, z) => { const p = []; for (let i = 0; i <= 12; i++) { const f = i / 12; p.push([x + (f - 0.5) * 46 * z, y - Math.sin(f * 3.1416) ** 0.8 * 27 * z * (1 + 0.12 * noise(x + i, y))]) } g.fillStyle = SKIN; g.beginPath(); p.forEach((q) => g.lineTo(...q)); g.fill(); nib(p, 3.4, INK); for (let i = 0; i < 5; i++) nib([[x + (4 + i * 4) * z, y - (22 - i * 4.6) * z], [x + (7 + i * 3.6) * z, y - (6 - i) * z]], 1.9, INK) }
+  const tree = (x, y, z) => { const top = [x + 5 * z, y - 30 * z]; nib([[x, y], [x + 1 * z, y - 12 * z], [x + 3 * z, y - 22 * z], top], 3.4, INK); nib([[x - 9 * z, y + 1], [x + 10 * z, y]], 2, INK); for (const [a, l, w] of [[-20, 8, 13], [-13, 15, 6], [-4, 17, 3], [6, 17, 3], [15, 14, 7], [20, 6, 14]]) nib(Array.from({ length: 7 }, (_, i) => { const f = i / 6; return [top[0] + a * z * f, top[1] - l * z * Math.sin(f * 2.2) * 0.8 + w * z * f * f] }), 3.1, INK) }
+  const place = (lat, lon) => map.at([lat, lon])
+  for (const [a, b, z] of [[-22, -47.5, 0.8], [-19, -44.5, 0.9], [-45.5, -69.6, 0.7], [-48.5, -71, 0.7], [29.5, -4.5, 0.9], [31, -1, 0.8], [-31, 21, 1], [-28, 19, 0.9], [42.6, -3, 0.45]]) hill(...place(a, b), z)
+  for (const [a, b] of [[8, -7.6], [10, -11], [7.5, -2], [9.5, 3], [-7, -39], [-10.5, -42], [-6, -44], [-16, -43], [-13, 16], [-9, 17], [2, 13]]) tree(...place(a, b), 1.25)
+  g.clearRect(0, 1560, 1080, 400); nib([[682, 1256], [700, 1252], [718, 1255]], 5, INK); for (const y of [1192, 1312]) nib(Array.from({ length: 30 }, (_, i) => [486 + i * 14.8, y + 5 * Math.sin(i * 1.05) * Math.sin(i * 0.108)]), 3, INK)
+  // A knot on the neck of the hide.
+  for (const f of [0, 3.1416]) nib(Array.from({ length: 90 }, (_, i) => { const a = i / 89; return [360 + a * 360, 1748 + 26 * Math.sin(a * 6.2832 * 3 + f) * Math.sin(a * 3.1416) ** 0.6] }), 3.6, INK); for (const x of [345, 735]) nib(Array.from({ length: 24 }, (_, i) => [x + Math.cos(i * 0.3) * (13 - i * 0.4), 1748 + Math.sin(i * 0.3) * (13 - i * 0.4)]), 3.2, INK)
+  // ---- the rose ----
+  { g.save(); g.translate(...rose); const R = 92
+    for (const r of [R, R - 6, 30]) { g.strokeStyle = INK; g.lineWidth = r === R ? 3 : 1.4; g.beginPath(); g.arc(0, 0, r, 0, 6.3); g.stroke() }
+    for (let i = 0; i < 32; i++) { g.save(); g.rotate((i / 32) * 6.2832); g.strokeStyle = INK; g.lineWidth = 1.4; g.beginPath(); g.moveTo(0, -R + 6); g.lineTo(0, -R); g.stroke(); g.restore() }
+    for (const [n, off, len, wide, dark, pale] of [[8, 0.3927, 66, 10, BLUE, SKIN], [4, 0.7854, 82, 15, RED, SKIN], [4, 0, 112, 19, INK, SKIN]]) for (let i = 0; i < n; i++) { g.save(); g.rotate(off + (i / n) * 6.2832); for (const sd of [-1, 1]) { g.fillStyle = sd < 0 ? dark : pale; g.strokeStyle = INK; g.lineWidth = 1.7; g.beginPath(); g.moveTo(0, -len); g.lineTo(sd * wide, -wide * 1.25); g.lineTo(0, 0); g.closePath(); g.fill(); g.stroke() } g.restore() }
+    g.fillStyle = SKIN; g.strokeStyle = INK; g.lineWidth = 2; g.beginPath(); g.arc(0, 0, 8, 0, 6.3); g.fill(); g.stroke()
+    // The lily that points north.
+    g.translate(0, -124); g.fillStyle = RED; g.beginPath(); g.moveTo(0, -30); g.bezierCurveTo(13, -14, 9, -2, 0, 8); g.bezierCurveTo(-9, -2, -13, -14, 0, -30); g.fill(); g.stroke(); for (const sd of [-1, 1]) { g.beginPath(); g.moveTo(0, 8); g.bezierCurveTo(sd * 8, -6, sd * 12, -16, sd * 21, -10); g.bezierCurveTo(sd * 26, -4, sd * 19, 3, sd * 15, -2); g.lineWidth = 3.4; g.strokeStyle = RED; g.stroke() } g.restore() }
+
+  g.globalCompositeOperation = 'destination-in'; g.fill(edge); g.globalCompositeOperation = 'source-over'
+
+  // ---- where they went ----
+  const way = (stops, first) => { const p = stops.map((q) => (q.length === 2 ? place(...q) : q[2])); const out = []; if (first) p.unshift(first); for (let i = 0; i < p.length - 1; i++) { const [a, b, c, d] = [p[i - 1] || p[i], p[i], p[i + 1], p[i + 2] || p[i + 1]]; for (let n = 0; n < 24; n++) { const f = n / 24; out.push([0, 1].map((m) => 0.5 * (2 * b[m] + (c[m] - a[m]) * f + (2 * a[m] - 5 * b[m] + 4 * c[m] - d[m]) * f * f + (3 * b[m] - a[m] - 3 * c[m] + d[m]) * f ** 3))) } } out.push(p[p.length - 1])
+    const far = [0]; for (let i = 1; i < out.length; i++) far.push(far[i - 1] + Math.hypot(out[i][0] - out[i - 1][0], out[i][1] - out[i - 1][1]))
+    return { pts: out, far, long: far[far.length - 1], at(d) { let i = 1; while (i < far.length - 1 && far[i] < d) i++; const f = (d - far[i - 1]) / (far[i] - far[i - 1] || 1); const [a, b] = [out[i - 1], out[i]]; return [lerp(a[0], b[0], f), lerp(a[1], b[1], f), Math.atan2(b[1] - a[1], b[0] - a[0])] } } }
+  const out = way([[36.6, -6.9], [28.4, -17.6], [15, -19.6], [6, -17.5], [-8, -33], [-23.6, -42], [-35.6, -53.5], [-42, -61.5], [-49.6, -66.4], [-52.5, -68.4], [-53.6, -70.9], [-52.7, -75], [-50, -81], [-44, -88]])
+  const back = way([[-37.5, 26], [-36.6, 19], [-31, 12], [-17, 1.5], [1, -19], [14, -26.5], [26, -23.5], [35.4, -13.4]])
+
+  // Only what a ship has come near is on the chart. For each spot: how far the ship has to be for it to be drawn.
+  const [fw, fh] = [360, 640]; const [veil, v] = sheet(fw, fh); const veilPic = v.createImageData(fw, fh)
+  const south = place(-54.9, -60)[1]; const [dry, shore, neck] = [place(-46, -70), place(-20, -52), place(-49, -62)]
+  const field = (w, reach, lead, round) => { const f = new Float32Array(fw * fh).fill(1e6); const pts = w.pts.filter((_, i) => i % 5 === 0); const far = w.far.filter((_, i) => i % 5 === 0)
+    for (let y = 0; y < fh; y++) for (let x = 0; x < fw; x++) { const [px, py] = [x * 3, y * 3]; let rough = 0.72 + 0.75 * cloud(x * 0.035, y * 0.035, 3) + 0.22 * noise(x * 0.35, y * 0.35)
+      // Nobody on these ships saw the far side of the land, or what lies south of it.
+      const inland = lerp(shore[0], dry[0], clamp((py - shore[1]) / (dry[1] - shore[1]))) - px; if (inland > 0) rough *= 1 + inland * 0.03 * smooth(clamp((dry[1] + 60 - py) / 90))
+      rough *= 1 + Math.max(0, py - south) * 0.05 + clamp((py - neck[1] + 150) / 150) * Math.max(0, px - neck[0]) * 0.03
+      let m = 1e6; for (let i = 0; i < pts.length; i++) { const [a, b] = [pts[i][0] - px, pts[i][1] - py]; const d = Math.sqrt(a * a + b * b) * rough; if (d < reach && far[i] - lead + 1.25 * d < m) m = far[i] - lead + 1.25 * d }
+      if (py > 1560 || (py > 1170 && py < 1335 && px > 470 && px < 930)) m = -1
+      if (round && px > 476 && px < 880 && py > 870 && py < 1050) m = 1090 + (px - 476) * 0.7 + 12 * rough
+      if (round) { const d = Math.hypot(px - rose[0], py - 12 - rose[1]); if (d < 150) m = Math.min(m, 430 + d * 1.2 + 40 * rough) }
+      f[y * fw + x] = m } return f }
+  const [seenOut, seenBack] = [field(out, 330, 330, true), field(back, 300, 330)]
+
+  // ---- a ship in ink: high stern, three masts, full sails ----
+  const ship = (parent, z) => { const e = s.svg('g', {}, parent); const r = s.svg('g', {}, e); const P = (d, fill, w = 2.2, more) => s.svg('path', Object.assign({ d, fill, stroke: INK, 'stroke-width': w, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }, more), r)
+    P('M-30 -14V-66M2 -12V-92M30 -14V-64', 'none', 3)
+    P('M-30 -66L-44 -24M2 -92L-26 -26M2 -92L31 -64L52 -32M30 -64L6 -24', 'none', 1)
+    P('M-46 -30C-36 -40 -28 -52 -24 -66C-18 -50 -18 -36 -20 -26C-28 -30 -38 -31 -46 -30Z', '#ead4a6')
+    P('M-16 -82C-4 -79 10 -79 20 -82C27 -68 27 -46 20 -30C8 -35 -6 -35 -17 -30C-9 -46 -9 -68 -16 -82Z', '#efdcb2')
+    P('M-3 -80.5C7 -79.6 7 -79.6 9 -80C15 -66 15 -48 10 -34L-2 -34C5 -50 5 -66 -3 -80.5Z', RED, 0, { stroke: 'none', opacity: 0.82 })
+    P('M22 -60C30 -58 38 -58 44 -60C49 -50 49 -38 44 -28C36 -31 28 -31 21 -28C27 -38 27 -50 22 -60Z', '#ead4a6')
+    P('M2 -92C10 -98 16 -90 25 -96C17 -102 10 -103 2 -104Z', RED, 1.4)
+    P('M-52 -27L-36 -24L-34 -16L22 -14L27 -23L48 -25C46 -10 38 2 26 6H-32C-44 2 -51 -12 -52 -27Z', '#b98a50', 3)
+    P('M-50 -17C-30 -8 20 -5 45 -15M-46 -8C-28 0 20 2 38 -5M48 -24L64 -34', 'none', 1.5); for (const x of [-24, -10, 4, 18]) s.svg('circle', { cx: x, cy: -7.5, r: 2.2, fill: INK }, r)
+    P('M-66 8C-56 1 -48 1 -40 7C-30 13 -22 1 -12 7C-2 13 6 1 16 7C26 13 34 1 44 6C52 10 58 6 64 4', 'none', 2.4); P('M-52 15C-40 10 -34 18 -22 14M4 16C14 10 22 18 36 13', 'none', 1.5)
+    return { put: (p, size, face, t, n, a) => { const beat = Math.floor(t * 12) / 12; e.setAttribute('transform', `translate(${p[0].toFixed(1)} ${(p[1] + 2 * Math.sin(beat * 5 + n * 1.7)).toFixed(1)}) scale(${(size * z * face).toFixed(3)} ${(size * z).toFixed(3)}) rotate(${(4.5 * Math.sin(beat * 4.2 + n * 2.1)).toFixed(2)})`); e.setAttribute('opacity', a.toFixed(3)) } } }
+  const fleet = [4, 3, 2, 1, 0].map((n) => ({ n, it: ship(s.$('.fleet'), 1) })); const last = ship(s.$('.home'), 1)
+
+  // ---- the thing in the sea ----
+  const beast = (c, t) => { const beat = Math.floor(t * 12) / 12; c.save(); c.translate(664, 1016); c.scale(0.9, 0.9); c.lineCap = c.lineJoin = 'round'
+    const pen = (w, colour = INK) => { c.lineWidth = w; c.strokeStyle = colour }
+    // Three bows of the back, one after another out of the water.
+    for (const [x, r, n] of [[172, 30, 3], [96, 45, 2], [0, 56, 1]]) { const lift = 7 * Math.sin(beat * 3 - n * 1.1); const T = r * 0.42; c.save(); c.beginPath(); c.rect(x - 110, -200, 220, 200); c.clip(); c.translate(x, 8 - lift * -1)
+      for (let i = 0; i < 9; i++) { const a = -2.72 + i * 0.29; const [p, q] = [[Math.cos(a) * r * 1.18, Math.sin(a) * r * 1.5], [Math.cos(a + 0.12) * r * 1.5, Math.sin(a + 0.12) * r * 1.86]]; c.fillStyle = RED; pen(1.8); c.beginPath(); c.moveTo(...p); c.lineTo(...q); c.lineTo(Math.cos(a + 0.26) * r * 1.18, Math.sin(a + 0.26) * r * 1.5); c.fill(); c.stroke() }
+      c.beginPath(); c.ellipse(0, 0, r * 1.2, r * 1.52, 0, 3.1416, 6.2832); c.ellipse(0, 0, r * 1.2 - T * 1.5, r * 1.52 - T * 1.7, 0, 6.2832, 3.1416, true); c.closePath(); c.fillStyle = '#a3bfd0'; c.fill(); pen(3.4); c.stroke()
+      pen(1.5); for (let j = 0; j < 2; j++) for (let i = 0; i < 11; i++) { const a = -2.95 + i * 0.27 + j * 0.13; const k1 = 0.93 - j * 0.17; c.beginPath(); c.arc(Math.cos(a) * r * 1.2 * k1, Math.sin(a) * r * 1.52 * k1, r * 0.11, a - 1.5, a + 1.5); c.stroke() }
+      c.restore() }
+    // The neck and the head.
+    const nod = 5 * Math.sin(beat * 2.4); c.save(); c.beginPath(); c.rect(-300, -300, 330, 301); c.clip()
+    c.beginPath(); c.moveTo(-64, 20); c.bezierCurveTo(-62, -50, -96, -70, -104, -112 + nod); c.lineTo(-146, -96 + nod); c.bezierCurveTo(-142, -50, -112, -40, -116, 20); c.closePath(); c.fillStyle = '#a3bfd0'; c.fill(); pen(3.4); c.stroke()
+    pen(1.6); for (let i = 0; i < 7; i++) { c.beginPath(); c.moveTo(-117 - (i > 3 ? (i - 3) * 6 : 0), -4 - i * 13); c.quadraticCurveTo(-100 - (i > 3 ? (i - 3) * 5 : 0), -i * 13, -90 - (i > 3 ? (i - 3) * 6 : 0), -10 - i * 14); c.stroke() }
+    c.translate(-126, -112 + nod); c.rotate(0.1 + nod * 0.012)
+    for (const [a, b] of [[8, -30], [22, -22], [30, -6]]) { c.fillStyle = RED; pen(1.8); c.beginPath(); c.moveTo(a - 14, b + 8); c.quadraticCurveTo(a + 6, b - 4, a + 28, b - 20); c.quadraticCurveTo(a + 18, b + 6, a + 2, b + 18); c.fill(); c.stroke() }
+    c.fillStyle = '#a3bfd0'; pen(3.2); c.beginPath(); c.moveTo(26, 8); c.bezierCurveTo(24, -26, -2, -38, -26, -28); c.bezierCurveTo(-46, -24, -62, -26, -74, -14); c.bezierCurveTo(-80, -6, -72, 0, -62, -2); c.lineTo(-28, 4); c.lineTo(-58, 20); c.bezierCurveTo(-66, 26, -54, 34, -44, 30); c.bezierCurveTo(-22, 28, 0, 34, 14, 26); c.closePath(); c.fill(); c.stroke()
+    c.fillStyle = '#f1e3c2'; pen(1.3); for (let i = 0; i < 5; i++) { c.beginPath(); c.moveTo(-64 + i * 8, -1 + i * 1.2); c.lineTo(-60 + i * 8, 8 + i * 1.1); c.lineTo(-56 + i * 8, 0 + i * 1.2); c.fill(); c.stroke() }
+    c.beginPath(); c.arc(-24, -14, 7, 0, 6.3); c.fill(); pen(2); c.stroke(); c.fillStyle = INK; c.beginPath(); c.arc(-26, -13, 3, 0, 6.3); c.fill(); pen(2); c.beginPath(); c.moveTo(-34, -23); c.quadraticCurveTo(-24, -28, -13, -20); c.stroke()
+    pen(2.2, RED); c.beginPath(); c.moveTo(-32, 8); c.bezierCurveTo(-52, 6, -66, 14, -88, 6); c.moveTo(-72, 10); c.lineTo(-86, 16); c.stroke(); c.restore()
+    // The water it stands in.
+    pen(2.6); for (let j = 0; j < 3; j++) { c.beginPath(); for (let x = -160 + j * 24; x < 240 - j * 26; x += 6) c.lineTo(x, 4 + j * 11 + 4 * Math.sin(x * 0.11 + beat * (j % 2 ? 3 : -3) + j)); c.lineWidth = 2.6 - j * 0.6; c.stroke() } c.restore() }
+
+  // ---- time ----
+  const sail = { a: 392, b: 0 }
+  tl.to(sail, { a: out.long + 380, duration: 3.55, ease: 'power1.in' }, 0)
+  tl.fromTo(sail, { b: 0 }, { b: back.long, duration: 2.25, ease: 'sine.inOut' }, 3.95)
+  s.cam.zoom = 1.75; s.cam.x = 214; s.cam.y = -420
+  s.camera({ zoom: 1.62, x: 80, y: -210 }, { at: 0, dur: 1.45, ease: 'sine.in' })
+  s.camera({ zoom: 1.5, x: -170, y: 260 }, { at: 1.45, dur: 1.55, ease: 'sine.out' })
+  s.camera({ zoom: 1, x: 0, y: 0 }, { at: 3.05, dur: 1.0, ease: 'sine.inOut' })
+  s.camera({ zoom: 1.05, x: 12, y: -30 }, { at: 4.1, dur: D - 4.1, ease: 'sine.inOut' })
+  map.put('.spain', [39.6, -4.7]); map.put('.africa', [19.5, 0.5]); map.put('.brazil', [-13.5, -50.5]); map.put('.wreck', [-50.2, -66.2])
+  tl.fromTo('.africa', { opacity: 0 }, { opacity: 0.92, duration: 0.5 }, 0.5); tl.fromTo('.brazil', { opacity: 0 }, { opacity: 0.92, duration: 0.5 }, 1.75)
+  tl.fromTo('.right', { clipPath: 'inset(-20% 100% -20% -5%)' }, { clipPath: 'inset(-20% -5% -20% -5%)', duration: 0.5, ease: 'none' }, 5.75)
+  tl.fromTo('.wreck', { opacity: 0 }, { opacity: 1, duration: 0.08 }, 3.12)
+
+  const [known, n] = sheet(1080, 1920)
+  s.canvas('.chart', (c, t) => {
+    const z = s.cam.zoom; const over = (x) => x.setTransform(z, 0, 0, z, 540 - z * (540 + s.cam.x), 960 - z * (960 + s.cam.y))
+    const q = c.getTransform().a
+    for (let i = 0; i < seenOut.length; i++) veilPic.data[i * 4 + 3] = 255 * clamp(Math.max(sail.a - seenOut[i], (t > 3.95 ? sail.b : -400) - seenBack[i]) / 34)
+    v.putImageData(veilPic, 0, 0)
+    n.setTransform(1, 0, 0, 1, 0, 0); n.globalCompositeOperation = 'source-over'; n.clearRect(0, 0, 1080, 1920); over(n)
+    n.drawImage(ink, 0, 0, 1080, 1920); beast(n, t)
+    n.globalCompositeOperation = 'destination-in'; n.drawImage(veil, 0, 0, 1080, 1920)
+    // The way itself: short red strokes behind the first ship, and behind the last one.
+    n.globalCompositeOperation = 'source-over'; n.lineCap = 'round'; n.strokeStyle = RED
+    for (const [w, to] of [[out, Math.min(sail.a, out.long)], [back, t > 3.95 ? sail.b - 36 : 0]]) for (let d = 14; d + 13 < to; d += 25) { const [a, b] = [w.at(d), w.at(d + 13)]; n.lineWidth = 5 + 1.6 * noise(d, 3); n.beginPath(); n.moveTo(a[0], a[1]); n.lineTo(b[0], b[1]); n.stroke() }
+    c.save(); c.transform(z, 0, 0, z, 540 - z * (540 + s.cam.x), 960 - z * (960 + s.cam.y)); c.drawImage(skin, 0, 0, 1080, 1920); c.restore()
+    c.save(); c.setTransform(q, 0, 0, q, 0, 0); c.globalCompositeOperation = 'multiply'; c.drawImage(known, 0, 0, 1080, 1920); c.restore()
+    const rock = out.far[8 * 24]; const narrow = out.far[Math.round(9.3 * 24)]
+    for (const { n: i, it } of fleet) { const d = Math.min(sail.a - i * 80, i === 3 ? rock : i === 4 ? narrow : 1e6); const lost = i > 2 ? clamp((sail.a - i * 80 - d) / 70) : 0; const p = out.at(clamp(d, 0, out.long)); const side = 17 * (i % 2 ? 1 : -1) * (i ? 1 : 0); it.put([p[0] - Math.sin(p[2]) * side, p[1] + Math.cos(p[2]) * side], 0.62, -1, t, i, clamp(d / 40) * clamp((out.long - d) / 90) * (1 - lost)) }
+    const h = back.at(clamp(sail.b, 0, back.long)); last.put(h, 1.12, sail.b < back.long * 0.8 ? -1 : 1, t, 7, t > 3.95 ? 1 : 0)
+  })
+  s.hit('a quill scratches over dry skin', 0.25); s.hit('wind fills five sails', 0.9); s.hit('a wooden hull breaks on a rock', 3.1); s.hit('one sail beats in the wind', 4.1); s.hit('a small bell rings in the harbour', 6.2)
+  s.check('five ships leave Spain, and the chart ends ahead of them', 0.6); s.check('one ship is back in Spain at the end of the red line', D - 0.3)
+})
+</script>

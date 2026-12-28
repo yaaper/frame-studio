@@ -1,0 +1,84 @@
+<style>
+.frame{background:#17100c}
+</style>
+<div class="frame" data-scene="scene-001">
+  <canvas class="wx set"></canvas>
+</div>
+<script>
+RM.scene('scene-001', (s) => {
+  const { tl, D } = s
+  const m = s.model('.set', { light: 'lamp', blur: 0.55, camera: { look: [0.02, 0.92, 0], far: 7.6, turn: -16, up: 9, fov: 30 }, sun: { from: [-5, 6, 4], color: '#8fa6e6', power: 0.5, soft: 0.25 }, world: { back: ['#17100c', '#2a1a12'], fill: 0.42, sky: '#7d86b0', soil: '#6b4a34', edges: 0.6, glow: 0.5, colour: 1.1 } })
+  const r = s.util.mulberry(8)
+
+  // The room: a table by the window in the evening, one lamp.
+  m.box({ w: 9, h: 0.16, d: 4.6, y: -0.16, z: -0.3, color: '#7a4526', stuff: 'planks', size: 0.62 })
+  m.box({ w: 14, h: 8, d: 0.2, z: -4.2, y: -2, color: '#6f4c39', stuff: 'plaster' })
+  const pane = m.group({ x: -1.15, y: 0.7, z: -4.05 }); m.box({ in: pane, w: 2.1, h: 2.9, d: 0.06, color: '#22365e', glow: 0.5 }); for (const [x, y, w, h] of [[0, -0.08, 2.4, 0.16], [0, 2.86, 2.4, 0.16], [-1.1, 0, 0.16, 2.9], [1.1, 0, 0.16, 2.9], [0, 0, 0.09, 2.9], [0, 1.4, 2.1, 0.09]]) m.box({ in: pane, x, y, z: 0.05, w, h, d: 0.12, color: '#c9a988', stuff: 'paint' })
+  for (let i = 0; i < 13; i++) m.ball({ in: pane, x: -0.95 + r() * 1.9, y: 0.15 + r() * 1.3, z: 0.05, r: 0.035 + r() * 0.03, color: r() < 0.6 ? '#ffc46a' : '#ff8f5a', glow: 3, shadow: false, sides: 10 })
+  const lamp = m.group({ x: 1.75, z: -1.9 }); m.turned({ in: lamp, profile: [[0, 0], [0.3, 0], [0.3, 0.05], [0.08, 0.14], [0.05, 0.5], [0.1, 0.75], [0.05, 1.0], [0.03, 1.3], [0, 1.3]], color: '#b98a3e', stuff: 'gold' }); m.turned({ in: lamp, y: 1.25, profile: [[0.78, 0], [0.8, 0.01], [0.46, 0.95], [0.44, 0.95]], color: '#ffcf8a', glow: 0.7, shadow: false, rough: 1 })
+  m.lamp({ in: lamp, x: 0, y: 1.5, z: 0.5, color: '#ffb565', power: 8, reach: 8, shadow: true, soft: 0.08, aim: [-1.9, 0.4, 2.0], angle: 62 })
+
+  m.lamp({ x: 1.5, y: 2.1, z: -3.1, color: '#ffae6a', power: 1.7, reach: 5.5 })
+
+  // Letters, tied with a ribbon.
+  { const g = m.group({ x: -0.5, z: 2.0, turn: 24 }); for (let i = 0; i < 6; i++) m.box({ in: g, w: 0.62, h: 0.022, d: 0.4, y: i * 0.023, x: (r() - 0.5) * 0.03, turn: (r() - 0.5) * 7, round: 0.004, color: ['#e9d7b0', '#f0e3c4', '#d9c49a'][i % 3], stuff: 'card' }); m.box({ in: g, w: 0.03, h: 0.146, d: 0.415, round: 0.004, color: '#a8322a', stuff: 'cloth' }); m.box({ in: g, w: 0.64, h: 0.146, d: 0.03, round: 0.004, color: '#a8322a', stuff: 'cloth' }); for (const i of [-1, 1]) m.tube({ in: g, points: [[0, 0.15, 0], [i * 0.09, 0.2, 0.03], [i * 0.13, 0.16, 0.05], [0, 0.15, 0]], r: 0.012, color: '#a8322a', stuff: 'cloth' }) }
+  m.lamp({ x: -1.4, y: 1.0, z: 3.0, color: '#ffb67a', power: 0.9, reach: 4.2 })
+
+  // The globe: turned walnut, a brass plate, glass. Everything inside hangs on the same group and is shaken with it.
+  const globe = m.group({ name: 'globe', pivot: [0, 0, 0] }); const B = 0.98; const Y = 1.2
+  m.turned({ in: globe, profile: [[0, 0], [0.86, 0], [0.9, 0.05], [0.88, 0.12], [0.78, 0.17], [0.74, 0.26], [0.7, 0.34], [0.72, 0.4], [0.66, 0.44], [0, 0.44]], color: '#6b3a20', stuff: 'wood', rough: 0.28 })
+  m.turned({ in: globe, y: 0.4, profile: [[0.66, 0], [0.7, 0.03], [0.68, 0.08], [0.62, 0.09]], color: '#d9a94a', stuff: 'gold' })
+  const label = m.group({ in: globe, turn: -4 }); m.box({ in: label, w: 0.4, h: 0.13, d: 0.02, y: 0.19, z: 0.77, tip: -9, color: '#d9a94a', stuff: 'gold', rough: 0.35 }); m.card({ in: label, w: 0.38, h: 0.12, y: 0.195, z: 0.783, tip: -9, sharp: 3, color: '#ffffff', paint: (g, w, h) => { g.fillStyle = '#d8ae58'; g.fillRect(0, 0, w, h); g.fillStyle = '#4a2c12'; g.font = `400 ${h * 0.68}px "Reel Serif"`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('Winter 1961', w / 2, h * 0.54) } })
+  const inside = m.group({ in: globe, y: Y })
+  m.turned({ in: inside, profile: [[0, -0.86], [0.42, -0.85], [0.7, -0.66], [0.84, -0.46], [0.8, -0.4], [0.5, -0.34], [0.2, -0.31], [0, -0.3]], crease: 89, color: '#d3dcee', stuff: 'plaster' })
+  const ground = (x, z) => -0.3 - 0.1 * Math.min(1, Math.hypot(x, z) / 0.8) ** 1.5
+  // A house with its lights out, pines, a fence, a path.
+  const house = m.group({ in: inside, x: -0.16, z: -0.34, y: -0.36, turn: 16, name: 'house' })
+  m.box({ in: house, w: 0.44, h: 0.3, d: 0.34, color: '#a8553a', stuff: 'planks', size: 0.05 })
+  m.slab({ in: house, points: [[-0.28, 0], [0.28, 0], [0, 0.25]], d: 0.42, y: 0.29, round: 0.01, color: '#5a3a2c', stuff: 'wood' }); m.slab({ in: house, points: [[-0.31, 0.0], [-0.27, -0.015], [0, 0.235], [0.27, -0.015], [0.31, 0.0], [0.02, 0.3], [-0.02, 0.3]], d: 0.45, y: 0.3, round: 0.012, color: '#f4f8ff', stuff: 'plaster' })
+  m.box({ in: house, w: 0.07, h: 0.2, d: 0.07, x: 0.13, y: 0.42, z: -0.05, color: '#8a4634', stuff: 'brick' }); m.ball({ in: house, r: 0.045, x: 0.13, y: 0.63, z: -0.05, sy: 0.5, color: '#f4f8ff' })
+  m.box({ in: house, w: 0.09, h: 0.19, d: 0.02, x: 0.1, z: 0.172, color: '#3f5a4a', stuff: 'wood' })
+  const panes = [[-0.1, 0.11, 0.172, 0], [0.222, 0.12, 0.0, 90]].map(([x, y, z, turn]) => { const g = m.group({ in: house, x, y, z, turn }); m.box({ in: g, w: 0.13, h: 0.13, d: 0.012, y: -0.01, color: '#f1e6d2' }); const p = m.box({ in: g, w: 0.105, h: 0.105, d: 0.02, color: '#ffc061', glow: 0.02 }); m.box({ in: g, w: 0.01, h: 0.105, d: 0.024, color: '#f1e6d2' }); m.box({ in: g, w: 0.105, h: 0.01, d: 0.024, y: 0.048, color: '#f1e6d2' }); return p })
+  const home = m.lamp({ in: house, x: -0.06, y: 0.16, z: 0.42, color: '#ffae52', power: 0, reach: 1.8 })
+  for (const [x, z, h] of [[0.44, -0.4, 0.62], [0.62, -0.12, 0.42], [-0.62, -0.2, 0.56], [-0.5, -0.5, 0.7], [0.2, -0.66, 0.6]]) { const g = m.group({ in: inside, x, z, y: ground(x, z) - 0.02 }); m.cyl({ in: g, r: 0.02, h: 0.1, color: '#4a3020', stuff: 'wood', sides: 8 }); for (let i = 0; i < 4; i++) { const q = h * (0.27 - i * 0.052); m.turned({ in: g, y: 0.06 + i * h * 0.19, profile: [[q, 0], [q * 0.5, h * 0.13], [0, h * 0.3]], sides: 14, crease: 20, color: '#2f5a48', stuff: 'grass' }); m.turned({ in: g, y: 0.066 + i * h * 0.19, profile: [[q * 0.8, h * 0.045], [q * 0.42, h * 0.16], [0, h * 0.31]], sides: 14, crease: 89, color: '#eef4ff' }) } }
+  for (let i = 0; i < 6; i++) { const [x, z] = [0.32 + i * 0.075, 0.12 - i * 0.075]; m.box({ in: inside, x, z, y: ground(x, z) - 0.02, w: 0.016, h: 0.12, d: 0.016, color: '#6b4a34', stuff: 'wood' }) }
+  m.box({ in: inside, x: 0.51, z: -0.068, y: ground(0.5, -0.07) + 0.05, w: 0.54, h: 0.014, d: 0.012, turn: 45, color: '#6b4a34', stuff: 'wood' })
+
+  // Two people, a hand's breadth apart, back to back. He is on his way out.
+  const P = 0.185
+  const her = m.person('her', { in: inside, x: -0.06, z: 0.1, y: ground(-0.06, 0.1), turn: 58, size: P })
+  const him = m.person('him', { in: inside, x: 0.27, z: 0.27, y: ground(0.27, 0.27), turn: 48, size: P })
+  Object.assign(him.state, { nod: 22, lean: 5 }); Object.assign(her.state, { nod: 8 })
+
+  her.head.grow = him.head.grow = 1.22 // small people need large heads
+
+  // Snow in the glass. When the story turns, the globe is shaken.
+  const stir = { v: 0.35 }
+  m.air({ in: inside, n: 170, ball: 0.96, size: 0.0085, fall: 0.16, color: '#ffffff', glow: 0.7, stir })
+  m.ball({ in: inside, r: B, sides: 72, stuff: 'glass', color: '#dfeaff', clear: 0.05, rough: 0.03 })
+  // The window mirrors in the glass.
+  for (const [a, b, w, h] of [[-46, 40, 0.15, 0.19], [-35, 40, 0.13, 0.19], [-46, 27, 0.16, 0.15], [-34, 27, 0.14, 0.15]]) { const g = m.group({ in: inside, turn: a }); const q = m.group({ in: g, tip: -b }); m.box({ in: q, w, h, d: 0.002, y: -h / 2, z: B + 0.004, round: 0, color: '#bcd0ff', glow: 0.5, clear: 0.16, shadow: false }) }
+  const shake = [[0, 3.55], [-13, 3.7], [12, 3.88], [-9, 4.06], [6, 4.24], [-2, 4.4], [0, 4.58]]
+  shake.slice(1).forEach(([a, t], i) => { const [b, u] = shake[i]; tl.fromTo(globe, { lean: b }, { lean: a, duration: t - u, ease: 'sine.inOut' }, u) })
+  tl.to(globe, { y: 0.16, duration: 0.2, ease: 'power2.out' }, 3.5); tl.to(globe, { y: 0, duration: 0.18, ease: 'power2.in' }, 4.44)
+  s.hit('the glass globe is lifted and shaken, water swirls', 3.55)
+  s.hit('the wooden base lands on the table', 4.62)
+  const storm = { p: 0 }; tl.fromTo(storm, { p: 0 }, { p: 1, duration: 0.35 }, 3.6); tl.to(storm, { p: 0, duration: 1.2, ease: 'power1.out' }, 4.6)
+  const more = m.group({ in: inside, show: 0 }); m.air({ in: more, n: 300, ball: 0.94, size: 0.0105, fall: 0.55, color: '#ffffff', glow: 0.8, stir: { v: 3 } })
+  m.each((t) => { more.show = storm.p > 0.02 ? 1 : 0; more.grow = 0.55 + 0.45 * Math.min(1, storm.p * 1.6) })
+
+  // When the snow comes down, he has turned round.
+  him.move({ x: 0.115, z: 0.2, y: ground(0.115, 0.2), turn: -74, nod: 6, lean: 3 }, { at: 3.95, dur: 0.4 })
+  her.move({ x: -0.04, z: 0.18, turn: 62, nod: -8 }, { at: 3.95, dur: 0.4 })
+  her.pose({ armR: [62, 30], armL: [70, 34], outL: 10, lean: 6 }, { at: 4.75, dur: 0.6 }); him.pose({ armR: [54, 42], armL: [60, 40], outR: 12, lean: 8, nod: 14 }, { at: 4.8, dur: 0.6 })
+  for (const p of panes) tl.to(p, { glow: 1.7, duration: 0.3 }, 5.0)
+  tl.to(home, { power: 0.24, duration: 0.4 }, 5.0)
+  s.hit('a warm light is switched on in the small house', 5.0)
+  s.check('they stand together in front of the lit house', 5.9)
+
+  m.camera({ look: [0.02, 0.92, 0], far: 7.1, turn: -13 }, { at: 0, dur: 1.4, ease: 'sine.in' })
+  m.camera({ look: [0.06, 0.95, 0.1], far: 2.7, turn: -3, up: 10 }, { at: 1.4, dur: 1.95, ease: 'sine.inOut' })
+  m.camera({ look: [0.02, 1.08, 0], far: 4.4, up: 8 }, { at: 3.4, dur: 0.45, ease: 'power2.out' })
+  m.camera({ look: [0.01, 0.99, 0.1], far: 2.15, turn: 5, up: 8 }, { at: 4.6, dur: D - 4.6, ease: 'sine.inOut' })
+})
+</script>

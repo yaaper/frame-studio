@@ -1,0 +1,98 @@
+<style>
+.frame{background:#f4dfa8}
+</style>
+<div class="frame" data-scene="scene-001">
+  <canvas class="wx set"></canvas>
+</div>
+<script>
+RM.scene('scene-001', (s) => {
+  const { tl, D } = s
+  s.step(12)
+  const m = s.model('.set', { light: 'day', blur: 0.45, camera: { look: [-0.64, 0.15, 1.14], far: 2.2, turn: -8, up: 19, fov: 32 }, sun: { from: [-6, 7, 5], color: '#ffeccb', power: 2.05, soft: 0.05 }, world: { sky: '#cfe0ff', soil: '#c08e5c', fill: 0.46, back: ['#f6e3b0', '#f6e3b0'], edges: 0.24, colour: 1.14, contrast: 0.35, glow: 0.3 } })
+  const RAD = Math.PI / 180
+  const wood = (color, more) => ({ color, stuff: 'wood', rough: 0.3, ...more }) // painted, but the grain still shows
+  const C = ['#f2b632', '#2f7fc4', '#3f9e63', '#f07f3c', '#8a5bb0', '#29a7a3', '#f4efe2', '#e86a92']
+
+  // The nursery: a light floor, a wall with a skirting board, large toys behind.
+  m.ground({ w: 16, d: 14, color: '#d9a05e', stuff: 'planks', size: 0.42, rough: 0.35 })
+  m.cyl({ r: 2.02, h: 0.012, sides: 80, color: '#fbf0d8', stuff: 'cloth', wide: true }); m.cyl({ r: 1.94, h: 0.016, sides: 80, color: '#63b3c4', stuff: 'cloth', wide: true })
+  m.box({ w: 16, h: 5, d: 0.2, z: -4.6, color: '#f3cf7a', stuff: 'plaster' }); m.box({ w: 16, h: 0.42, d: 0.1, z: -4.46, color: '#fbf5e6', stuff: 'paint' })
+
+  // The road: sixteen pieces of wood that fit together.
+  const R = 1.35; const N = 22; const lane = 0.19
+  const arc = (a, b, r0, r1, n = 8) => [...Array.from({ length: n + 1 }, (_, i) => { const t = a + ((b - a) * i) / n; return [Math.sin(t) * r1, Math.cos(t) * r1] }), ...Array.from({ length: n + 1 }, (_, i) => { const t = b - ((b - a) * i) / n; return [Math.sin(t) * r0, Math.cos(t) * r0] })]
+  const lies = { tip: 90, y: 0.03 }
+  const road = m.group({ name: 'road' })
+  for (let i = 0; i < 16; i++) { const e = 0.004; const [a, b] = [(i / 16) * 6.2832 + e, ((i + 1) / 16) * 6.2832 - e]; m.slab({ in: road, points: arc(a, b, R - lane, R + lane), d: 0.06, round: 0.008, ...lies, ...wood(i % 2 ? '#5c6b82' : '#556379') }); for (const [p, q] of [[R - lane - 0.03, R - lane + 0.005], [R + lane - 0.005, R + lane + 0.03]]) m.slab({ in: road, points: arc(a, b, p, q), d: 0.085, round: 0.008, tip: 90, y: 0.0425, ...wood('#fbf4e4') }) }
+  m.cyl({ r: R - lane - 0.03, h: 0.05, sides: 64, ...wood('#5fa84c') })
+
+  // How 22 cars follow each other: every driver keeps a distance and answers a moment late. It is worked out once, at the start.
+  const run = (() => {
+    const L = 2 * Math.PI * R; const [car, dt] = [0.265, 1 / 240]; const V = (g) => (1.3 * Math.max(0, Math.tanh((g - 0.105) / 0.05) + Math.tanh(2.1))) / (1 + Math.tanh(2.1))
+    let x = Array.from({ length: N }, (_, i) => (i * L) / N); let v = x.map(() => V(L / N - car)); const rows = []
+    for (let k = 0; k <= (D + 0.2) * 240; k++) {
+      if (k % 4 === 0) rows.push(x.concat(v)); const [X, U] = [x.slice(), v.slice()]; const t = k * dt
+      for (let i = 0; i < N; i++) { const j = (i + 1) % N; const gap = X[j] + (j ? 0 : L) - X[i] - car; let a = 3.4 * (V(gap) - U[i]); if (i === 0 && t > 1.3 && t < 1.8) a = Math.min(a, (0.12 - U[0]) * 9); v[i] = Math.max(0, Math.min(U[i] + a * dt, Math.sqrt(Math.max(0, U[j] ** 2 + 6 * (gap - 0.03))))); x[i] = X[i] + v[i] * dt }
+    }
+    return (t) => rows[Math.min(rows.length - 1, Math.round(t * 60))]
+  })()
+
+  // A car: two blocks, four discs, and somebody turned on a lathe who sits in it.
+  const cars = Array.from({ length: N }, (_, i) => {
+    const color = i === 0 ? '#e0301e' : C[(i * 3) % C.length]; const g = m.group({ name: i === 0 ? 'red car' : undefined, grow: 1.22 / 3 }) // built three times as large, so that the grain of the wood is fine
+    m.box({ in: g, w: 0.39, h: 0.165, d: 0.645, y: 0.066, round: 0.042, ...wood(color, { along: 'z' }) })
+    m.box({ in: g, w: 0.33, h: 0.135, d: 0.285, y: 0.216, z: -0.135, round: 0.036, ...wood(color, { along: 'z' }) })
+    const wheels = []; for (const z of [-0.204, 0.204]) for (const j of [-1, 1]) { const w = m.group({ in: g, x: j * 0.213, y: 0.1, z }); m.cyl({ in: w, r: 0.102, h: 0.066, lean: 90, x: 0.033, round: 0.015, sides: 22, ...wood('#d9a866') }); m.ball({ in: w, r: 0.034, x: j * 0.036, color: '#8a5a34', stuff: 'wood', sides: 8 }); wheels.push(w) }
+    const back = [-1, 1].map((j) => m.ball({ in: g, r: 0.04, x: j * 0.126, y: 0.156, z: -0.324, sz: 0.5, color: '#d8261c', stuff: 'plastic', sides: 10 }))
+    for (const j of [-1, 1]) m.ball({ in: g, r: 0.04, x: j * 0.126, y: 0.15, z: 0.324, sz: 0.5, color: '#fff3cf', stuff: 'plastic', sides: 10 })
+    if (i === 0) { const he = m.person('red', { in: g, size: 0.56, y: 0.1, z: -0.06, turn: -50 }); return { g, wheels, back, he } }
+    const c = C[(i * 5 + 2) % C.length]; m.cyl({ in: g, r: 0.102, r2: 0.078, h: 0.18, y: 0.3, z: -0.12, round: 0.024, sides: 18, ...wood(c) })
+    const top = m.group({ in: g, y: 0.564, z: -0.12, turn: -20 }); m.ball({ in: top, r: 0.112, sides: 18, ...wood(['#f0c79a', '#c98d5e', '#8f5c3a', '#e6b585'][(i * 7) % 4]) }); for (const j of [-1, 1]) m.ball({ in: top, r: 0.014, x: j * 0.04, y: 0.01, z: 0.106, color: '#1d1714', stuff: 'plastic', sides: 8 })
+    if (i % 3) m.turned({ in: top, y: 0.018, z: -0.012, profile: [[0.117, 0], [0.112, 0.036], [0.075, 0.093], [0, 0.112]], sides: 18, crease: 89, ...wood(['#5a3520', '#2b2320', '#c9793a'][i % 3]) }); else { m.cyl({ in: top, r: 0.16, h: 0.024, y: 0.05, sides: 18, ...wood(C[(i * 5) % 8]) }); m.cyl({ in: top, r: 0.094, h: 0.11, y: 0.05, sides: 18, ...wood(C[(i * 5) % 8]) }) }
+    return { g, wheels, back }
+  })
+  const START = -36
+  // Where the jam is: the middle of all cars that are slower than the rest.
+  const hand = m.group({ name: 'pointer', y: 0.06 }); const st = { on: 0 }
+  m.each((t) => {
+    const row = run(t); let [c0, s0] = [0, 0]; const top = Math.max(...row.slice(N))
+    cars.forEach((q, i) => {
+      const a = row[i] / R + START * RAD; const v = row[N + i]; const w = t > 0.05 ? (row[N + i] - run(t - 0.05)[N + i]) / 0.05 : 0
+      Object.assign(q.g, { x: Math.sin(a) * R, z: Math.cos(a) * R, y: 0.062, turn: a / RAD + 90, tip: Math.max(-3, Math.min(5, -w * 1.6)) })
+      for (const e of q.wheels) e.tip = (row[i] / 0.0415) / RAD
+      for (const b of q.back) b.glow = w < -0.35 || v < 0.2 ? 3 : 0.1
+      const k = Math.max(0, 1 - v / top) ** 2; c0 += k * Math.cos(a); s0 += k * Math.sin(a)
+    })
+    hand.turn = Math.atan2(s0, c0) / RAD; hand.sz = Math.max(0.01, st.on); hand.show = st.on > 0.02 ? 1 : 0
+    officer.state.turn = 12 + (((hand.turn - 12 + 540) % 360) - 180) * Math.min(1, st.on)
+  })
+  const officer = m.person('officer', { y: 0.15, size: 0.34 })
+
+  // In the middle stands an officer, and a large red pointer shows where the jam is. It turns against the traffic.
+  m.slab({ in: hand, points: [[-0.065, 0], [0.065, 0], [0.065, 0.74], [0.18, 0.74], [0, 1.09], [-0.18, 0.74], [-0.065, 0.74]], d: 0.05, round: 0.01, tip: 90, y: 0.03, ...wood('#e0301e', { along: 'y' }) })
+  m.cyl({ r: 0.2, h: 0.1, y: 0.05, sides: 40, ...wood('#f2b632') })
+  for (const [x, z, k, c] of [[-1.42, -1.42, 1.5, '#3f9e63'], [1.5, -1.36, 1.35, '#4faa5a'], [-1.2, -1.72, 1.1, '#7cbf4e'], [1.42, 1.5, 1.25, '#3f9e63'], [-1.52, 1.46, 1.1, '#7cbf4e']]) { const g = m.group({ x, z, y: 0, grow: k }); m.cyl({ in: g, r: 0.03, h: 0.12, sides: 14, ...wood('#a8743f') }); m.turned({ in: g, y: 0.1, profile: [[0, 0], [0.13, 0.01], [0.13, 0.03], [0, 0.36]], crease: 30, sides: 28, ...wood(c) }) }
+
+  // Lettering is always on wooden blocks.
+  const words = m.group({ name: 'blocks' })
+  const block = (ch, x, y, z, color, turn = 0, a = 0.44) => { const g = m.group({ in: words, x, y, z, turn }); m.box({ in: g, w: a, h: a, d: a, round: 0.03, ...wood('#f3d9a8') }); const face = (p) => m.card({ in: g, w: a * 0.84, h: a * 0.84, sharp: 1.4, stuff: 'wood', rough: 0.35, paint: (q, w, h) => { q.fillStyle = color; q.fillRect(0, 0, w, h); q.fillStyle = '#fbf1da'; q.fillRect(w * 0.07, h * 0.07, w * 0.86, h * 0.86); q.fillStyle = color; q.font = `900 ${h * 0.82}px "Reel Wide"`; q.textAlign = 'center'; q.textBaseline = 'middle'; q.fillText(ch, w / 2, h * 0.54) }, ...p }); face({ y: a * 0.08, z: a / 2 + 0.002 }); face({ y: a * 0.08, x: a / 2 + 0.002, turn: 90 }); face({ y: a * 0.08, x: -a / 2 - 0.002, turn: -90 }); return g }
+  ;['C', 'A', 'R', 'S'].forEach((ch, i) => block(ch, -0.72 + i * 0.48, 0, -2.05 - (i % 2) * 0.05, ['#2f7fc4', '#e0301e', '#3f9e63', '#f07f3c'][i], [4, -6, 3, -5][i]))
+  block('2', -0.26, 0.44, -2.06, '#e0301e', -5); block('2', 0.24, 0.44, -2.08, '#2f7fc4', 6)
+  // Rings on a stick, an arch, a ball.
+  { const g = m.group({ x: 1.55, z: -2.5 }); m.cyl({ in: g, r: 0.42, h: 0.08, ...wood('#e8c48e') }); for (let i = 0; i < 5; i++) m.turned({ in: g, y: 0.08 + i * 0.17, profile: [[0.02, 0], [0.33 - i * 0.045, 0], [0.4 - i * 0.05, 0.085], [0.33 - i * 0.045, 0.17], [0.02, 0.17]], crease: 89, ...wood(['#e0301e', '#f07f3c', '#f2b632', '#3f9e63', '#2f7fc4'][i]) }); m.ball({ in: g, r: 0.12, y: 1.02, ...wood('#fbf4e4') }) }
+  { const g = m.group({ x: -1.65, z: -2.35, turn: 18 }); m.slab({ in: g, points: [[-0.5, 0], [-0.24, 0], [-0.24, 0.3], [-0.17, 0.46], [0, 0.53], [0.17, 0.46], [0.24, 0.3], [0.24, 0], [0.5, 0], [0.5, 0.75], [-0.5, 0.75]], d: 0.42, round: 0.02, ...wood('#29a7a3') }); m.slab({ in: g, points: [[-0.5, 0], [0.5, 0], [0, 0.42]], d: 0.42, y: 0.75, round: 0.02, ...wood('#f2b632') }) }
+  m.ball({ x: -1.3, z: 2.55, y: 0.24, r: 0.24, ...wood('#e0301e') }); m.ball({ x: -0.92, z: 2.82, y: 0.15, r: 0.15, ...wood('#f2b632') }); for (const [y, c, a] of [[0, '#2f7fc4', 24], [0.36, '#f07f3c', 40]]) m.box({ x: 1.25, z: 2.6, y, w: 0.36, h: 0.36, d: 0.36, turn: a, round: 0.025, ...wood(c) })
+
+  s.hit('wooden wheels roll on a wooden road', 0.2)
+  s.hit('the red car brakes, wood on wood', 1.35)
+  tl.to(st, { on: 1, duration: 0.45, ease: 'back.out(1.6)' }, 3.0)
+  s.hit('a large wooden pointer snaps into place', 3.1)
+  s.hit('one car after the other stops with a click', 4.0)
+  s.check('the red car brakes in front of the others', 1.6)
+  s.check('the stopped cars stand close together and the pointer shows them', 5.2)
+
+  m.camera({ look: [0.26, 0.15, 1.22], far: 2.1, turn: 3 }, { at: 0, dur: 1.55, ease: 'sine.inOut' })
+  m.camera({ look: [0, 0, 0.4], far: 10, turn: 0, up: 55 }, { at: 2.0, dur: 1.5, ease: 'power2.inOut' })
+  m.camera({ far: 9.4, turn: -5 }, { at: 3.5, dur: D - 3.5, ease: 'sine.out' })
+})
+</script>

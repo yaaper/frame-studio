@@ -1,7 +1,7 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import type { Idea, LibraryItem } from '../../../shared/api'
 import { FORMATS, MAX_SECONDS, MIN_SECONDS } from '../../../shared/model'
-import { STYLES, type VideoStyle } from '../../../shared/styles'
+import { FAMILIES, findLooks, STYLES, type VideoStyle } from '../../../shared/styles'
 import { attempt, call } from '../lib/bridge'
 import { calm } from '../lib/place'
 import { blankDraft, get, goSettings, openProject, pickLook, set, setDraft, setWeb, toast, useStudio, type Draft } from '../lib/store'
@@ -91,15 +91,22 @@ export function LengthPicker() {
 }
 export function LookPicker({ onPick }: { onPick?: (s: VideoStyle) => void }) {
   const style = useStudio((s) => s.draft.style)
+  const [family, setFamily] = useState('')
+  const box = useRef<HTMLDivElement>(null)
+  // The one that is chosen may be further down in the list. Only the list moves, never the page.
+  useEffect(() => { const b = box.current; const on = b?.querySelector<HTMLElement>('[data-on]'); if (b && on) b.scrollTop = on.offsetTop - b.offsetTop - 4 }, [family])
   return (
-    <div className="looks" role="radiogroup" aria-label="Look">
-      {STYLES.map((s) => (
+    <div className="field">
+      <div className="look-line"><span className="field-name">Look</span><Select label="Kind of look" value={family} onChange={setFamily}><option value="">All kinds ({STYLES.length})</option>{FAMILIES.map((f) => <option key={f} value={f}>{f}</option>)}</Select></div>
+    <div className="looks" role="radiogroup" aria-label="Look" ref={box}>
+      {findLooks('', family).map((s) => (
         <label key={s.id} className="look" data-on={s.id === style || undefined}>
           <input type="radio" name="look" checked={s.id === style} onChange={() => { pickLook(s.id); onPick?.(s) }} />
           <img src={lookUrl(s.id, 'thumb.jpg')} alt="" width={54} height={96} />
           <span>{s.name}</span>
         </label>
       ))}
+    </div>
     </div>
   )
 }

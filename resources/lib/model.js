@@ -25,6 +25,7 @@
   const lookAt = (e, t, up = [0, 1, 0]) => { const z = unit(sub(e, t)); const x = unit(cross(Math.abs(dot(z, up)) > 0.999 ? [0, 0, 1] : up, z)); const y = cross(z, x); return new Float32Array([x[0], y[0], z[0], 0, x[1], y[1], z[1], 0, x[2], y[2], z[2], 0, -dot(x, e), -dot(y, e), -dot(z, e), 1]) }
   const lens = (fov, aspect, n, f) => { const k = 1 / Math.tan((fov * RAD) / 2); return new Float32Array([k / aspect, 0, 0, 0, 0, k, 0, 0, 0, 0, (f + n) / (n - f), -1, 0, 0, (2 * f * n) / (n - f), 0]) }
   const flat = (s, n, f) => new Float32Array([1 / s, 0, 0, 0, 0, 1 / s, 0, 0, 0, 0, -2 / (f - n), 0, 0, 0, -(f + n) / (f - n), 1])
+  const FLIP = new Float32Array([1, 0, 0, 0, 0, -1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1])
   const tints = {}
   const brush = document.createElement('canvas').getContext('2d', { willReadFrequently: true })
   /** Any CSS colour as linear light. */
@@ -206,14 +207,14 @@ else if(kind==8){vec2 q=f/vec2(.225,.075);q.x+=.5*mod(floor(q.y),2.);vec2 e=frac
 else if(kind==9){vec2 q=f/max(.05,X.w);vec2 e=fract(q),i=floor(q);float z=smoothstep(0.,.025,min(min(e.x,1.-e.x),min(e.y,1.-e.y)));col*=mix(.45,.9+.18*h2(i+s),z);bump=z*.003;ro=mix(.9,ro,z);}
 else if(kind==10){float w=max(.06,X.w);float i=floor(f.y/w);float o=h1(i+s)*3.;float j=floor((f.x+o)/1.7);float e=min(fract(f.y/w),1.-fract(f.y/w))*w,e2=min(fract((f.x+o)/1.7),1.-fract((f.x+o)/1.7))*1.7;float z=smoothstep(0.,.006,min(e,e2));float r=h2(vec2(i,j)+s);float a=fb(vec3(f.x*2.+r*9.,f.y*40.,r*7.));col*=mix(.3,1.,z)*(.7+.42*r)*mix(.74,1.1,a);bump=z*.002+a*.0008;}
 else if(kind==11){float a=n3(L*90.+s),b=fb(L*5.+s);bump=a*.012;col*=.62+.5*b+.3*(a-.5);}
-if(bump!=0.){vec3 dx=dFdx(W0),dy=dFdy(W0);float bx=dFdx(bump),by=dFdy(bump);vec3 r1=cross(dy,n),r2=cross(n,dx);float de=dot(dx,r1);n=normalize(abs(de)*n-sign(de)*(bx*r1+by*r2)*X.w*0.-sign(de)*(bx*r1+by*r2));}
+if(bump!=0.){vec3 dx=dFdx(W0),dy=dFdy(W0);float bx=dFdx(bump),by=dFdy(bump);vec3 r1=cross(dy,n),r2=cross(n,dx);float de=dot(dx,r1);vec3 nb=abs(de)*n-sign(de)*(bx*r1+by*r2);if(dot(nb,nb)>1e-20)n=normalize(nb);}
 if(uHasPic>.5){vec4 t=texture(uPic,U);col*=t.rgb;if(t.a<.5&&K.a>.99)discard;gl*=dot(t.rgb,vec3(.33));if(K.a<=.99)pa=t.a;}
-if(kind==12){float nv=abs(dot(n,v)),s=smoothstep(-.25,.5,dot(n,uSunD));float e=pow(1.-nv,2.2)*smoothstep(0.,.42,nv)*s*2.4;vec3 q=col*gl*e;float mx=max(q.r,max(q.g,q.b));O=vec4(q/(1.+mx)/max(.001,min(e,1.)),clamp(e,0.,1.));return;}
+if(kind==12){float nv=min(abs(dot(n,v)),1.),s=smoothstep(-.25,.5,dot(n,uSunD));float e=pow(1.-nv,2.2)*smoothstep(0.,.42,nv)*s*2.4;vec3 q=col*gl*e;float mx=max(q.r,max(q.g,q.b));O=vec4(q/(1.+mx)/max(.001,min(e,1.)),clamp(e,0.,1.));return;}
 if(cap){n=uCutN;col=(X.x>1.5?uCutC2:uCutC)*(.97+.05*fb(W*30.));ro=.85;me=0.;gl=0.;}
-float a=max(.03,ro*ro),nv=max(dot(n,v),.02);vec3 f0=mix(vec3(.04),col,me),dc=col*(1.-me);vec3 o=vec3(0.);
-{vec3 l=uSunD;float nl=dot(n,l);if(uToon>0.)nl=smoothstep(0.,.12,nl)*.75+smoothstep(.45,.6,nl)*.25;if(nl>0.){float sh=shade(uSunS,uSunM,W,g,uSoft.x,uSoft.y*(1.7-nl));vec3 h=normalize(l+v);float nh=max(dot(n,h),0.),d=nh*nh*(a*a-1.)+1.;float sp=a*a/(3.1416*d*d)*.25/mix(nv,1.,.4);vec3 fr=f0+(1.-f0)*pow(1.-max(dot(h,v),0.),5.);o+=uSunC*nl*sh*(dc+fr*min(sp,14.)*uGloss);}}
+float a=max(.03,ro*ro),nv=clamp(dot(n,v),.02,1.);vec3 f0=mix(vec3(.04),col,me),dc=col*(1.-me);vec3 o=vec3(0.);
+{vec3 l=uSunD;float nl=dot(n,l);if(uToon>0.)nl=smoothstep(0.,.12,nl)*.75+smoothstep(.45,.6,nl)*.25;if(nl>0.){float sh=shade(uSunS,uSunM,W,g,uSoft.x,uSoft.y*(1.7-nl));vec3 h=normalize(l+v);float nh=max(dot(n,h),0.),d=nh*nh*(a*a-1.)+1.;float sp=a*a/(3.1416*d*d)*.25/mix(nv,1.,.4);vec3 fr=f0+(1.-f0)*pow(1.-clamp(dot(h,v),0.,1.),5.);o+=uSunC*nl*sh*(dc+fr*min(sp,14.)*uGloss);}}
 for(int i=0;i<uLamps;i++){vec3 q=uLP[i].xyz-W;float d=length(q);vec3 l=q/d;float nl=dot(n,l);float w=uLA[i].w<-1.5?1.:smoothstep(uLA[i].w,mix(uLA[i].w,1.,.35),dot(-l,uLA[i].xyz));if(nl<=0.||w<=0.)continue;float fa=pow(clamp(1.-pow(d/uLP[i].w,4.),0.,1.),2.)/(d*d+.06);
-float sh=1.;if(i==0&&uSpotOn==1)sh=shade(uSpotS,uSpotM,W,g,uSoft.z/max(d,.3),uSoft.w*(1.+d)*(1.6-nl));vec3 h=normalize(l+v);float nh=max(dot(n,h),0.),e=nh*nh*(a*a-1.)+1.;float sp=a*a/(3.1416*e*e)*.25/mix(nv,1.,.4);vec3 fr=f0+(1.-f0)*pow(1.-max(dot(h,v),0.),5.);o+=uLC[i].rgb*fa*w*nl*sh*(dc+fr*min(sp,10.)*uGloss);}
+float sh=1.;if(i==0&&uSpotOn==1)sh=shade(uSpotS,uSpotM,W,g,uSoft.z/max(d,.3),uSoft.w*(1.+d)*(1.6-nl));vec3 h=normalize(l+v);float nh=max(dot(n,h),0.),e=nh*nh*(a*a-1.)+1.;float sp=a*a/(3.1416*e*e)*.25/mix(nv,1.,.4);vec3 fr=f0+(1.-f0)*pow(1.-clamp(dot(h,v),0.,1.),5.);o+=uLC[i].rgb*fa*w*nl*sh*(dc+fr*min(sp,10.)*uGloss);}
 float up=n.y*.5+.5;vec3 am=mix(uSoil,uSky,up);o+=dc*am;vec3 fr=f0+(max(vec3(1.-ro),f0)-f0)*pow(1.-nv,5.);o+=fr*room(reflect(-v,n),ro)*mix(1.,.35,ro)*(K.a<.99?1.6:1.);
 o+=col*gl;float al2=K.a;if(al2<.99){float e=dot(fr,vec3(.33));al2=clamp(al2+e*1.4+dot(o,vec3(.05))*0.,0.,1.);}
 float d=length(uEye-W);float fo=uFog.x>0.?(1.-exp(-pow(max(0.,d-uFog.y)*uFog.x,1.5)))*clamp(1.-(W.y-uFog.z)*uFog.w,0.,1.):0.;vec2 sc=gl_FragCoord.xy/uSize;o=mix(o,back(sc),fo);
@@ -233,7 +234,7 @@ O=vec4(clamp(1.-o/14.*2.1,0.,1.),-p.z/uNF.y,0.,1.);}`],
     calm: [FULL, `in vec2 S;out vec4 O;uniform sampler2D uA;uniform vec2 uPx;void main(){vec2 c=texture(uA,S).rg;float o=0.,w=0.;for(int i=-2;i<=2;i++)for(int j=-2;j<=2;j++){vec2 q=texture(uA,S+vec2(i,j)*uPx).rg;float k=1./(1.+abs(q.g-c.g)/max(c.g,.0001)*60.);o+=q.r*k;w+=k;}O=vec4(o/w,c.g,0.,1.);}`],
     // Everything out of focus becomes a disc. What lies in front may spread over what is behind, never the other way round.
     lens: [FULL, `in vec2 S;out vec4 O;${DEEP}uniform sampler2D uC;uniform vec2 uPx;uniform vec3 uFocus;float coc(float d){return clamp(abs(d-uFocus.x)/d*uFocus.y,0.,uFocus.z);}
-void main(){float d=far(S),c=coc(d);vec3 q=texture(uC,S).rgb;q/=max(.02,1.-max(q.r,max(q.g,q.b)));vec3 o=q;float t=1.,r=1.,a=0.;for(int i=0;i<70;i++){a+=2.39996;r+=1./r;if(r>uFocus.z)break;vec2 s=S+vec2(cos(a),sin(a))*uPx*r;vec3 e=texture(uC,s).rgb;e/=max(.02,1.-max(e.r,max(e.g,e.b)));float z=far(s),k=coc(z);if(z>d)k=min(k,c*2.);float m=smoothstep(r-.7,r+.7,k);o+=mix(o/t,min(e,vec3(30.)),m);t+=1.;}
+void main(){float d=far(S),c=coc(d);vec3 q=texture(uC,S).rgb;q/=max(.02,1.-max(q.r,max(q.g,q.b)));vec3 o=q;float t=1.,r=1.,a=0.;for(int i=0;i<70;i++){a+=2.39996;r+=1./r;if(r>uFocus.z)break;vec2 s=S+vec2(cos(a),sin(a))*uPx*r;vec3 e=texture(uC,s).rgb;e/=max(.02,1.-max(e.r,max(e.g,e.b)));float z=far(s),k=coc(z);if(z>d)k=min(k,c*2.);float m=smoothstep(r-.7,r+.7,k);o+=mix(o/t,min(e,vec3(9.)),m);t+=1.;}
 o/=t;O=vec4(o/(1.+max(o.r,max(o.g,o.b))),c/uFocus.z);}`],
     glow: [FULL, 'in vec2 S;out vec4 O;uniform sampler2D uC;uniform vec2 uPx;uniform float uFrom;void main(){vec3 o=vec3(0.);for(int i=-1;i<=1;i+=2)for(int j=-1;j<=1;j+=2){vec3 q=texture(uC,S+vec2(i,j)*uPx).rgb;if(uFrom>0.){q/=max(.02,1.-max(q.r,max(q.g,q.b)));q*=smoothstep(uFrom,uFrom*2.2,max(q.r,max(q.g,q.b)));q=min(q,vec3(12.));}o+=q*.25;}O=vec4(o,1.);}'],
     spread: [FULL, 'in vec2 S;out vec4 O;uniform sampler2D uC;uniform vec2 uPx;void main(){vec3 o=texture(uC,S).rgb*.196;for(int i=1;i<5;i++){float w=i==1?.175:i==2?.121:i==3?.065:.041;o+=(texture(uC,S+uPx*float(i)*1.5).rgb+texture(uC,S-uPx*float(i)*1.5).rgb)*w;}O=vec4(o,1.);}'],
@@ -353,7 +354,7 @@ O=vec4(c,1.);}`]
   }
   /** Sets of light that work. A scene picks one and changes what it needs. */
   const LIGHT = {
-    day: { sun: { from: [5, 8, 6], color: '#fff1da', power: 3, soft: 0.05 }, sky: '#b9d2f0', soil: '#8d7a66', fill: 0.62, back: ['#c4d6e2', '#e9e4d8'] },
+    day: { sun: { from: [5, 8, 6], color: '#fff1da', power: 2.5, soft: 0.05 }, sky: '#b9d2f0', soil: '#8d7a66', fill: 0.54, back: ['#c4d6e2', '#e9e4d8'] },
     evening: { sun: { from: [8, 3.4, 3], color: '#ffb46b', power: 3.4, soft: 0.09 }, sky: '#8e8fc4', soil: '#6d4a42', fill: 0.42, back: ['#5a5480', '#e8a275'] },
     night: { sun: { from: [-5, 8, 4], color: '#8fb0ff', power: 0.75, soft: 0.1 }, sky: '#33477e', soil: '#1b1a2c', fill: 0.42, back: ['#070b18', '#121a30'] },
     lamp: { sun: { from: [-4, 9, 5], color: '#a9bcf5', power: 0.95, soft: 0.2 }, sky: '#7c8ab5', soil: '#6a5348', fill: 0.56, back: ['#0d0f18', '#1b1d29'] },
@@ -381,7 +382,7 @@ O=vec4(c,1.);}`]
     const before = []
     // Numbers of all of these can be moved on the timeline.
     const sun = Object.assign({}, base.sun, opt.sun)
-    const world = { fill: base.fill, back: base.back, sky: base.sky, soil: base.soil, halo: 0, haloAt: 0.5, horizon: [0.1, 0.9], fog: 0, fogFrom: 0, fogTop: 0, fogThin: 0, glow: 0.5, corners: 1, reach: 0.35, bright: 1, colour: 1.04, contrast: 0.25, edges: 0.32, grain: 0.035, tint: '#ffffff', gloss: 1, line: 0, lineFrom: 0.02, ink: '#1a1512', cut: null, cutColor: '#c9563c', cutColor2: '#e0a93a', pixels: 0, shades: 0, snap: 0, facets: false, toon: 0, print: 0, margin: 14, hard: 1.35, keep: 0, paper: '#f6f1e4', dark: '#181614', ...opt.world }
+    const world = { fill: base.fill, back: base.back, sky: base.sky, soil: base.soil, halo: 0, haloAt: 0.5, horizon: [0.1, 0.9], fog: 0, fogFrom: 0, fogTop: 0, fogThin: 0, glow: 0.5, corners: 1, reach: 0.35, bright: 1, colour: 1.04, contrast: 0.25, edges: 0.32, grain: 0.035, tint: '#ffffff', gloss: 1, line: 0, lineFrom: 0.02, wet: 0, ink: '#1a1512', cut: null, cutColor: '#c9563c', cutColor2: '#e0a93a', pixels: 0, shades: 0, snap: 0, facets: false, toon: 0, print: 0, margin: 14, hard: 1.35, keep: 0, paper: '#f6f1e4', dark: '#181614', ...opt.world }
     const cam = { lx: 0, ly: 0.8, lz: 0, far: 9, turn: 24, up: 24, fov: 28, roll: 0, focus: 0, blur: opt.blur == null ? 0.35 : opt.blur, shake: 0 }
     const polar = (to, was) => {
       const v = {}
@@ -405,7 +406,8 @@ O=vec4(c,1.);}`]
       if (n.pivot) { const [a, b, c] = n.pivot; for (let k = 0; k < 3; k++) m[12 + k] += [a, b, c][k] - (m[k] * a + m[4 + k] * b + m[8 + k] * c) }
       return n.in ? mul(place(n.in), m) : m
     }
-    const add = (s, o, more) => {
+    const add = (s, given, more) => {
+      const o = Object.fromEntries(Object.entries(given).filter(([, v]) => v !== undefined))
       const stuff = o.stuff ? known('stuff', o.stuff, STUFF) : STUFF.plain
       const n = Object.assign({ x: 0, y: 0, z: 0, turn: 0, tip: 0, lean: 0, grow: 1, sx: 1, sy: 1, sz: 1, color: '#d8d2c4', glow: 0, clear: o.stuff === 'glass' ? 0.12 : 1, rough: stuff[0], metal: stuff[1], show: 1, shadow: o.stuff !== 'glass', cut: false }, more, o, { shape: s, kind: stuff[2], seed: (nodes.length * 7.13 + seed) % 61, along: 0, size: o.size || 0.3 })
       if (o.along === 'y') n.along = 1; else if (o.along === 'z') n.along = 2
@@ -484,7 +486,7 @@ O=vec4(c,1.);}`]
       /** A thin card that shows a picture on its front: signs, photographs, screens, letters. */
       card: (o) => { const [w, h] = [o.w ?? 1, o.h ?? 1]; return add(shape(`card ${w} ${h}`, (put) => quad(put, [[-w / 2, 0, 0], [0, 0, 1], 0, 0], [[w / 2, 0, 0], [0, 0, 1], 1, 0], [[w / 2, h, 0], [0, 0, 1], 1, 1], [[-w / 2, h, 0], [0, 0, 1], 0, 1])), Object.assign({ stuff: 'card' }, o, withPaint(o, w, h))) },
       ground: (o = {}) => add(boxShape(o.w ?? 60, 0.1, o.d ?? 60, 0), Object.assign({ y: -0.1, wide: true, stuff: 'plain' }, o)),
-      land: (o) => add(landShape(`${ctx.id} ${nodes.length}`, o.w ?? 20, o.d ?? 20, o.points ?? 60, o.height, o.paintBy || (() => '#ffffff')), Object.assign({ wide: true, color: '#ffffff', stuff: 'plaster' }, o)),
+      land: (o) => add(landShape(`${ctx.id} ${nodes.length}`, o.w ?? 20, o.d ?? 20, o.points ?? 60, o.height, o.paintBy || (() => '#ffffff')), Object.assign({ wide: true, color: '#ffffff', stuff: 'plaster' }, o, withPaint(o, o.w ?? 20, o.d ?? 20))),
       /** A world: paint(g, w, h) draws its map, longitude across and latitude up. `air` is the colour of its glowing edge. */
       globe: (o) => { const n = m.group({ name: o.name, x: o.x, y: o.y, z: o.z, turn: o.turn, tip: o.tip, lean: o.lean, in: o.in, grow: o.grow }); const r = o.r ?? 1; const p = paint(0, o.sharp || 1536, (o.sharp || 1536) / 2, o.paint); n.ball = add(globeShape(r), Object.assign({ color: '#ffffff', rough: 0.95, glow: o.glow || 0, shadow: o.shadow, in: n }, { picture: p })); if (o.air) add(globeShape(r * 1.035), { color: o.air, stuff: 'air', glow: o.airPower || 1, clear: 0.5, shadow: false, in: n }); return n },
       /** Light that comes from a place. With `aim` it is a cone. The first one with `shadow` throws a soft shadow. */
@@ -501,9 +503,9 @@ O=vec4(c,1.);}`]
       pin: (sel, on, o = {}) => {
         const el = typeof sel === 'string' ? ctx.$(sel) : sel
         if (!el) throw new Error(`Nothing matches "${sel}" to pin`)
-        const s = Object.assign({ dx: 0, dy: 0, p: o.at == null ? 1 : 0, color: '#ffffff', width: 3, dot: 7 }, o)
+        const s = Object.assign({ dx: 0, dy: 0, p: o.at > 0 ? 0 : 1, color: '#ffffff', width: 3, dot: 7 }, o)
         el.style.position = 'absolute'; el.style.left = '0'; el.style.top = '0'
-        if (o.at != null) { tl.fromTo(s, { p: 0 }, { p: 1, duration: o.dur || 0.5, ease: 'power2.out' }, o.at); tl.fromTo(el, { opacity: 0 }, { opacity: 1, duration: 0.25 }, o.at + (o.dur || 0.5) * 0.7) }
+        if (o.at > 0) { tl.fromTo(s, { p: 0 }, { p: 1, duration: o.dur || 0.5, ease: 'power2.out' }, o.at); tl.fromTo(el, { opacity: 0 }, { opacity: 1, duration: 0.25 }, o.at + (o.dur || 0.5) * 0.7) }
         if (o.out != null) { tl.to(s, { p: 0, duration: 0.25 }, o.out); tl.to(el, { opacity: 0, duration: 0.2 }, o.out) }
         pins.push({ el, on, s })
         return s
@@ -542,9 +544,11 @@ O=vec4(c,1.);}`]
       for (const n of nodes) { if (!n.shape || n.show < 0.5) continue; let up = n.in; let on = true; while (up) { if (up.show < 0.5) { on = false; break } up = up.in } if (on && n.clear > 0.004) list.push({ n, a: place(n) }) }
       const V = view(now); see = V.both
       if (handles.length) list = byHand(list, V)
+      // A wet street: everything once more, upside down under a ground that can be seen through a little.
+      if (world.wet) list = list.concat(list.filter(({ n, a }) => !n.wide && a[13] > -0.05).map((x) => ({ ...x, a: mul(FLIP, x.a), flip: true })))
       // Alike things are drawn together. What can be seen through comes last, from far to near.
       const groups = new Map(); const glass = []
-      for (const x of list) { const { n } = x; if (x.clear === undefined) x.clear = n.clear; if (x.clear < 0.995) { glass.push(x); continue } const key = `${n.shape.id}|${n.picture ? n.picture.id : ''}|${n.cut ? 1 : 0}`; if (!groups.has(key)) groups.set(key, []); groups.get(key).push(x) }
+      for (const x of list) { const { n } = x; if (x.clear === undefined) x.clear = n.clear; if (x.clear < 0.995) { glass.push(x); continue } const key = `${n.shape.id}|${n.picture ? n.picture.id : ''}|${n.cut ? 1 : 0}|${x.flip ? 1 : 0}`; if (!groups.has(key)) groups.set(key, []); groups.get(key).push(x) }
       const deep = (x) => { const a = x.a; return Math.hypot(a[12] - V.eye[0], a[13] - V.eye[1], a[14] - V.eye[2]) }
       glass.sort((a, b) => deep(b) - deep(a))
       const runs = [...groups.values(), ...glass.map((x) => [x])]
@@ -558,7 +562,7 @@ O=vec4(c,1.);}`]
           at++
         }
         const n = l[0].n
-        return { x: gpu(n.shape), first, count: l.length, cut: !!n.cut && !!world.cut, pic: n.picture, clear: l[0].clear < 0.995, some: l.some((q) => q.n.shadow !== false) }
+        return { x: gpu(n.shape), first, count: l.length, cut: !!n.cut && !!world.cut, pic: n.picture, clear: l[0].clear < 0.995, some: !l[0].flip && l.some((q) => q.n.shadow !== false) }
       })
       g.bindBuffer(g.ARRAY_BUFFER, G.feed); g.bufferData(g.ARRAY_BUFFER, data, g.DYNAMIC_DRAW)
       const run = (b) => { g.bindVertexArray(b.x.v); g.bindBuffer(g.ARRAY_BUFFER, G.feed); for (let i = 0; i < 6; i++) g.vertexAttribPointer(4 + i, 4, g.FLOAT, false, 96, b.first * 96 + i * 16); g.drawArraysInstanced(g.TRIANGLES, 0, b.x.count, b.count) }

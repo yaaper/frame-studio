@@ -16,7 +16,7 @@
 
   // ---- people ------------------------------------------------------------------------------------
   // Angles in degrees. Limbs: 0 hangs down, positive swings forward. `out` lifts an arm to the side.
-  const REST = { armL: [4, 10], armR: [4, 10], outL: 7, outR: 7, legL: [0, 0], legR: [0, 0], wideL: 3, wideR: 3, nod: 0, look: 0, tilt: 0, lean: 0, side: 0, twist: 0, lift: 0 }
+  const REST = { armL: [4, 10], armR: [4, 10], outL: 7, outR: 7, legL: [0, 0], legR: [0, 0], wideL: 3, wideR: 3, nod: 0, look: 0, tilt: 0, lean: 0, side: 0, twist: 0, lift: 0, eyeX: 0, eyeY: 0, brow: 0 }
   const POSES = {
     stand: {}, relaxed: { armL: [8, 28], armR: [-4, 16], legL: [6, 4], legR: [-4, 2], side: 2, tilt: 3 },
     sit: { legL: [84, 84], legR: [84, 84], armL: [28, 52], armR: [28, 52], lean: 2 }, sitSlump: { legL: [82, 78], legR: [86, 88], lean: 20, nod: 28, armL: [34, 40], armR: [30, 46] },
@@ -24,6 +24,8 @@
     carry: { armL: [46, 62], armR: [46, 62], outL: 4, outR: 4, lean: -5 }, slump: { lean: 16, nod: 34, armL: [12, 8], armR: [12, 8] }, lookUp: { nod: -34, lean: -5 }, lookBack: { look: 70, twist: 24 }, hips: { armL: [-14, 92], armR: [-14, 92], outL: 46, outR: 46 },
     kneel: { legL: [88, 92], legR: [2, 92], lean: 8 }, crouch: { legL: [98, 122], legR: [84, 118], lean: 26, armL: [48, 40], armR: [48, 40], nod: -14 }, scared: { armL: [66, 104], armR: [66, 104], lean: -11, nod: -5, legL: [10, 14], legR: [-14, 10] }, lie: { }, push: { armL: [80, 16], armR: [80, 16], lean: 24, legL: [32, 28], legR: [-24, 8] }, phone: { armR: [42, 132], outR: 26, nod: 6 }, write: { armR: [46, 58], armL: [40, 62], nod: 30, lean: 10, legL: [84, 84], legR: [84, 84] }, creep: { lean: 24, legL: [38, 48], legR: [-8, 34], armL: [36, 64], armR: [22, 70], nod: -12 }
   }
+  /** What people can be made of. Those without legs hop. */
+  const BODIES = { figure: {}, clay: { stuff: 'clay', fat: 1.4, head: 0.185, leg: 0.29, eyes: 1 }, peg: { stuff: 'paint', head: 0.2, bare: true, sh: 0.62 }, match: { stuff: 'paint', head: 0.2, bare: true, sh: 0.83, wide: 0.1, eyes: 1.25 } }
   const FLAT = ['armL', 'armR', 'legL', 'legR']
   const spread = (p) => { const o = {}; for (const [k, v] of Object.entries(p)) if (FLAT.includes(k)) { o[`${k}0`] = v[0]; o[`${k}1`] = v[1] } else o[k] = v; return o }
 
@@ -34,14 +36,16 @@
     const c = Object.assign({ skin: '#d9a37e', shirt: '#3f6f8f', trousers: '#2b3040', shoes: '#1d1a1a', hairColor: '#3a2a20', accent: '#b8402c', hair: 'short', hat: 'none', outfit: 'shirt', extras: [], girth: 1, tall: 1.72 }, cast)
     c.sleeve = c.sleeve || c.shirt; c.hatColor = c.hatColor || c.trousers
     const k = c.tall / 1.72 * (opt.size || 1); const seg = opt.sides || 20; const f = c.girth
-    const st = Object.assign({ x: 0, y: 0, z: 0, turn: 0, gone: 0, going: 0, gripL: 0, gripR: 0, gLx: 0, gLy: 0, gLz: 0, gRx: 0, gRy: 0, gRz: 0, show: 1 }, spread(REST), spread(POSES[opt.pose] || {}), { x: opt.x || 0, y: opt.y || 0, z: opt.z || 0, turn: opt.turn || 0 })
-    if (opt.pose && !POSES[opt.pose]) kit.known('pose', opt.pose, POSES)
+    const st = Object.assign({ x: 0, y: 0, z: 0, turn: 0, gone: 0, going: 0, gripL: 0, gripR: 0, gLx: 0, gLy: 0, gLz: 0, gRx: 0, gRy: 0, gRz: 0, show: 1 }, spread(REST), spread(typeof opt.pose === 'object' ? opt.pose : POSES[opt.pose] || {}), { x: opt.x || 0, y: opt.y || 0, z: opt.z || 0, turn: opt.turn || 0 })
+    if (typeof opt.pose === 'string' && !POSES[opt.pose]) kit.known('pose', opt.pose, POSES)
     const root = m.group({ name: opt.name || who, in: opt.in, x: st.x, y: st.y, z: st.z, turn: st.turn, tone: c.shirt })
-    const mat = opt.stuff || c.stuff || 'paint'; const cloth = opt.stuff || c.stuff || 'cloth'
+    const body = opt.body || c.body || 'figure'; const Y = kit.known('body', body, BODIES); const fat = Y.fat || 1
+    const mat = opt.stuff || c.stuff || Y.stuff || 'paint'; const cloth = opt.stuff || c.stuff || Y.stuff || 'cloth'
     const part = (kind, o) => m[kind](Object.assign({ in: root, sides: seg }, o))
     // Sizes in metres for somebody of 1.72. Head, hands and feet are a little large, so that they can be read from far away.
-    const S = { hip: 0.09 * f, thigh: 0.41, shin: 0.41, foot: 0.075, body: 0.5, wide: 0.185 * (0.6 + 0.4 * f), arm: 0.28, fore: 0.25, neck: 0.07, head: 0.135 }
-    const limb = (r, r2, l, color, stuff = cloth) => part('bar', { r: r * k, r2: r2 * k, h: l * k, color, stuff })
+    const S = { hip: 0.09 * f, thigh: 0.41, shin: 0.41, foot: 0.075, body: 0.5, wide: Y.wide || 0.185 * (0.6 + 0.4 * f), arm: body === 'match' ? 0.36 : 0.28, fore: body === 'match' ? 0.34 : 0.25, neck: 0.07, head: Y.head || 0.135, sh: Y.sh || 0.43 }
+    if (Y.leg) S.thigh = S.shin = Y.leg
+    const limb = (r, r2, l, color, stuff = cloth) => part('bar', { r: r * k * fat, r2: r2 * k * fat, h: l * k, color, stuff })
     const legs = c.outfit === 'dress' ? c.skin : c.trousers
     const N = {
       thighL: limb(0.082 * f, 0.062, S.thigh, legs), thighR: limb(0.082 * f, 0.062, S.thigh, legs), shinL: limb(0.062, 0.052, S.shin, legs), shinR: limb(0.062, 0.052, S.shin, legs),
@@ -49,27 +53,45 @@
       armL: limb(0.06, 0.05, S.arm, c.sleeve), armR: limb(0.06, 0.05, S.arm, c.sleeve), foreL: limb(0.05, 0.042, S.fore, c.sleeve), foreR: limb(0.05, 0.042, S.fore, c.sleeve),
       handL: part('ball', { r: 0.056 * k, color: c.gloves || c.skin, stuff: 'skin' }), handR: part('ball', { r: 0.056 * k, color: c.gloves || c.skin, stuff: 'skin' })
     }
+    if (body === 'match') for (const s of ['L', 'R']) for (const [n, r] of [[N[`arm${s}`], 0.024], [N[`fore${s}`], 0.02]]) { n.sx = n.sz = r / 0.055; n.color = c.arms || '#1d1a19'; n.kind = 0 }
+    if (body === 'match') for (const s of ['L', 'R']) { N[`hand${s}`].grow = 1.15; N[`hand${s}`].color = c.gloves || '#f4ecdc' }
+    if (Y.bare) for (const n of ['thigh', 'shin', 'foot', ...(body === 'peg' ? ['arm', 'fore', 'hand'] : [])]) for (const s of ['L', 'R']) N[n + s].show = 0
     // The body is turned on a lathe and pressed flat. Its own group bends at the hips.
     const chest = m.group({ in: root })
     const inChest = (kind, o) => m[kind](Object.assign({ in: chest, sides: seg + 8 }, o))
-    const coat = ['coat', 'uniform', 'labcoat', 'robe'].includes(c.outfit); const dress = c.outfit === 'dress'
-    inChest('turned', { profile: [[0, -0.09], [0.12 * f, -0.08], [0.158 * f, 0], [0.148 * f, 0.14], [0.172 * (0.5 + 0.5 * f), 0.36], [0.16, 0.45], [0.09, 0.515], [0.05, 0.54], [0, 0.545]].map((p) => p.map((v) => +(v * k).toFixed(4))), crease: 89, sz: 0.72, sx: 1.08, color: c.shirt, stuff: cloth })
-    if (coat || dress) { const drop = c.outfit === 'uniform' ? 0.16 : dress || c.outfit === 'coat' ? 0.42 : 0.5; inChest('turned', { profile: [[0.17 * f + (dress ? 0.1 : 0.05), -drop], [0.166 * f, 0.02], [0.15 * f, 0.15]].map((p) => p.map((v) => +(v * k).toFixed(4))), crease: 89, sz: 0.84, sx: 1.04, color: c.shirt, stuff: cloth }) }
-    if (c.outfit === 'suit' || coat) { inChest('slab', { points: [[-0.05, 0.5], [0.05, 0.5], [0, 0.27]].map((p) => p.map((v) => +(v * k).toFixed(4))), d: 0.02 * k, z: 0.115 * k, tip: 4, color: c.under || '#e9e2d2', stuff: cloth }); inChest('slab', { points: [[-0.016, 0.48], [0.016, 0.48], [0.022, 0.32], [0, 0.29], [-0.022, 0.32]].map((p) => p.map((v) => +(v * k).toFixed(4))), d: 0.016 * k, z: 0.124 * k, tip: 4, color: c.accent, stuff: cloth }) }
-    if (coat || c.outfit === 'suit') for (const y of [0.05, 0.15, 0.25]) inChest('ball', { r: 0.013 * k, x: 0.012 * k, y: y * k, z: 0.118 * f * k, color: c.outfit === 'uniform' ? '#d9b25a' : '#1c1917', stuff: c.outfit === 'uniform' ? 'gold' : 'plastic', sides: 10 })
-    if (c.outfit === 'apron') inChest('slab', { points: [[-0.12, -0.3], [0.12, -0.3], [0.12, 0.1], [0.07, 0.34], [-0.07, 0.34], [-0.12, 0.1]].map((p) => p.map((v) => +(v * k).toFixed(4))), d: 0.02 * k, z: 0.125 * k, color: c.accent, stuff: cloth })
-    if (coat || c.belt) inChest('turned', { profile: [[0.166 * f, 0.02], [0.17 * f, 0.03], [0.168 * f, 0.075], [0.16 * f, 0.08]].map((p) => p.map((v) => +(v * k).toFixed(4))), sz: 0.8, sx: 1.06, color: '#2a1e17', stuff: 'leather' })
-    if (c.extras.includes('scarf')) inChest('tube', { points: Array.from({ length: 10 }, (_, i) => { const a = (i / 10) * Math.PI * 2; return [Math.cos(a) * 0.088 * k, (0.53 + Math.sin(a * 2) * 0.01) * k, Math.sin(a) * 0.08 * k] }), closed: true, r: 0.034 * k, color: c.accent, stuff: cloth })
+    const dressed = !Y.bare
+    if (body === 'peg') { const w = (l) => l.map((p) => p.map((v) => +(v * k).toFixed(4))); inChest('turned', { profile: w([[0, 0], [0.19, 0], [0.215, 0.03], [0.2, 0.3], [0.185, 0.36]]), color: c.trousers, stuff: mat, rough: 0.3 }); inChest('turned', { profile: w([[0.187, 0.36], [0.19, 0.5], [0.175, 0.68], [0.11, 0.8], [0, 0.82]]), color: c.shirt, stuff: mat, rough: 0.3 }); inChest('turned', { profile: w([[0.19, 0.345], [0.197, 0.36], [0.19, 0.375]]), color: c.accent, stuff: mat, rough: 0.3 }) }
+    if (body === 'match') { const a = 0.15 * k; inChest('box', { w: a, h: 1.12 * k, d: a, color: c.wood || '#dcb67f', stuff: 'wood', along: 'y', round: 0.008 }); if (c.outfit !== 'none') { inChest('box', { w: a * 1.09, h: 0.52 * k, d: a * 1.09, y: 0.44 * k, color: c.shirt, stuff: 'cloth', round: 0.012 }); inChest('slab', { points: [[-0.05, 0.96], [0.05, 0.96], [0, 0.72]].map((p) => p.map((v) => v * k)), d: 0.008, z: a * 0.55 + 0.002, color: c.under || '#f1e9d8', in: chest }); inChest('slab', { points: [[-0.016, 0.95], [0.016, 0.95], [0.02, 0.78], [0, 0.75], [-0.02, 0.78]].map((p) => p.map((v) => v * k)), d: 0.01, z: a * 0.55 + 0.006, color: c.accent, in: chest }); for (const y of [0.52, 0.62]) inChest('ball', { r: 0.013 * k, y: y * k, z: a * 0.56, color: '#1c1917', stuff: 'plastic', sides: 10 }) } }
+    const coat = dressed && ['coat', 'uniform', 'labcoat', 'robe'].includes(c.outfit); const dress = dressed && c.outfit === 'dress'
+    if (dressed) inChest('turned', { profile: [[0, -0.09], [0.12 * f, -0.08], [0.158 * f, 0], [0.148 * f, 0.14], [0.172 * (0.5 + 0.5 * f), 0.36], [0.16, 0.45], [0.09, 0.515], [0.05, 0.54], [0, 0.545]].map((p) => p.map((v) => +(v * k).toFixed(4))), crease: 89, sz: 0.72, sx: 1.08, color: c.shirt, stuff: cloth })
+    if (coat || dress) { const drop = c.outfit === 'uniform' ? 0.16 : dress || c.outfit === 'coat' ? 0.42 : 0.5; const over = fat > 1 ? 0.05 : 0; inChest('turned', { profile: [[0.17 * f + (dress ? 0.1 : 0.05) + over, -drop * (Y.leg ? Y.leg / 0.41 : 1)], [0.166 * f + over, 0], [0.15 * f, 0.17]].map((p) => p.map((v) => +(v * k).toFixed(4))), crease: 89, sz: 0.84, sx: 1.04, color: c.shirt, stuff: cloth }) }
+    if (dressed && (c.outfit === 'suit' || coat)) { inChest('slab', { points: [[-0.05, 0.5], [0.05, 0.5], [0, 0.27]].map((p) => p.map((v) => +(v * k).toFixed(4))), d: 0.02 * k, z: 0.115 * k, tip: 4, color: c.under || '#e9e2d2', stuff: cloth }); inChest('slab', { points: [[-0.016, 0.48], [0.016, 0.48], [0.022, 0.32], [0, 0.29], [-0.022, 0.32]].map((p) => p.map((v) => +(v * k).toFixed(4))), d: 0.016 * k, z: 0.124 * k, tip: 4, color: c.accent, stuff: cloth }) }
+    if (dressed && (coat || c.outfit === 'suit')) for (const y of [0.05, 0.15, 0.25]) inChest('ball', { r: 0.013 * k, x: 0.012 * k, y: y * k, z: 0.118 * f * k, color: c.outfit === 'uniform' ? '#d9b25a' : '#1c1917', stuff: c.outfit === 'uniform' ? 'gold' : 'plastic', sides: 10 })
+    if (dressed && c.outfit === 'apron') inChest('slab', { points: [[-0.12, -0.3], [0.12, -0.3], [0.12, 0.1], [0.07, 0.34], [-0.07, 0.34], [-0.12, 0.1]].map((p) => p.map((v) => +(v * k).toFixed(4))), d: 0.02 * k, z: 0.125 * k, color: c.accent, stuff: cloth })
+    if (coat || (dressed && c.belt)) inChest('turned', { profile: [[0.166 * f, 0.02], [0.17 * f, 0.03], [0.168 * f, 0.075], [0.16 * f, 0.08]].map((p) => p.map((v) => +(v * k).toFixed(4))), sz: 0.8, sx: 1.06, color: '#2a1e17', stuff: 'leather' })
+    const collar = { peg: 0.79, match: 1.08 }[body] || 0.53
+    if (c.extras.includes('scarf')) inChest('tube', { points: Array.from({ length: 10 }, (_, i) => { const a = (i / 10) * Math.PI * 2; const w = Y.bare ? 1.35 : 1; return [Math.cos(a) * 0.088 * k * w, (collar + Math.sin(a * 2) * 0.01) * k, Math.sin(a) * 0.08 * k * w] }), closed: true, r: 0.034 * k, color: c.accent, stuff: cloth })
     if (c.extras.includes('backpack')) inChest('box', { w: 0.28 * k, h: 0.38 * k, d: 0.16 * k, round: 0.05 * k, y: 0.08 * k, z: -0.2 * k, color: c.accent, stuff: cloth })
-    const neck = inChest('bar', { r: 0.05 * k, r2: 0.05 * k, h: S.neck * k, y: 0.5 * k, color: c.skin, stuff: 'skin' })
-    const head = m.group({ in: chest, y: (0.545 + S.neck * 0.5) * k })
+    if (dressed) inChest('bar', { r: 0.05 * k, r2: 0.05 * k, h: S.neck * k, y: 0.5 * k, color: c.skin, stuff: 'skin' })
+    const head = m.group({ in: chest, y: ({ peg: 0.76, match: 1.08 }[body] || 0.545 + S.neck * 0.5) * k })
     const inHead = (kind, o) => m[kind](Object.assign({ in: head, sides: seg + 8 }, o))
     const R = S.head * k
-    inHead('ball', { r: R, y: R * 1.02, sx: 0.88, sy: 1.12, sz: 0.95, color: c.skin, stuff: 'skin' })
-    inHead('ball', { r: R * 0.2, y: R * 0.95, z: R * 0.95, sy: 1.25, color: c.skin, stuff: 'skin', sides: 12 })
-    for (const i of [-1, 1]) inHead('ball', { r: R * 0.2, x: i * R * 0.88, y: R * 0.98, sx: 0.5, sy: 1.2, color: c.skin, stuff: 'skin', sides: 12 })
-    const eyes = opt.face === false ? [] : [-1, 1].map((i) => inHead('ball', { r: R * 0.1, x: i * R * 0.33, y: R * 1.16, z: R * 0.87, sz: 0.5, sy: 1.25, color: '#191414', stuff: 'plastic', sides: 12 }))
-    if (opt.face !== false) for (const i of [-1, 1]) inHead('box', { w: R * 0.34, h: R * 0.08, d: R * 0.1, x: i * R * 0.34, y: R * 1.4, z: R * 0.82, lean: i * -6, color: c.hairColor, round: R * 0.03 })
+    inHead('ball', { r: R, y: R * 1.02, sx: body === 'figure' ? 0.88 : 0.96, sy: body === 'match' ? 1.24 : 1.1, sz: 0.95, color: c.skin, stuff: body === 'figure' ? 'skin' : mat, rough: body === 'match' ? 0.75 : undefined })
+    if (body !== 'match') inHead('ball', { r: R * 0.2, y: R * 0.95, z: R * 0.95, sy: 1.25, color: c.skin, stuff: 'skin', sides: 12 })
+    if (body !== 'match' && body !== 'peg') for (const i of [-1, 1]) inHead('ball', { r: R * 0.2, x: i * R * 0.88, y: R * 0.98, sx: 0.5, sy: 1.2, color: c.skin, stuff: 'skin', sides: 12 })
+    const brows = []
+    // Large eyes with a pupil that looks around, for people of clay and matches.
+    const pupils = Y.eyes && opt.face !== false ? [-1, 1].map((i) => { const e = R * 0.27 * Y.eyes; inHead('ball', { r: e, x: i * R * 0.36, y: R * 1.2, z: R * 0.72, sz: 0.7, color: '#fbf7ee', stuff: 'plastic', rough: 0.2 }); const p = inHead('ball', { r: e * 0.5, x: i * R * 0.36, y: R * 1.2, z: R * 0.72 + e * 0.52, sz: 0.5, color: '#171212', stuff: 'plastic', rough: 0.1 }); return { p, x: i * R * 0.36, y: R * 1.2, z: R * 0.72 + e * 0.52, e } }) : []
+    const eyes = opt.face === false || Y.eyes ? [] : [-1, 1].map((i) => inHead('ball', { r: R * 0.1, x: i * R * 0.33, y: R * 1.16, z: R * 0.87, sz: 0.5, sy: 1.25, color: '#191414', stuff: 'plastic', sides: 12 }))
+    if (opt.face !== false) for (const i of [-1, 1]) brows.push({ i, n: inHead('box', { w: R * (Y.eyes ? 0.5 : 0.34), h: R * (Y.eyes ? 0.12 : 0.08), d: R * 0.1, x: i * R * 0.35, y: R * (Y.eyes ? 1.58 : 1.4), z: R * (Y.eyes ? (['beanie', 'helmet', 'hardhat'].includes(c.hat) ? 1.06 : 0.86) : 0.82), lean: i * -6, color: c.hairColor, round: R * 0.03 }) })
+    const browAt = R * (Y.eyes ? (['beanie', 'helmet', 'hardhat'].includes(c.hat) ? 1.5 : 1.58) : 1.4)
+    // A mouth for those with large eyes: straight, a smile, a sad one, or open. While somebody speaks it opens with the voice.
+    const lips = []; const SAY = ['flat', 'smile', 'sad', 'oh', 'laugh']; st.mouth = 0; st.talk = 0
+    if (Y.eyes && opt.face !== false && !c.extras.includes('beard')) {
+      const tall = body === 'match' ? 1.24 : 1.1; const line = (l) => inHead('tube', { points: l.map(([x, y]) => [x * R, y * R, Math.sqrt(Math.max(0.05, 0.93 - x * x * 1.05 - ((y - 1.02) / tall) ** 2)) * 0.95 * R + 0.004]), r: R * 0.045, sides: 8, color: '#2a0f0b' })
+      const up0 = body === 'match' ? 0 : 0.08
+      lips.push(line([[-0.26, 0.52 + up0], [0, 0.54 + up0], [0.26, 0.52 + up0]]), line([[-0.4, 0.66 + up0], [-0.22, 0.5 + up0], [0, 0.45 + up0], [0.22, 0.5 + up0], [0.4, 0.66 + up0]]), line([[-0.32, 0.44 + up0], [-0.17, 0.54 + up0], [0, 0.57 + up0], [0.17, 0.54 + up0], [0.32, 0.44 + up0]]), inHead('ball', { r: R * 0.17, y: R * (0.5 + up0), z: R * 0.84, sz: 0.45, sy: 1.2, color: '#2a0f0b' }), inHead('slab', { points: Array.from({ length: 13 }, (_, i) => [Math.cos(Math.PI + (i / 12) * Math.PI) * R * 0.34, Math.sin(Math.PI + (i / 12) * Math.PI) * R * 0.27]), d: R * 0.22, round: R * 0.05, y: R * (0.66 + up0), z: R * 0.86, tip: 12, color: '#6e1f1c' }))
+    }
     const covered = !['none', 'crown'].includes(c.hat)
     const cap = (deg, grow = 1.07, more = {}) => inHead('turned', Object.assign({ profile: Array.from({ length: 11 }, (_, i) => { const a = (deg + (i / 10) * (90 - deg)) * RAD; return [+(Math.max(0, Math.cos(a)) * R * grow).toFixed(4), +(Math.sin(a) * R * grow).toFixed(4)] }), crease: 89, y: R * 1.05, sx: 0.9, sy: 1.12, sz: 0.97, tip: -16, color: c.hairColor, stuff: 'cloth' }, more))
     if (c.hair !== 'none') cap(covered ? 4 : 8, covered ? 1.03 : 1.08)
@@ -91,7 +113,7 @@
     const grips = {}
     const aim = (n, a, b) => { const d = sub(b, a); const l = long(d) || 1; [n.x, n.y, n.z] = a; n.tip = Math.acos(clamp(d[1] / l, -1, 1)) / RAD; n.turn = Math.atan2(d[0], d[2]) / RAD }
     const bones = { }
-    function draw() {
+    function draw(now = 0) {
       Object.assign(root, { x: st.x, y: st.y, z: st.z, turn: st.turn, show: st.show })
       // A walk is worked out from the way that has been gone, so the feet do not slide.
       const go = st.going; const ph = (st.gone / (0.68 * k)) * Math.PI
@@ -103,19 +125,22 @@
       for (const s of ['L', 'R']) { const [a, e, w] = L[s]; const h = [(s === 'L' ? 1 : -1) * S.hip * k, 0, 0]; const kn = h.map((v, i) => v + down(a, w, S.thigh)[i]); const an = kn.map((v, i) => v + down(a - e, w, S.shin)[i]); feet[s] = { h, kn, an, a: a - e } }
       // The lower foot stands on the ground.
       const low = Math.min(feet.L.an[1], feet.R.an[1]) - S.foot * k * 0.55
-      const up = -low + st.lift
+      const up = Y.bare ? st.lift + Math.abs(Math.sin(ph)) * 0.07 * k * go : -low + st.lift
       for (const s of ['L', 'R']) {
         const q = feet[s]; for (const v of [q.h, q.kn, q.an]) v[1] += up
         aim(N[`thigh${s}`], q.h, q.kn); aim(N[`shin${s}`], q.kn, q.an)
         const n = N[`foot${s}`]; const free = clamp((q.an[1] - S.foot * k * 0.55) / 0.12, 0, 1); n.x = q.an[0]; n.y = q.an[1] - 0.045 * k; n.z = q.an[2] + 0.055 * k; n.tip = clamp(-q.a / RAD, -30, 60) * free * -0.7; n.turn = s === 'L' ? 7 : -7; n.pivot = [0, 0.04 * k, -0.05 * k]
       }
-      Object.assign(chest, { y: up, tip: st.lean, lean: -st.side, turn: st.twist + (go ? Math.sin(ph) * -5 * go : 0) })
+      Object.assign(chest, { y: up, tip: st.lean + (Y.bare ? 4 * go : 0), lean: -st.side + (Y.bare ? Math.sin(ph) * 8 * go : 0), turn: st.twist + (go ? Math.sin(ph) * -5 * go : 0) })
+      for (const q of pupils) { q.p.x = q.x + clamp(st.eyeX, -1, 1) * q.e * 0.42; q.p.y = q.y + clamp(st.eyeY, -1, 1) * q.e * 0.42; q.p.z = q.z - (Math.abs(st.eyeX) + Math.abs(st.eyeY)) * q.e * 0.1 }
+      if (lips.length) { const wide = st.talk > 0.5 ? (ctx.loud ? ctx.loud(now) : 0.35 + 0.35 * Math.sin(now * 21) * Math.sin(now * 8.3)) : 0; const on = wide > 0.12 ? 3 : Math.round(st.mouth); lips.forEach((q, i) => (q.show = i === on ? 1 : 0)); lips[3].sy = wide > 0.12 ? 0.35 + wide * 1.3 : 1.2 }
+      for (const q of brows) { q.n.lean = q.i * (-6 - st.brow * 22); q.n.y = browAt + Math.max(0, st.brow) * R * 0.14 }
       Object.assign(head, { tip: st.nod - st.lean * 0.5, turn: st.look, lean: -st.tilt })
       const T = kit.place(Object.assign({}, chest, { in: null })); const inBody = (p) => [0, 1, 2].map((j) => T[j] * p[0] + T[4 + j] * p[1] + T[8 + j] * p[2] + T[12 + j])
       const world = kit.place(root)
       const home = (p) => { const q = sub(p, [world[12], world[13], world[14]]); return [0, 1, 2].map((j) => world[j * 4] * q[0] + world[j * 4 + 1] * q[1] + world[j * 4 + 2] * q[2]) }
       for (const s of ['L', 'R']) {
-        const i = s === 'L' ? 1 : -1; const sh = inBody([i * S.wide * k, 0.43 * k, 0]); const sw = (s === 'L' ? -swing : swing) * 0.9
+        const i = s === 'L' ? 1 : -1; const sh = inBody([i * S.wide * k, S.sh * k, 0]); const sw = (s === 'L' ? -swing : swing) * 0.9
         const a = (st[`arm${s}0`] + sw - st.lean * 0.15) * RAD; const b = a + (st[`arm${s}1`] + 14 * go) * RAD; const o = st[`out${s}`] * RAD * i
         const dir = (g, l) => { const v = [Math.sin(o) * l, -Math.cos(g) * Math.cos(o) * l, Math.sin(g) * l].map((q) => q * k); const [c0, s0] = [Math.cos((st.twist) * RAD), Math.sin((st.twist) * RAD)]; return [v[0] * c0 + v[2] * s0, v[1], v[2] * c0 - v[0] * s0] }
         let el = sh.map((v, j) => v + dir(a, S.arm)[j]); let ha = el.map((v, j) => v + dir(b, S.fore)[j])
@@ -158,7 +183,19 @@
       letGo(s, { at = 0, dur = 0.4 } = {}) { tl.to(st, { [`grip${s}`]: 0, duration: dur, ease: 'power2.inOut' }, at); api[`_${s}`] = false; return api },
       /** Puts a thing into a hand. Build it in the group that comes back, around 0 0 0. */
       hold(s, { x = 0, y = 0, z = 0, turn = 0, tip = 0 } = {}) { const g = m.group({ in: root, turn, tip }); held.push({ s, g, x, y, z }); return g },
-      say({ at = 0, dur = 1 } = {}) { const n = Math.max(2, Math.round(dur * 5)); for (let i = 0; i < n; i++) tl.to(st, { nod: (i % 2 ? 1 : -1) * (3 + jit(i, 4) * 3), duration: dur / n, ease: 'sine.inOut' }, at + (i * dur) / n); return api },
+      /** The head catches fire: an idea, shame, rage. A match does this best. */
+      ignite({ at = 0, dur, size = 1 } = {}) {
+        const g = m.group({ in: head, y: R * 1.7 }); const s = { p: 0 }; const tongue = (r, h, color, glow, z) => m.turned({ in: g, profile: [[0, -r * 0.8], [r * 0.8, -r * 0.35], [r, r * 0.3], [r * 0.72, h * 0.42], [r * 0.3, h * 0.75], [0, h]], crease: 89, color, glow, clear: 0.86, shadow: false, rough: 1, z, sides: 20 })
+        const l = [tongue(R * 1.02, R * 3.2, '#9c4c12', 1.5, 0), tongue(R * 0.66, R * 2.2, '#cf9a34', 1.4, R * 0.2), tongue(R * 0.34, R * 1.2, '#fff0c4', 2, R * 0.4)]
+        // The light stands away from the head, or it would bleach the face.
+        const lamp = m.lamp({ in: head, x: 0, y: R * 4.75, z: R * 5, color: '#ff9a3c', power: 0, reach: 8 })
+        tl.fromTo(s, { p: 0 }, { p: size, duration: 0.35, ease: 'back.out(2)' }, at); if (dur) tl.to(s, { p: 0, duration: 0.25 }, at + dur)
+        m.each((t) => { g.show = s.p > 0.02 ? 1 : 0; g.grow = Math.max(0.01, s.p); lamp.power = 3.4 * s.p * (1 + jit(Math.floor(t * 12), 5) * 0.16); l.forEach((q, i) => { q.sy = 1 + jit(Math.floor(t * 12), i * 7 + 1) * 0.16; q.lean = jit(Math.floor(t * 12), i * 5 + 3) * 7; q.sx = 1 + jit(Math.floor(t * 12), i * 3 + 9) * 0.07 }) })
+        return api
+      },
+      /** flat, smile, laugh, sad or oh, for people of clay and matches. */
+      mouth(kind, { at = 0 } = {}) { const i = SAY.indexOf(kind); if (i < 0) throw new Error(`Unknown mouth "${kind}". Known: ${SAY.join(', ')}`); tl.set(st, { mouth: i }, at); return api },
+      say({ at = 0, dur = 1 } = {}) { tl.set(st, { talk: 1 }, at); tl.set(st, { talk: 0 }, at + dur); const n = Math.max(2, Math.round(dur * 5)); for (let i = 0; i < n; i++) tl.to(st, { nod: (i % 2 ? 1 : -1) * (3 + jit(i, 4) * 3), duration: dur / n, ease: 'sine.inOut' }, at + (i * dur) / n); return api },
       x: st.x, z: st.z, a: st.turn, g: 0, eyes
     }
     return api
@@ -225,7 +262,7 @@
     const lampOf = (n, light, shade, power, glow) => Object.assign(n, { light, shade, on: (at, dur = 0.08) => { tl.fromTo(light, { power: 0 }, { power, duration: dur }, at); if (shade) tl.fromTo(shade, { glow: 0.02 }, { glow, duration: dur }, at); return at }, off: (at, dur = 0.06) => { tl.to(light, { power: 0, duration: dur }, at); if (shade) tl.to(shade, { glow: 0.02, duration: dur }, at); return at } })
     m.deskLamp = (o = {}) => { const { color = '#2f5a48', light = '#ffc98a', power = 2.2 } = o; const n = grp(o); m.cyl({ r: 0.09, h: 0.02, color: '#c39a4a', stuff: 'gold', in: n }); m.cyl({ r: 0.011, h: 0.34, y: 0.02, color: '#c39a4a', stuff: 'gold', in: n, sides: 14 }); m.turned({ profile: [[0.15, 0], [0.155, 0.008], [0.075, 0.12], [0.02, 0.135], [0, 0.135]], y: 0.3, color, stuff: 'paint', in: n }); const s = m.ball({ r: 0.045, y: 0.32, color: '#fff0d0', glow: 6, shadow: false, in: n, sides: 14 }); return lampOf(n, m.lamp({ x: 0, y: 0.31, z: 0.02, in: n, color: light, power, reach: o.reach || 4.5, aim: [0, -1, 0.02], angle: 74, shadow: o.shadow ?? true, soft: 0.035 }), s, power, 6) }
     m.hangLamp = (o = {}) => { const { color = '#2c3b36', light = '#ffc27c', power = 5, drop = 0.8 } = o; const n = grp(o); m.cyl({ r: 0.006, h: drop, y: 0.16, color: '#14110f', in: n, sides: 8 }); m.turned({ profile: [[0.24, 0], [0.245, 0.01], [0.1, 0.13], [0.04, 0.17], [0, 0.18]], color, stuff: 'paint', in: n }); const s = m.ball({ r: 0.055, y: 0.02, color: '#fff0d0', glow: 7, shadow: false, in: n, sides: 14 }); return lampOf(n, m.lamp({ x: 0, y: 0, z: 0, in: n, color: light, power, reach: o.reach || 6, aim: [0, -1, 0], angle: o.angle || 62, shadow: o.shadow ?? true, soft: 0.045 }), s, power, 7) }
-    m.streetLamp = (o = {}) => { const { h = 3.4, light = '#ffc27c', power = 9 } = o; const n = grp(o); m.turned({ profile: [[0.12, 0], [0.12, 0.1], [0.06, 0.24], [0.045, 0.5], [0.035, h - 0.1], [0.06, h], [0, h]], color: '#23282b', stuff: 'metal', rough: 0.5, in: n }); m.turned({ profile: [[0.1, 0], [0.17, 0.3], [0.19, 0.31], [0.05, 0.45], [0, 0.47]], y: h, sides: 6, crease: 1, color: '#23282b', stuff: 'metal', rough: 0.5, in: n }); const s = m.cyl({ r: 0.09, r2: 0.15, h: 0.27, y: h + 0.02, color: '#ffe2b0', glow: 5, shadow: false, in: n, sides: 6 }); return lampOf(n, m.lamp({ x: 0, y: h - 0.05, z: 0, in: n, color: light, power, reach: o.reach || 8, shadow: o.shadow ?? false, aim: [0, -1, 0], angle: 78, soft: 0.05 }), s, power, 5) }
+    m.streetLamp = (o = {}) => { const { h = 3.4, light = '#ffc27c', power = 9 } = o; const n = grp(o); m.turned({ profile: [[0.12, 0], [0.12, 0.1], [0.06, 0.24], [0.045, 0.5], [0.035, h - 0.1], [0.06, h], [0, h]], color: '#23282b', stuff: 'metal', rough: 0.5, in: n }); m.turned({ profile: [[0.21, 0.29], [0.21, 0.32], [0.05, 0.45], [0, 0.47]], y: h, sides: 6, crease: 1, color: '#23282b', stuff: 'metal', rough: 0.5, shadow: false, in: n }); const s = m.cyl({ r: 0.09, r2: 0.16, h: 0.27, y: h + 0.02, color: '#ffe2b0', glow: 5, shadow: false, in: n, sides: 6 }); return lampOf(n, m.lamp({ x: 0, y: h + 0.1, z: 0.22, in: n, color: light, power, reach: o.reach || 8, shadow: o.shadow ?? false, aim: [0, -1, 0], angle: 78, soft: 0.05 }), s, power, 5) }
     m.frame = (o = {}) => { const { w = 0.6, h = 0.45, color = '#8a6a34' } = o; const n = grp(o); m.box({ w: w + 0.09, h: h + 0.09, d: 0.035, y: -0.045, color, stuff: 'wood', in: n }); m.card({ w, h, z: 0.0185, paint: o.paint, live: o.live, sharp: o.sharp, in: n }); return n }
     m.clock = (o = {}) => { const { r = 0.22, from = 10.2, speed = 0 } = o; const n = grp(o); m.cyl({ r: r * 1.12, h: 0.05, tip: 90, color: o.color || '#3a2a1e', stuff: 'wood', in: n }); m.cyl({ r, h: 0.008, tip: 90, z: 0.047, color: '#f1ead6', stuff: 'card', in: n }); for (let i = 0; i < 12; i++) { const a = i * 30 * RAD; m.box({ w: r * 0.045, h: r * 0.15, d: 0.004, x: Math.sin(a) * r * 0.84, y: Math.cos(a) * r * 0.84 - r * 0.075, z: 0.058, lean: -i * 30, pivot: [0, r * 0.075, 0], color: '#231c18', in: n }) } const hand = (l, w) => m.box({ w: r * w, h: r * l, d: 0.005, z: 0.063, pivot: [0, 0, 0], color: '#231c18', in: n }); const [a, b] = [hand(0.52, 0.09), hand(0.78, 0.06)]; n.time = from; m.each(() => { const t = n.time; a.lean = -t * 30; b.lean = -(t % 1) * 360 }); if (speed) tl.fromTo(n, { time: from }, { time: from + (speed * ctx.D) / 3600, duration: ctx.D, ease: 'none' }, 0); return n }
     m.telephone = (o = {}) => { const { color = '#15151a' } = o; const n = grp(o); m.box({ w: 0.24, h: 0.09, d: 0.2, round: 0.03, color, stuff: 'plastic', in: n }); m.box({ w: 0.14, h: 0.07, d: 0.1, y: 0.07, z: -0.03, round: 0.03, color, stuff: 'plastic', in: n }); m.cyl({ r: 0.06, h: 0.014, y: 0.085, z: 0.05, tip: 24, color: '#e6ddc8', stuff: 'card', in: n }); const e = m.group({ y: 0.155, z: -0.03, in: n }); m.tube({ points: [[-0.12, 0.0, 0], [-0.07, 0.035, 0], [0.07, 0.035, 0], [0.12, 0.0, 0]], r: 0.018, color, stuff: 'plastic', in: e }); for (const i of [-1, 1]) m.cyl({ r: 0.034, r2: 0.028, h: 0.035, x: i * 0.12, y: -0.025, color, stuff: 'plastic', in: e }); n.receiver = e; return n }
@@ -275,6 +312,51 @@
       const spot = (place) => { const [x, y] = map.at(place); return [(x / fw - 0.5) * w, 0.007, (y / fh - 0.5) * d] }
       return Object.assign(n, { map, km: map.km, at: spot, size: (km) => (map.px(km) / fw) * w, put: (thing, place, dx = 0, dz = 0) => { const p = spot(place); Object.assign(thing, { x: p[0] + dx, y: p[1] + (thing.y || 0), z: p[2] + dz, in: n }); return thing } })
     }
+    /** The Earth with its real coasts, as a ball. `at(place, up)` is a point on it, `turnTo(place, angle)` the turn that brings it to the front. */
+    m.earth = (o = {}) => {
+      const { r = 1, sea = '#7fa3a0', land = '#e7d9b4', coast = '#7a6242' } = o
+      const X = (lon, w) => ((lon + 180) / 360) * w; const Z = (lat, h) => ((90 - lat) / 180) * h
+      const outline = (g, l, w, h) => { for (const by of [-w, 0, w]) { g.moveTo(X(l.lon[0], w) + by, Z(l.lat[0], h)); for (let i = 1; i < l.n; i++) g.lineTo(X(l.lon[i], w) + by, Z(l.lat[i], h)); if (l.round) { g.lineTo(X(l.lon[l.n - 1], w) + by, h * 1.1); g.lineTo(X(l.lon[0], w) + by, h * 1.1) } g.closePath() } }
+      const ball = m.globe({ name: o.name, x: o.x, y: o.y, z: o.z, turn: o.turn, tip: o.tip, lean: o.lean, in: o.in, r, sharp: o.sharp || 2048, air: o.air, airPower: o.airPower, paint: (g, w, h) => {
+        g.fillStyle = sea; g.fillRect(0, 0, w, h); const q = mulberry(3); for (let i = 0; i < 700; i++) { g.fillStyle = q() < 0.5 ? 'rgba(255,255,255,.03)' : 'rgba(30,40,50,.03)'; g.fillRect(q() * w, q() * h, 20 + q() * 120, 1 + q() * 3) }
+        const all = RM.atlas.shapes('land').filter((l) => l.reach > 0.004); g.lineJoin = 'round'
+        if (!o.plain) for (const [a, b] of [[w / 130, 0.1], [w / 260, 0.16]]) { g.strokeStyle = `rgba(255,255,255,${b})`; g.lineWidth = a; g.beginPath(); for (const l of all) outline(g, l, w, h); g.stroke() }
+        g.fillStyle = land; g.beginPath(); for (const l of all) outline(g, l, w, h); g.fill('evenodd'); if (coast !== 'none') { g.strokeStyle = coast; g.lineWidth = w / 1500; g.stroke() }
+        g.fillStyle = sea; g.beginPath(); for (const l of RM.atlas.shapes('lakes').filter((l) => l.reach > 0.006)) outline(g, l, w, h); g.fill()
+        if (o.over) o.over(g, w, h, (place) => { const [a, b] = RM.atlas.find(place); return [X(b, w), Z(a, h)] })
+      } })
+      const at = (place, up = 0) => { const [a, b] = RM.atlas.find(place); const [t, e] = [(b / 360 + 0.5) * Math.PI * 2, a * RAD]; return [Math.cos(e) * Math.sin(t), Math.sin(e), Math.cos(e) * Math.cos(t)].map((v) => v * (r + up)) }
+      const out = Object.assign(ball, { at, km: RM.atlas.km, turnTo: (place, angle = 0) => angle - (RM.atlas.find(place)[1] / 360 + 0.5) * 360,
+        /** Puts something onto the ground of a place, upright there. */
+        put: (thing, place, up = 0) => { const p = at(place, up); Object.assign(thing, { x: p[0], y: p[1], z: p[2], in: ball }); const l = long(p); thing.tip = Math.acos(p[1] / l) / RAD; thing.turn = Math.atan2(p[0], p[2]) / RAD; return thing },
+        /** A thread from place to place that rises over the ground and grows. */
+        thread: ({ places, times, at: from = 0, dur = 2, color = '#b8402c', width = 0.012, high = 0.12 }) => {
+          const legs = places.length - 1; const pts = []; const each = 26
+          for (let i = 0; i < legs; i++) { const [a, b] = [at(places[i]), at(places[i + 1])].map((p) => p.map((v) => v / r)); const w = Math.acos(clamp(a[0] * b[0] + a[1] * b[1] + a[2] * b[2], -1, 1)); for (let k = i ? 1 : 0; k <= each; k++) { const f = k / each; const s = Math.sin(w) || 1; const u = r * (1 + 0.006 + high * Math.min(1, w) * Math.sin(Math.PI * f)); pts.push([0, 1, 2].map((j) => +(((Math.sin((1 - f) * w) * a[j] + Math.sin(f * w) * b[j]) / s) * u).toFixed(4))) } }
+          const bits = pts.slice(1).map((p, i) => m.tube({ in: ball, points: [pts[i], p], r: width, bend: false, sides: 8, color, stuff: 'cloth' })); const st = { p: 0 }
+          const T = times || places.map((_, i) => from + (dur * i) / legs); for (let i = 0; i < legs; i++) tl.fromTo(st, { p: i * each }, { p: (i + 1) * each, duration: T[i + 1] - T[i], ease: 'sine.inOut' }, T[i])
+          m.each(() => bits.forEach((b, i) => (b.show = i + 0.5 <= st.p ? 1 : 0)))
+          return { state: st, end: T[legs], at: () => { const i = clamp(Math.floor(st.p), 0, pts.length - 2); return mix3(pts[i], pts[i + 1], clamp(st.p - i)) } }
+        } })
+      return out
+    }
+    /** Real coasts, raised out of the sea. The height is only there to tell land from water: it says nothing about mountains. */
+    m.relief = (o) => {
+      const { w = 6, d = 8, high = 0.16, sea = '#3f7f8f', shallow = '#7fc0b8', land = '#8fae62', cliff = '#d9c79a', points = 190 } = o
+      const [fw, fh] = [1000, Math.round((1000 * d) / w)]; const hide = RM.svg('svg', { viewBox: `0 0 ${fw} ${fh}`, width: 0, height: 0, style: 'position:absolute;opacity:0' }, ctx.$('.frame'))
+      const map = ctx.atlas(hide, { show: o.show, across: o.across, as: 'plain', sea: '#000', land: '#fff', coast: '#fff', detail: 2, frame: [0, 0, fw, fh], box: o.box || [fw * 0.2, fh * 0.2, fw * 0.8, fh * 0.8] })
+      const lines = (k) => Array.from(hide.querySelectorAll(`[data-part="${k}"] path`)).map((e) => new Path2D(e.getAttribute('d'))); const L = { land: lines('land'), lakes: lines('lakes'), coast: lines('coast'), rivers: lines('rivers') }; hide.replaceChildren()
+      const [nx, ny] = [260, Math.round((260 * d) / w)]; const c = document.createElement('canvas'); c.width = nx; c.height = ny; const g = c.getContext('2d', { willReadFrequently: true }); g.scale(nx / fw, nx / fw); g.fillStyle = '#fff'; for (const p of L.land) g.fill(p); g.fillStyle = '#000'; for (const p of L.lakes) g.fill(p)
+      const px = g.getImageData(0, 0, nx, ny).data; let a = new Float32Array(nx * ny); for (let i = 0; i < a.length; i++) a[i] = px[i * 4] / 255
+      for (let k = 0; k < 2; k++) { const b = new Float32Array(a.length); for (let y = 0; y < ny; y++) for (let x = 0; x < nx; x++) { let [s, n] = [0, 0]; for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) { const [u, v] = [x + i, y + j]; if (u < 0 || v < 0 || u >= nx || v >= ny) continue; s += a[v * nx + u]; n++ } b[y * nx + x] = s / n } a = b }
+      const h = (x, z) => { const [u, v] = [clamp(x / w + 0.5) * (nx - 1), clamp(z / d + 0.5) * (ny - 1)]; const [i, j] = [Math.min(nx - 2, Math.floor(u)), Math.min(ny - 2, Math.floor(v))]; const [p, q] = [u - i, v - j]; return lerp(lerp(a[j * nx + i], a[j * nx + i + 1], p), lerp(a[(j + 1) * nx + i], a[(j + 1) * nx + i + 1], p), q) }
+      const rise = (x, z) => smooth(clamp((h(x, z) - 0.3) / 0.4)) * high * (1 + 0.1 * Math.sin(x * 5.1) * Math.cos(z * 4.3)) - 0.03
+      const n = grp(o)
+      m.land({ in: n, w, d, points, height: rise, stuff: 'grass', rough: 1, wide: false, sharp: o.sharp || 1.5, paint: (g2, W, H) => { const k = W / fw; g2.fillStyle = sea; g2.fillRect(0, 0, W, H); g2.scale(k, k); g2.lineJoin = 'round'; for (const [q, al] of [[70, 0.16], [44, 0.24], [22, 0.4]]) { g2.globalAlpha = al; g2.strokeStyle = shallow; g2.lineWidth = q; for (const p of L.coast) g2.stroke(p) } g2.globalAlpha = 1; g2.fillStyle = land; for (const p of L.land) g2.fill(p); g2.strokeStyle = cliff; g2.lineWidth = 11; for (const p of L.coast) g2.stroke(p); g2.strokeStyle = shallow; g2.lineWidth = 2.5; for (const p of L.rivers) g2.stroke(p); g2.fillStyle = shallow; for (const p of L.lakes) g2.fill(p); const r = mulberry(4); g2.save(); const all = new Path2D(); for (const p of L.land) all.addPath(p); g2.clip(all); for (let i = 0; i < 500; i++) { g2.fillStyle = r() < 0.5 ? 'rgba(255,240,180,.10)' : 'rgba(30,70,40,.10)'; g2.beginPath(); g2.ellipse(r() * fw, r() * fh, 8 + r() * 34, 5 + r() * 16, r() * 3, 0, 7); g2.fill() } g2.restore(); if (o.over) o.over(g2, map) } })
+      m.box({ in: n, w: w * 0.999, h: 0.02, d: d * 0.999, y: -0.02, color: sea, clear: 0.42, rough: 0.12, stuff: 'plain', shadow: false, round: 0, wide: true })
+      const spot = (place) => { const [x, y] = map.at(place); const [u, v] = [(x / fw - 0.5) * w, (y / fh - 0.5) * d]; return [u, Math.max(0.002, rise(u, v)), v] }
+      return Object.assign(n, { map, km: map.km, at: spot, height: rise, size: (km) => (map.px(km) / fw) * w, put: (thing, place, up = 0) => { const p = spot(place); Object.assign(thing, { x: p[0], y: p[1] + up, z: p[2], in: n }); return thing } })
+    }
     /** An arrow or a line that lies on a table and grows: points are [x, z]. */
     m.arrow = (o) => {
       const { width = 0.05, color = '#b8402c', head = true, high = 0.02, at = null, dur = 1, ease = 'power2.inOut', in: host, y = 0.008 } = o
@@ -293,7 +375,7 @@
     /** Stars around everything, brighter and fainter ones. */
     m.stars = (o = {}) => { const r = mulberry(o.seed || 5); const R = o.far || 60; for (let i = 0; i < (o.n || 420); i++) { const [a, b] = [r() * 6.283, Math.asin(r() * 2 - 1)]; const k = r() ** 5; m.ball({ r: R * (0.0007 + k * 0.0016), x: Math.sin(a) * Math.cos(b) * R, y: Math.sin(b) * R, z: Math.cos(a) * Math.cos(b) * R, color: r() < 0.2 ? '#ffd9b0' : r() < 0.4 ? '#bcd4ff' : '#ffffff', glow: 0.5 + k * 5, shadow: false, wide: true, sides: 6 }) } }
     /** Things that belong to the air: snow, dust, sparks. Small balls that fall or rise and come round again. */
-    m.air = (o = {}) => { const { n: many = 120, w = 8, h = 5, d = 8, size = 0.018, fall = 0.8, drift = 0.3, color = '#ffffff', glow = 0.2 } = o; const l = []; const r = mulberry(hash(`${ctx.id}air${many}`)); for (let i = 0; i < many; i++) l.push({ n: m.ball({ r: size * (0.6 + r() * 0.8), color, glow, shadow: false, sides: 6, in: o.in }), a: r(), b: r(), c: r(), p: r() * 6.28 }); m.each((t) => { for (const q of l) { const y = (((q.b * h - t * fall * (0.7 + q.a * 0.6)) % h) + h) % h; q.n.x = (o.x || 0) + (q.a - 0.5) * w + Math.sin(t * 0.8 + q.p) * drift; q.n.y = (o.y || 0) + y; q.n.z = (o.z || 0) + (q.c - 0.5) * d + Math.cos(t * 0.6 + q.p) * drift } }); return l }
+    m.air = (o = {}) => { const { n: many = 120, w = 8, h = 5, d = 8, size = 0.018, fall = 0.8, drift = 0.3, color = '#ffffff', glow = 0.2, ball = 0, stir = null, sides = 8 } = o; const l = []; const r = mulberry(hash(`${ctx.id}air${many}`)); for (let i = 0; i < many; i++) l.push({ n: m.ball({ r: size * (0.6 + r() * 0.8), color, glow, shadow: false, sides, in: o.in }), a: r(), b: r(), c: r(), p: r() * 6.28 }); m.each((t) => { for (const q of l) { const y = (((q.b * h - t * fall * (0.7 + q.a * 0.6)) % h) + h) % h; q.n.x = (o.x || 0) + (q.a - 0.5) * w + Math.sin(t * 0.8 + q.p) * drift; q.n.y = (o.y || 0) + y; q.n.z = (o.z || 0) + (q.c - 0.5) * d + Math.cos(t * 0.6 + q.p) * drift; if (ball) { const s = stir ? stir.v : 1; const a = q.p + t * (0.5 + q.a) * s * 2.2; const u = ball * 0.9 * Math.cbrt(q.c); const fy = (((q.b * 2 - 1) - t * fall * (0.5 + q.a * 0.5)) % 2 + 4) % 2 - 1; const w1 = Math.sqrt(Math.max(0, 1 - fy * fy)); q.n.x = (o.x || 0) + Math.cos(a) * w1 * u; q.n.z = (o.z || 0) + Math.sin(a) * w1 * u; q.n.y = (o.y || 0) + fy * ball * 0.9; q.n.show = q.n.y - (o.y || 0) > -ball * 0.52 ? 1 : 0 } } }); return l }
     /** A cone of lit air under a lamp or in front of a window. */
     m.beam = (o = {}) => { const { r = 0.2, r2 = 1.1, h = 2, color = '#ffd9a0', power = 0.35, clear = 0.05 } = o; const n = grp(o); for (let i = 0; i < 5; i++) { const k = 0.4 + i * 0.15; m.turned({ profile: [[r2 * k, 0], [r * k, h]], y: -h, color, glow: power, clear, rough: 1, shadow: false, in: n }) } return n }
     m.lerp = lerp; m.smooth = smooth

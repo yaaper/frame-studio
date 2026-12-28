@@ -1,0 +1,115 @@
+<style>
+.frame{background:#0a0f1e}
+</style>
+<div class="frame" data-scene="scene-001">
+  <canvas class="wx set"></canvas>
+</div>
+<script>
+RM.scene('scene-001', (s) => {
+  const { tl, D } = s
+  s.step(12)
+  const m = s.model('.set', {
+    light: 'night', blur: 0.09, camera: { from: [0.5, 3.2, 6.4], look: [0, 2.2, -8], fov: 50, focus: 10 },
+    sun: { from: [-5, 8, 5], color: '#a8bbf0', power: 0.6 },
+    world: { wet: 1, sky: '#4a5fa8', soil: '#2a2440', fill: 0.5, back: ['#0b1230', '#4a4a86'], horizon: [0.5, 0.95], fog: 0.022, fogFrom: 12, glow: 0.7, corners: 0.7, edges: 0.34, contrast: 0.3 }
+  })
+  const lerp = m.lerp
+  // Cobbles after rain. Where a puddle stands the stones are almost gone, and the town hangs in it upside down.
+  const cobbles = (seed, pools) => (g, w, h) => {
+    const r = s.util.mulberry(seed); const k = w / 6; const a = 0.2 * k; g.fillStyle = 'rgba(70,74,100,.62)'; g.fillRect(0, 0, w, h)
+    for (let j = 0, y = 0; y < h; j++, y += a * 0.86) for (let x = -a * (j % 2 ? 0.5 : 0); x < w; x += a) { const v = 0.62 + r() * 0.38; g.fillStyle = `rgba(${[190, 196, 222].map((c) => Math.round(c * v)).join()},${0.66 + r() * 0.24})`; g.beginPath(); g.roundRect(x + a * 0.05, y + a * 0.05, a * 0.9, a * 0.76, a * 0.26); g.fill() }
+    g.globalCompositeOperation = 'destination-out'
+    for (let i = 0; i < pools; i++) { const [x, y, q] = [r() * w, r() * h, k * (0.35 + r() * 0.85)]; g.save(); g.translate(x, y); g.scale(1, 1.5); const c = g.createRadialGradient(0, 0, q * 0.2, 0, 0, q); c.addColorStop(0, 'rgba(0,0,0,.62)'); c.addColorStop(0.7, 'rgba(0,0,0,.5)'); c.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = c; g.fillRect(-q, -q, q * 2, q * 2); g.restore() }
+  }
+  const street = { w: 6, tip: -90, wide: true, shadow: false, clear: 0.985, stuff: 'plain', rough: 0.3, color: '#5b607c' }
+  m.card({ ...street, h: 13, z: 9, sharp: 2.2, paint: cobbles(8, 34) }); m.card({ ...street, h: 17, z: -4, sharp: 1.6, paint: cobbles(5, 40) })
+  m.box({ w: 8, h: 0.1, d: 60, y: -14, color: '#05070f', wide: true, shadow: false })
+  for (const i of [-1, 1]) { m.box({ w: 1, h: 0.13, d: 44, x: i * 2.5, z: -10, color: '#5a5f78', rough: 0.3, stuff: 'concrete' }); m.box({ w: 0.14, h: 0.14, d: 44, x: i * 2.02, z: -10, color: '#8a8ea2', rough: 0.3, stuff: 'concrete' }) }
+
+  // A house front with real openings. Behind each floor lies one painted strip, so a floor goes dark at once.
+  const rand = s.util.mulberry(21)
+  const TINT = ['#ffc163', '#ffc163', '#ffdb95', '#ffb052', '#ff9a6a', '#9fd8e6']
+  const front = ({ x = 0, z = 0, turn = 0, w = 4, floors = 3, n = 3, fh = 2.7, gh = 3, color = '#6a5a78', lit = 0.6, ww = 0.8, wh = 1.45, roof = 1.6, pz = 0.03, back = -0.45, shop = null, keep = null, wall = 'plaster', tone = '#3c4468' }) => {
+    const b = m.group({ x, z, turn }); const H = gh + floors * fh; const holes = []; const step = w / n
+    for (let f = 0; f < floors; f++) for (let i = 0; i < n; i++) holes.push({ x: (i - (n - 1) / 2) * step, y: gh + f * fh + 0.62, w: ww, h: wh })
+    const door = { x: w * 0.32, y: 0, w: 0.95, h: 2.2 }; const pane = { x: -w * 0.15, y: 0.6, w: w * 0.5, h: 1.75 }
+    m.wall({ in: b, w, h: H, d: 0.22, color, stuff: wall, rough: 0.92, holes: [...holes, door, pane] })
+    m.box({ in: b, w: w - 0.02, h: H, d: 3, z: back - 1.5, color: '#141626' })
+    m.slab({ in: b, points: [[-1.8, 0], [1.8, 0], [0, roof]], d: w + 0.1, y: H, z: -1.5, turn: 90, color: tone, stuff: 'tiles', size: 0.28 })
+    m.box({ in: b, w: w + 0.06, h: 0.16, d: 0.42, y: H - 0.1, z: 0.05, color: '#a49ab0', rough: 0.85 }); m.box({ in: b, w: w + 0.02, h: 0.14, d: 0.34, y: gh - 0.05, z: 0.05, color: '#a49ab0', rough: 0.85 })
+    m.box({ in: b, w: 0.5, h: 1.1, d: 0.5, x: w * 0.3, y: H + roof * 0.55, z: -1.6, color: '#5d4350', stuff: 'brick' })
+    const strips = []
+    for (let f = 0; f <= floors; f++) {
+      const top = f === 0; const y = top ? 0 : gh + (f - 1) * fh + 0.5; const h = top ? 2.45 : wh + 0.24
+      const on = holes.slice(0, n).map((_, i) => (rand() < lit ? TINT[Math.floor(rand() * TINT.length)] : null))
+      if (keep && keep.floor === f) on[keep.i] = null
+      const c = m.card({
+        in: b, w, h, y, z: pz, stuff: 'plastic', rough: 0.2, glow: 2.1, sharp: 0.45,
+        paint: (g, W, Q) => {
+          const k = W / w; g.fillStyle = '#10141f'; g.fillRect(0, 0, W, Q)
+          const room = (cx, y0, a, e, col) => {
+            const l = (cx + w / 2 - a / 2) * k; const t = Q - (y0 + e) * k; const A = a * k; const E = e * k
+            const q = g.createLinearGradient(0, t, 0, t + E); q.addColorStop(0, '#fff0cf'); q.addColorStop(0.35, col); q.addColorStop(1, '#a65a30'); g.fillStyle = q; g.fillRect(l, t, A, E)
+            g.fillStyle = 'rgba(70,30,20,.55)'; if (rand() < 0.75) { g.fillRect(l, t, A * 0.2, E); g.fillRect(l + A * 0.8, t, A * 0.2, E) } if (rand() < 0.4) { g.beginPath(); g.arc(l + A * (0.35 + rand() * 0.3), t + E * 0.86, A * 0.2, 0, 7); g.fill() }
+          }
+          if (top) { if (shop) { room(pane.x, pane.y, pane.w, pane.h, shop); g.fillStyle = 'rgba(60,26,20,.6)'; for (let i = 0; i < 9; i++) g.fillRect((pane.x + w / 2 - pane.w / 2 + 0.1 + i * pane.w * 0.105) * k, Q - (0.6 + 0.2 + rand() * 0.35) * k, 0.12 * k, 0.55 * k) } }
+          else { on.forEach((col, i) => col && room(holes[i].x, 0.12, ww, wh, col)); if (keep && keep.floor === f) g.clearRect((holes[keep.i].x + w / 2 - ww / 2 - 0.02) * k, 0, (ww + 0.04) * k, Q) }
+        }
+      })
+      strips.push(c)
+      if (!top) for (let i = 0; i < n; i++) if (!(keep && keep.floor === f && keep.i === i)) for (const [a, e, u, v] of [[0.05, wh, 0, 0], [ww, 0.05, 0, wh * 0.62]]) m.box({ in: b, w: a, h: e, d: 0.05, x: holes[i].x + u, y: y + 0.12 + v, z: pz + 0.03, color: '#8d8398', stuff: 'paint' })
+      if (!top) for (let i = 0; i < n; i++) m.box({ in: b, w: ww + 0.2, h: 0.07, d: 0.3, x: holes[i].x, y: y + 0.05, z: 0.06, color: '#a49ab0', rough: 0.85 })
+    }
+    m.box({ in: b, w: 0.9, h: 2.15, d: 0.08, x: door.x, z: -0.02, color: '#3a2632', stuff: 'wood' })
+    if (shop) { const a = m.slab({ in: b, points: [[0, 0], [0.85, -0.42], [0.85, -0.5], [0, -0.08]], d: pane.w + 0.3, x: pane.x, y: 2.75, z: 0.1, turn: -90, color: '#a83a34', stuff: 'cloth' }); void a }
+    return { b, strips, H, at: holes }
+  }
+  const L = [
+    front({ x: -3, z: 0.6, turn: 90, w: 5, floors: 3, n: 4, color: '#6b5a86', shop: '#ffc163' }),
+    front({ x: -3, z: -4.4, turn: 90, w: 5, floors: 2, n: 3, color: '#8a5a62', lit: 0.7 }),
+    front({ x: -3, z: -9.2, turn: 90, w: 4.6, floors: 3, n: 3, color: '#4f6a86', shop: '#ffd48a' }),
+    front({ x: -3, z: -14.2, turn: 90, w: 5.4, floors: 2, n: 4, color: '#8a7a62' })
+  ]
+  const R = [
+    front({ x: 3, z: 0.2, turn: -90, w: 5, floors: 2, n: 3, color: '#56708a' }),
+    front({ x: 3, z: -4.9, turn: -90, w: 5.2, floors: 3, n: 4, color: '#7d6a4e', shop: '#ffb052' }),
+    front({ x: 3, z: -10, turn: -90, w: 5, floors: 2, n: 3, color: '#6e4f78', lit: 0.75 }),
+    front({ x: 3, z: -14.7, turn: -90, w: 4.4, floors: 3, n: 3, color: '#4c6672', shop: '#ffc163' })
+  ]
+  // The house at the end of the street, and the one window.
+  const end = front({ x: 0.2, z: -17.4, w: 8.4, floors: 2, n: 5, gh: 3.2, fh: 2.7, color: '#86788f', ww: 1.05, wh: 1.75, roof: 1.5, lit: 0.85, pz: -0.09, back: -0.8, shop: '#ffc163', wall: 'plain', keep: { floor: 2, i: 3 } })
+  const W = end.at[5 + 3]
+  const one = m.card({ name: 'window', in: end.b, w: 1.5, h: 2.2, x: W.x, y: W.y - 0.2, z: -0.76, glow: 2.6, stuff: 'plastic', paint: (g, w, h) => { const q = g.createLinearGradient(0, 0, 0, h); q.addColorStop(0, '#fff2d0'); q.addColorStop(0.5, '#ffcf73'); q.addColorStop(1, '#f0a044'); g.fillStyle = q; g.fillRect(0, 0, w, h) } })
+  const other = m.person('neighbour', { in: end.b, x: W.x + 1.3, y: W.y - 1.12, z: -0.4, turn: 0, face: false, size: 1.3 })
+
+  const lamps = [[-2.2, -1.3], [2.35, -7.4], [-2.35, -12.4]].map(([x, z]) => m.streetLamp({ x, z, y: 0.13, h: 3.3, power: 15, reach: 9, light: '#ffb45e' }))
+  const mine = lamps[0]
+  const glow = m.lamp({ x: 2, y: 1.6, z: -4.9, color: '#ffb052', power: 5, reach: 6 })
+  const beam = m.lamp({ x: W.x + 0.2, y: W.y + 0.9, z: -16.9, color: '#ffbd62', power: 100, reach: 48, aim: [-0.2, 0.4, -0.6], angle: 13.5, shadow: true, soft: 0.05 })
+  const sign = m.group({ name: 'sign', x: -2.35, z: -7.5, y: 3.6 }); m.box({ in: sign, w: 0.8, h: 3.1, d: 0.16, color: '#2a2036' })
+  const neon = m.card({ in: sign, w: 0.7, h: 3, y: 0.05, z: 0.09, glow: 3.4, color: '#ff5a6e', stuff: 'plain', sharp: 0.8, paint: (g, w, h) => { g.fillStyle = '#1a0a14'; g.fillRect(0, 0, w, h); g.fillStyle = '#fff'; g.font = `800 ${w * 0.78}px "Reel Text"`; g.textAlign = 'center'; [...'HOTEL'].forEach((c, i) => g.fillText(c, w / 2, h * (0.18 + i * 0.193))) } })
+
+  // The town goes dark from the far end towards her. She cannot see it: it happens behind her back.
+  const dark = (b, at, each = 0.07) => b.strips.slice().reverse().forEach((c, i) => { tl.to(c, { glow: 0, duration: 0.05 }, at + i * each); tl.to(c, { color: '#39415e', duration: 0.05 }, at + i * each) })
+  dark(end, 2.0, 0.09); dark(L[3], 2.35); dark(R[3], 2.42); lamps[2].off(2.45); dark(R[2], 2.72); dark(L[2], 2.8); lamps[1].off(2.85); tl.to(neon, { glow: 0.02, duration: 0.05 }, 2.95); dark(L[1], 3.08); dark(R[1], 3.12); tl.to(glow, { power: 0, duration: 0.05 }, 3.3); dark(R[0], 3.35); dark(L[0], 3.4)
+  for (const [t, v] of [[3.55, 0.2], [3.65, 1], [3.8, 0]]) { tl.to(mine.light, { power: 15 * v, duration: 0.04 }, t); tl.to(mine.shade, { glow: 0.02 + 5 * v, duration: 0.04 }, t) }
+  s.hit('the first houses click dark, far away', 2.0); s.hit('the street lamps die one after another', 2.85); s.hit('the last lamp buzzes and goes out', 3.8)
+  m.each((t) => { const k = s.util.smooth(s.util.clamp((t - 2.2) / 1.6)); m.world.fill = lerp(0.5, 0.42, k); m.world.back = k < 0.02 ? ['#0b1230', '#4a4a86'] : ['#0a1230', '#39457c'] })
+
+  const she = m.person('mara', { x: 0.1, z: -4.2, turn: 0 })
+  const bag = she.hold('R', { y: -0.44 }); m.suitcase({ in: bag, turn: 90, w: 0.52, h: 0.36, color: '#c08a4a' })
+  she.walk({ to: [-0.35, -0.4], at: 0, dur: 3.3 })
+  she.pose({ nod: -8, lean: -3 }, { at: 3.7, dur: 0.2 }).turn(172, { at: 4.1, dur: 0.55 }).pose({ look: 10, nod: -14 }, { at: 4.2, dur: 0.5 })
+  s.check('everything is dark but one window, and she has turned to it', 5.2)
+  tl.to(other.state, { x: W.x + 0.05, going: 1, gone: 1.1, duration: 0.8, ease: 'sine.out' }, 4.7); tl.to(other.state, { going: 0, duration: 0.15 }, 5.45); other.pose({ armR: [150, 30], outR: 26 }, { at: 5.6, dur: 0.35 })
+  tl.to(beam, { power: 1700, duration: 0.7 }, 3.6)
+  // Without the town there are stars, and a little moonlight on her back.
+  const stars = Array.from({ length: 90 }, () => { const [a, b] = [(rand() - 0.5) * 1.1, 0.3 + rand() * 0.4]; return m.ball({ r: 0.07 + rand() ** 4 * 0.12, x: Math.sin(a) * 70, y: Math.tan(b) * 70, z: -70, color: '#dfe8ff', glow: 0, shadow: false, wide: true, sides: 6 }) })
+  stars.forEach((q, i) => tl.fromTo(q, { glow: 0.3 }, { glow: 5 + (i % 5) * 4, duration: 0.8 }, 3.3 + (i % 7) * 0.12))
+  const moon = m.lamp({ x: -2.4, y: 3.4, z: 4.2, color: '#b9c8ff', power: 0, reach: 9 }); tl.to(moon, { power: 11, duration: 0.6 }, 3.45)
+  m.camera({ from: [0.35, 1.7, 8.8], look: [0, 1.75, -4], focus: 9.4, blur: 0.03 }, { at: 0, dur: 3.7 })
+  m.camera({ from: [0.2, 1.45, 7.4], look: [0.25, 1.75, -4], focus: 8.6, fov: 47, blur: 0 }, { at: 3.9, dur: D - 3.9 })
+  tl.to(m.sun, { power: 1.15, duration: 0.9 }, 3.4)
+  void one
+})
+</script>

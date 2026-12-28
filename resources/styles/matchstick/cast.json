@@ -1,0 +1,4 @@
+{
+  "otto": { "name": "Otto", "body": "match", "skin": "#c8321f", "hair": "none", "hairColor": "#2a0f0b", "outfit": "suit", "shirt": "#2f5d62", "under": "#f1e9d8", "accent": "#e2a63a", "gloves": "#f6efe0" },
+  "bert": { "name": "Bert", "body": "match", "tall": 1.56, "skin": "#5f8f45", "hair": "none", "hairColor": "#1c2a14", "outfit": "suit", "shirt": "#8a4a2c", "under": "#f1e9d8", "accent": "#c8321f", "gloves": "#f6efe0" }
+}

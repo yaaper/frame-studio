@@ -1,0 +1,167 @@
+<style>
+.frame{background:#050807}
+.tmp{display:none}
+.desk,.tube,.face,.glass,.marks,.hand{position:absolute}
+.desk,.glass{left:-60px;top:-60px;width:1200px;height:2040px}
+.tube{left:60px;top:250px;width:960px;height:960px}
+.face{left:100px;top:290px;width:880px;height:880px;mix-blend-mode:screen}
+.marks{left:0;top:0;width:1080px;height:1920px}
+.hand{left:0;top:0;width:900px;height:1200px}
+.air{position:absolute;inset:0;background:radial-gradient(110% 74% at 50% 39%,rgba(0,0,0,0) 48%,rgba(0,3,2,.78) 100%)}
+</style>
+<div class="frame" data-scene="scene-001">
+  <canvas class="tmp"></canvas>
+  <svg class="tmp" viewBox="0 0 1080 1920"><g class="coast"></g></svg>
+  <div data-depth="1" style="position:absolute;inset:0">
+    <canvas class="desk" data-el="desk"></canvas>
+    <canvas class="tube" data-el="tube"></canvas>
+    <canvas class="face" data-el="reflection"></canvas>
+    <canvas class="glass"></canvas>
+    <canvas class="marks" data-el="marks"></canvas>
+  </div>
+  <div data-depth="1.25" style="position:absolute;inset:0"><canvas class="hand" data-el="hand"></canvas></div>
+  <div class="air"></div>
+</div>
+<script>
+RM.scene('scene-001', (s) => {
+  const { tl, D } = s
+  const { lerp, clamp, smooth, mulberry } = s.util
+  const seeds = mulberry(47); const grid = Float32Array.from({ length: 65536 }, () => seeds())
+  const noise = (x, y) => { const [i, j] = [Math.floor(x), Math.floor(y)]; const [u, v] = [smooth(x - i), smooth(y - j)]; const at = (a, b) => grid[((b & 255) << 8) | (a & 255)]; return lerp(lerp(at(i, j), at(i + 1, j), u), lerp(at(i, j + 1), at(i + 1, j + 1), u), v) }
+  const sheet = (w, h) => { const c = s.$('.tmp').cloneNode(); c.width = w; c.height = h; return [c, c.getContext('2d')] }
+  const still = (q, w, h) => { const c = s.$(q); c.width = w; c.height = h; return c.getContext('2d') }
+  const TAU = 6.283185; const [CX, CY, R] = [540, 730, 440]
+  // Bearings run clockwise from north. The beam goes round in 2.6 seconds.
+  const ROUND = 2.6; const beam = (t) => 326 + (360 * t) / ROUND
+  const spot = (b, r) => [CX + Math.sin((b * TAU) / 360) * r * R, CY - Math.cos((b * TAU) / 360) * r * R]
+
+  // ---- the console: hammered enamel that catches the light of the tube ----
+  {
+    const g = still('.desk', 1200, 2040); const [w, h] = [600, 1020]; const [low, l] = sheet(w, h); const pic = l.createImageData(w, h); const H = new Float32Array(w * h)
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) H[y * w + x] = noise((x * 0.8 + y * 0.6) * 0.16, (y * 0.8 - x * 0.6) * 0.16) + 0.35 * noise((x * 0.6 - y * 0.8) * 0.37, (y * 0.6 + x * 0.8) * 0.37)
+    for (let y = 1; y < h; y++) for (let x = 1; x < w; x++) {
+      const i = y * w + x; const [nx, ny] = [(H[i] - H[i - 1]) * 1.9, (H[i] - H[i - w]) * 1.9]; const [dx, dy] = [600 / 2 - x, 790 / 2 - y]; const d = Math.sqrt(dx * dx + dy * dy); const fall = clamp(1.5 - d / 400) ** 2
+      const green = fall * clamp(0.34 + (nx * -dx + ny * -dy) / d * 1.5, 0, 1.4); const red = clamp(1.05 - Math.hypot(x - 560, y - 40) / 620) ** 2 * clamp(0.3 - nx * 1.2 + ny * 1.2, 0, 1.2); const wear = 0.8 + 0.4 * noise(x * 0.012, y * 0.012)
+      pic.data[i * 4] = (15 + green * 26 + red * 92) * wear; pic.data[i * 4 + 1] = (21 + green * 116 + red * 26) * wear; pic.data[i * 4 + 2] = (19 + green * 58 + red * 20) * wear; pic.data[i * 4 + 3] = 255
+    }
+    l.putImageData(pic, 0, 0); g.drawImage(low, 0, 0, 1200, 2040); g.translate(60, 60)
+    // Two plates screwed on, a seam between them.
+    g.fillStyle = 'rgba(0,0,0,.6)'; g.fillRect(-60, 1326, 1200, 5); g.fillStyle = 'rgba(120,220,150,.16)'; g.fillRect(-60, 1331, 1200, 2)
+    const screw = (x, y, a, z = 1) => { g.save(); g.translate(x, y); g.scale(z, z); g.fillStyle = 'rgba(0,0,0,.6)'; g.beginPath(); g.arc(2, 4, 20, 0, TAU); g.fill(); const f = g.createLinearGradient(0, -17, 0, 17); f.addColorStop(0, y < CY ? '#1d2622' : '#5d8a6c'); f.addColorStop(1, y < CY ? '#5d8a6c' : '#1d2622'); g.fillStyle = f; g.beginPath(); g.arc(0, 0, 17, 0, TAU); g.fill(); g.rotate(a); g.fillStyle = '#060a08'; g.fillRect(-15, -2.6, 30, 5.2); g.restore() }
+    for (const [x, y, a] of [[60, 196, 0.4], [1020, 196, 1.2], [60, 1282, 2], [1020, 1282, 0.2], [60, 1372, 0.9], [1020, 1372, 1.7]]) screw(x, y, a)
+    // The ring around the glass, turned on a lathe, with the bearings cut into it.
+    g.save(); g.shadowColor = 'rgba(0,0,0,.9)'; g.shadowBlur = 40; g.shadowOffsetY = 14; g.fillStyle = '#0c110f'; g.beginPath(); g.arc(CX, CY, 520, 0, TAU); g.fill(); g.restore()
+    for (let i = 0; i < 720; i++) { const a = (i / 720) * TAU; const k = 0.24 + 0.2 * Math.abs(Math.cos(a * 2 + 0.6)) ** 6 + 0.55 * Math.max(0, Math.cos(a + 2.2)) ** 14 + 0.3 * Math.max(0, Math.cos(a - 0.7)) ** 10; g.fillStyle = `rgb(${18 + k * 62},${26 + k * 88},${23 + k * 70})`; g.beginPath(); g.arc(CX, CY, 514, a, a + 0.0115); g.arc(CX, CY, 456, a + 0.0115, a, true); g.fill() }
+    for (let r = 458; r < 514; r += 1.7) { g.strokeStyle = `rgba(0,0,0,${0.08 + 0.12 * noise(r * 3, 1)})`; g.lineWidth = 0.8; g.beginPath(); g.arc(CX, CY, r, 0, TAU); g.stroke() }
+    for (const [r, c, w2] of [[515, 'rgba(150,235,180,.35)', 2], [457, 'rgba(0,0,0,.9)', 7]]) { g.strokeStyle = c; g.lineWidth = w2; g.beginPath(); g.arc(CX, CY, r, 0, TAU); g.stroke() }
+    g.textAlign = 'center'; g.textBaseline = 'middle'; for (let b = 0; b < 360; b += 5) { g.save(); g.translate(CX, CY); g.rotate((b * TAU) / 360); g.fillStyle = b % 30 ? 'rgba(206,226,204,.5)' : 'rgba(226,240,218,.86)'; g.fillRect(-1.2, -474, b % 30 ? 2.2 : 3, b % 10 ? 7 : 12); if (b % 30 === 0) { g.font = '600 25px "Reel Wide"'; g.fillText(String(b).padStart(3, '0'), 0, -494) } g.restore() }
+    // Knobs and switches below, for the hands.
+    const knob = (x, y, r, turn) => { g.save(); g.translate(x, y); g.shadowColor = 'rgba(0,0,0,.9)'; g.shadowBlur = 26; g.shadowOffsetY = 16; g.fillStyle = '#0a0e0c'; g.beginPath(); for (let i = 0; i <= 96; i++) { const a = (i / 96) * TAU; const q = r + (i % 4 < 2 ? 4 : 0); g.lineTo(Math.cos(a) * q, Math.sin(a) * q) } g.fill(); g.shadowColor = 'transparent'; const f = g.createLinearGradient(0, -r, 0, r); f.addColorStop(0, '#3f6b50'); f.addColorStop(0.35, '#17211c'); f.addColorStop(1, '#080b09'); g.fillStyle = f; g.beginPath(); g.arc(0, 0, r * 0.84, 0, TAU); g.fill(); g.rotate(turn); g.fillStyle = '#d9e8cf'; g.fillRect(-3, -r * 0.8, 6, r * 0.42); g.restore() }
+    knob(210, 1716, 82, -0.7); knob(870, 1716, 82, 0.9)
+    { const f = g.createRadialGradient(540, 1712, 6, 540, 1712, 210); f.addColorStop(0, 'rgba(255,96,60,.55)'); f.addColorStop(0.25, 'rgba(220,60,34,.24)'); f.addColorStop(1, 'rgba(160,30,16,0)'); g.fillStyle = f; g.fillRect(320, 1500, 440, 430); g.fillStyle = '#0a0d0b'; g.beginPath(); g.arc(540, 1712, 36, 0, TAU); g.fill(); g.strokeStyle = '#5d8a6c'; g.lineWidth = 3; g.stroke(); const j = g.createRadialGradient(533, 1704, 2, 540, 1712, 27); j.addColorStop(0, '#fff0d8'); j.addColorStop(0.3, '#ff8a5c'); j.addColorStop(1, '#a01e10'); g.fillStyle = j; g.beginPath(); g.arc(540, 1712, 26, 0, TAU); g.fill() }
+    for (const [i, x] of [404, 676].entries()) { g.fillStyle = '#060908'; g.beginPath(); g.arc(x, 1720, 25, 0, TAU); g.fill(); g.strokeStyle = '#3d5c4a'; g.lineWidth = 3; g.stroke(); const up = i ? 1 : -1; g.lineCap = 'round'; g.lineWidth = 17; g.strokeStyle = '#1d2a23'; g.beginPath(); g.moveTo(x, 1720); g.lineTo(x, 1720 + up * 42); g.stroke(); g.lineWidth = 6; g.strokeStyle = up < 0 ? '#8fc7a2' : '#4a6b57'; g.beginPath(); g.moveTo(x - 3, 1718); g.lineTo(x - 3, 1720 + up * 42); g.stroke() }
+    g.font = '600 23px "Reel Wide"'; g.fillStyle = 'rgba(214,230,206,.5)'; for (const [x, y, w2] of [[210, 1836, 'GAIN'], [870, 1836, 'RANGE'], [540, 1836, 'LAMPS']]) g.fillText(w2, x, y)
+  }
+
+  // ---- what the tube shows: a real coast, rings, noise ----
+  const map = s.atlas('.coast', { show: [57.7, -7.9], box: [CX - 60, CY - 60, CX + 60, CY + 60], across: 800, as: 'plain', rivers: false, lakes: false })
+  const T = 960; const [N, half] = [T * T, T / 2]
+  const angle = new Uint16Array(N); const echo = new Float32Array(N); const grass = new Float32Array(N); const inside = new Uint8Array(N)
+  {
+    const [c, g] = sheet(T, T); const [c2, g2] = sheet(T, T); const land = new Path2D(map.part('land').firstChild.getAttribute('d')); const coast = new Path2D(map.part('coast').firstChild.getAttribute('d'))
+    g.fillStyle = '#000'; g.fillRect(0, 0, T, T); g.translate(half - CX, half - CY); g.strokeStyle = '#fff'; g.lineJoin = 'round'; for (const [w, a] of [[9, 0.12], [5, 0.25], [2.6, 0.85]]) { g.globalAlpha = a; g.lineWidth = w; g.stroke(coast) }
+    g2.fillStyle = '#000'; g2.fillRect(0, 0, T, T); g2.translate(half - CX, half - CY); g2.fillStyle = '#fff'; g2.fill(land)
+    const [a, b] = [g.getImageData(0, 0, T, T).data, g2.getImageData(0, 0, T, T).data]
+    for (let y = 0; y < T; y++) for (let x = 0; x < T; x++) { const i = y * T + x; const [dx, dy] = [x - half, y - half]; const r = Math.sqrt(dx * dx + dy * dy); if (r > R + 2) continue; inside[i] = 1; angle[i] = Math.floor(((Math.atan2(dx, -dy) / TAU + 1) % 1) * 4096); const f = r / R
+      let ring = 0; for (const q of [0.25, 0.5, 0.75, 0.985]) ring = Math.max(ring, clamp(1.6 - Math.abs(f - q) * R) * 0.42)
+      echo[i] = Math.max(a[i * 4] / 255, ring); grass[i] = 0.05 + (b[i * 4] / 255) * 0.62 * clamp(1.15 - f) * noise(x * 0.09, y * 0.09) + 0.9 * clamp(1 - f * 6.5) }
+  }
+  const glow = { hot: new Float32Array(4096), slow: new Float32Array(4096), wedge: new Float32Array(4096) }
+  for (let i = 0; i < 4096; i++) { const age = (i / 4096) * ROUND; glow.hot[i] = 0.62 * Math.exp(-age / 0.42) + 0.36 * Math.exp(-age / 2.6); glow.slow[i] = 0.75 * Math.exp(-age / 0.3) + 0.3 * Math.exp(-age / 1.6); glow.wedge[i] = 0.62 * Math.exp(-age / 0.012) + 0.2 * Math.exp(-age / 0.16) + 0.055 * Math.exp(-age / 0.9) }
+  const ramp = new Uint8Array(256 * 3); for (let i = 0; i < 256; i++) { const v = i / 255; ramp.set([3 + 24 * v + 190 * clamp((v - 0.55) / 0.45) ** 1.4, 15 + 225 * v ** 0.86, 9 + 92 * v + 100 * clamp((v - 0.6) / 0.4) ** 1.5].map((q) => Math.min(255, q)), i * 3) }
+  const specks = Float32Array.from({ length: 65536 }, () => seeds() ** 5)
+
+  // Nine that belong there, and one. Bearing, range, and how they drift from one round to the next.
+  const nine = [[10, 0.7, -9, 7], [36, 0.47, -8, 8], [57, 0.79, -10, 6], [83, 0.55, -9, 7], [106, 0.8, -8, 8], [256, 0.78, -9, 6], [281, 0.46, -8, 8], [303, 0.79, -10, 7], [333, 0.5, -9, 8]]
+  const tenth = [215, 0.52]; const found = (215 + 720 - 326) / 360 * ROUND
+  const [bloomed, bl] = sheet(120, 120); const [plate, pl] = sheet(T, T); const shot = pl.createImageData(T, T); for (let i = 0; i < N; i++) shot.data[i * 4 + 3] = inside[i] ? 255 : 0
+  s.canvas('.tube', (g, t) => {
+    const now = beam(t); const turn = Math.floor((now / 360) * 4096); const px = shot.data
+    for (let i = 0; i < N; i++) { if (!inside[i]) continue; const since = turn - angle[i]; const age = since & 4095; const v = echo[i] * glow.hot[age] + grass[i] * specks[(i * 7 + (since >> 12) * 7919) & 65535] * 2.6 * glow.slow[age] + glow.wedge[age]; const k = (v >= 1 ? 255 : (v * 255) | 0) * 3; px[i * 4] = ramp[k]; px[i * 4 + 1] = ramp[k + 1]; px[i * 4 + 2] = ramp[k + 2] }
+    pl.putImageData(shot, 0, 0)
+    // Echoes are short arcs across the beam. Each one stands where the beam last met it.
+    pl.save(); pl.globalCompositeOperation = 'lighter'; pl.translate(half, half); pl.lineCap = 'round'
+    const arc = (b, r, age, wide, z) => { const v = 0.75 * Math.exp(-age / 0.5) + 0.62 * Math.exp(-age / 3.4); const a = ((b - 90) * TAU) / 360; const [x, y] = [Math.cos(a) * r * R, Math.sin(a) * r * R]; const h = pl.createRadialGradient(x, y, 0, x, y, 58 * z); h.addColorStop(0, `rgba(90,255,140,${0.55 * v})`); h.addColorStop(1, 'rgba(40,220,100,0)'); pl.fillStyle = h; pl.fillRect(x - 60 * z, y - 60 * z, 120 * z, 120 * z); for (const [w, c, o] of [[15 * z, '70,240,120', 0.8], [8 * z, '214,255,214', 1]]) { pl.strokeStyle = `rgba(${c},${Math.min(1, o * v * 1.15)})`; pl.lineWidth = w; pl.beginPath(); pl.arc(0, 0, r * R, a - wide, a + wide); pl.stroke() } }
+    for (const [b, r, vx, vy] of nine) for (let back = 1; back >= 0; back--) { const n = Math.floor((now - b) / 360) - back; const [x, y] = spot(b, r); const [q, w] = [x + vx * (n - 1) - CX, y + vy * (n - 1) - CY]; arc((Math.atan2(q, -w) / TAU) * 360, Math.hypot(q, w) / R, ((now - b) / 360 - n) * ROUND, 0.036 / r ** 0.6, back ? 0.7 : 1) }
+    if (t >= found) arc(...tenth, (t - found) * 0.55, 0.075, 1.35)
+    pl.restore()
+    g.save(); g.beginPath(); g.arc(half, half, R, 0, TAU); g.clip(); g.drawImage(plate, 0, 0)
+    // The light spreads in the glass.
+    bl.globalCompositeOperation = 'copy'; bl.drawImage(plate, 0, 0, 120, 120); g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.5; g.drawImage(bloomed, 0, 0, T, T); g.restore()
+    // Lines cut into the cover, and the light the beam throws on the ring.
+    g.strokeStyle = 'rgba(150,255,180,.13)'; g.lineWidth = 1.6; for (let i = 0; i < 6; i++) { const a = (i / 12) * TAU; g.beginPath(); g.moveTo(half - Math.cos(a) * R, half - Math.sin(a) * R); g.lineTo(half + Math.cos(a) * R, half + Math.sin(a) * R); g.stroke() }
+    const a = ((now - 90) * TAU) / 360; const [ex, ey] = [half + Math.cos(a) * (R + 12), half + Math.sin(a) * (R + 12)]; g.globalCompositeOperation = 'lighter'; const e = g.createRadialGradient(ex, ey, 0, ex, ey, 170); e.addColorStop(0, 'rgba(90,255,150,.5)'); e.addColorStop(1, 'rgba(40,220,110,0)'); g.fillStyle = e; g.beginPath(); g.arc(half, half, 478, 0, TAU); g.arc(half, half, R, 0, TAU, true); g.fill()
+  })
+
+  // ---- the one who watches, faint in the glass ----
+  {
+    const [c, g] = sheet(180, 180); g.scale(180 / 880, 180 / 880); g.lineCap = g.lineJoin = 'round'
+    const blob = (x, y, rx, ry, col, a, tip = 0) => { g.save(); g.translate(x, y); g.rotate(tip); g.scale(rx, ry); const f = g.createRadialGradient(0, 0, 0, 0, 0, 1); f.addColorStop(0, `rgba(${col},${a})`); f.addColorStop(0.6, `rgba(${col},${a * 0.6})`); f.addColorStop(1, `rgba(${col},0)`); g.fillStyle = f; g.beginPath(); g.arc(0, 0, 1, 0, TAU); g.fill(); g.restore() }
+    const G = '104,214,146'; const L = '190,255,206'; const X = 470
+    // Shoulders and collar, then the head as one shape, darker towards the hair.
+    const body = g.createLinearGradient(0, 660, 0, 880); body.addColorStop(0, 'rgba(104,214,146,.5)'); body.addColorStop(1, 'rgba(104,214,146,.16)'); g.fillStyle = body; g.beginPath(); g.moveTo(X - 330, 900); g.bezierCurveTo(X - 320, 770, X - 190, 740, X - 86, 706); g.lineTo(X + 86, 706); g.bezierCurveTo(X + 190, 740, X + 320, 770, X + 330, 900); g.fill()
+    g.fillStyle = 'rgba(8,24,14,.8)'; g.beginPath(); g.moveTo(X - 92, 700); g.lineTo(X, 800); g.lineTo(X + 92, 700); g.lineTo(X + 60, 900); g.lineTo(X - 60, 900); g.fill()
+    const face = g.createLinearGradient(0, 330, 0, 720); face.addColorStop(0, 'rgba(104,214,146,.1)'); face.addColorStop(0.4, 'rgba(112,222,152,.46)'); face.addColorStop(1, 'rgba(160,250,186,.92)'); g.fillStyle = face; g.beginPath(); g.moveTo(X, 268); g.bezierCurveTo(X + 130, 268, X + 158, 380, X + 146, 490); g.bezierCurveTo(X + 138, 590, X + 84, 700, X, 704); g.bezierCurveTo(X - 84, 700, X - 138, 590, X - 146, 490); g.bezierCurveTo(X - 158, 380, X - 130, 268, X, 268); g.fill()
+    g.globalCompositeOperation = 'destination-out'; for (const d of [-1, 1]) { blob(X + d * 62, 462, 50, 30, '0,0,0', 0.95, d * 0.1); blob(X + d * 118, 610, 60, 96, '0,0,0', 0.5, d * 0.5); blob(X + d * 17, 562, 11, 8, '0,0,0', 0.9) } blob(X, 618, 56, 11, '0,0,0', 0.95); blob(X, 292, 200, 84, '0,0,0', 0.75); g.globalCompositeOperation = 'source-over'
+    blob(X, 544, 30, 26, L, 0.75); blob(X, 480, 13, 70, L, 0.42); blob(X, 646, 46, 16, L, 0.6); for (const d of [-1, 1]) { blob(X + d * 74, 536, 44, 34, L, 0.5, d * -0.4); g.strokeStyle = 'rgba(8,24,14,.75)'; g.lineWidth = 13; g.beginPath(); g.moveTo(X + d * 26, 432); g.quadraticCurveTo(X + d * 64, 412, X + d * 104, 434); g.stroke(); blob(X + d * 62, 466, 9, 8, '240,255,240', 1) }
+    // Headphones and their microphone.
+    g.strokeStyle = 'rgba(120,228,158,.5)'; g.lineWidth = 17; g.beginPath(); g.ellipse(X, 430, 172, 190, 0, 3.2, 6.22); g.stroke(); for (const d of [-1, 1]) { g.fillStyle = 'rgba(140,240,176,.75)'; g.beginPath(); g.ellipse(X + d * 164, 492, 34, 62, 0, 0, TAU); g.fill(); g.fillStyle = 'rgba(8,24,14,.85)'; g.beginPath(); g.ellipse(X + d * 170, 494, 19, 42, 0, 0, TAU); g.fill() }
+    g.strokeStyle = 'rgba(140,240,176,.7)'; g.lineWidth = 8; g.beginPath(); g.moveTo(X + 166, 546); g.quadraticCurveTo(X + 150, 654, X + 58, 640); g.stroke()
+    const f = still('.face', 880, 880); f.beginPath(); f.arc(440, 440, R - 4, 0, TAU); f.clip(); f.imageSmoothingQuality = 'high'; f.drawImage(c, 0, 0, 880, 880)
+  }
+  tl.fromTo('.face', { opacity: 0.2 }, { opacity: 0.18, duration: 4.4, ease: 'none' }, 0); tl.to('.face', { opacity: 0.32, scale: 1.1, y: 14, duration: 0.9, ease: 'power2.out' }, found + 0.12)
+
+  // The curve of the glass: a lamp somewhere behind, a dark edge.
+  { const g = still('.glass', 1200, 2040); g.translate(60, 60); g.save(); g.beginPath(); g.arc(CX, CY, R + 6, 0, TAU); g.clip()
+    const e = g.createRadialGradient(CX, CY, R * 0.72, CX, CY, R + 6); e.addColorStop(0, 'rgba(0,0,0,0)'); e.addColorStop(0.75, 'rgba(0,8,4,.3)'); e.addColorStop(1, 'rgba(0,4,2,.86)'); g.fillStyle = e; g.fillRect(CX - 460, CY - 460, 920, 920)
+    const [c, l] = sheet(110, 110); l.scale(0.125, 0.125); l.strokeStyle = 'rgba(255,176,150,.6)'; l.lineCap = 'round'; l.lineWidth = 15; l.beginPath(); l.arc(440, 440, 414, -0.36, -0.04); l.stroke(); l.strokeStyle = 'rgba(200,255,220,.4)'; l.lineWidth = 16; l.beginPath(); l.arc(440, 440, 396, 2.2, 2.75); l.stroke(); g.globalCompositeOperation = 'screen'; g.globalAlpha = 0.5; g.drawImage(c, CX - 440, CY - 440, 880, 880); g.restore() }
+
+  // ---- grease pencil on the glass ----
+  const [wax, wx] = sheet(256, 256); { const p = wx.createImageData(256, 256); for (let i = 0; i < 65536; i++) { const [x, y] = [i & 255, i >> 8]; p.data[i * 4 + 3] = 255 * clamp((noise(x * 0.5, y * 0.5) * 0.6 + grid[i] * 0.5 - 0.74) * 3.2) } wx.putImageData(p, 0, 0) }
+  const [pen, pg] = sheet(1080, 1920)
+  const ringAt = spot(...tenth); const loop = Array.from({ length: 60 }, (_, i) => { const a = -0.9 - (i / 59) * 7.1; const r = 1 + 0.07 * Math.sin(i * 0.21) + (i / 59) * 0.1; return [ringAt[0] + Math.cos(a) * 66 * r, ringAt[1] + Math.sin(a) * 58 * r] })
+  const one = [[-6, -20], [6, -32], [4, -8], [1, 20], [0, 34]].map(([x, y]) => [ringAt[0] - 152 + x, ringAt[1] - 34 + y]); const nil = Array.from({ length: 26 }, (_, i) => { const a = -1.2 - (i / 25) * 6.6; return [ringAt[0] - 110 + Math.cos(a) * 19, ringAt[1] - 32 + Math.sin(a) * 33] })
+  const strokes = [[one, found + 0.62, 0.14], [nil, found + 0.84, 0.26], [loop, found + 1.22, 0.6]]
+  s.canvas('.marks', (g, t) => {
+    pg.globalCompositeOperation = 'source-over'; pg.clearRect(0, 0, 1080, 1920); pg.lineCap = pg.lineJoin = 'round'; pg.textAlign = 'center'; pg.textBaseline = 'middle'
+    nine.forEach(([b, r], i) => { const [x, y] = spot(b, r); pg.save(); pg.translate(x + 40, y - 40); pg.rotate(-0.08 + 0.05 * Math.sin(i * 5)); pg.fillStyle = pg.strokeStyle = '#efe6c4'; pg.lineWidth = 2.4; pg.font = '700 56px "Reel Hand"'; pg.fillText(String(i + 1), 0, 0); pg.strokeText(String(i + 1), 0, 0); pg.restore() })
+    pg.strokeStyle = '#ff5a3c'; for (const [p, at, dur] of strokes) { const f = clamp((t - at) / dur) * (p.length - 1); if (t < at) continue; for (let i = 1; i <= Math.ceil(f); i++) { const [a, b] = [p[i - 1], p[i]]; const k = Math.min(1, f - i + 1); pg.lineWidth = 11 + 2.5 * Math.sin(i * 0.7); pg.beginPath(); pg.moveTo(...a); pg.lineTo(lerp(a[0], b[0], k), lerp(a[1], b[1], k)); pg.stroke() } }
+    pg.globalCompositeOperation = 'destination-out'; pg.fillStyle = pg.createPattern(wax, 'repeat'); pg.fillRect(0, 200, 1080, 1100)
+    g.globalAlpha = 0.93; g.drawImage(pen, 0, 0)
+  })
+
+  // ---- the hand: dark, with the light of the tube on it. The tip of the pencil is at 60, 60 ----
+  {
+    const g = still('.hand', 900, 1200); g.translate(60, 60); g.lineCap = g.lineJoin = 'round'
+    const limb = (pts, w, lit = 1) => { const n = Math.round(9 + w / 7); for (let i = 0; i <= n; i++) { const f = i / n; const k = (1 - f) ** 2.1 * lit; g.strokeStyle = `rgb(${Math.round(10 + 84 * k)},${Math.round(14 + 176 * k)},${Math.round(12 + 108 * k)})`; g.lineWidth = w * (1 - f * 0.34); g.beginPath(); pts.forEach(([x, y], n) => { const o = f * w * 0.15; const [a, b] = [x + o * 0.85, y + o]; if (!n) g.moveTo(a, b); else g.lineTo(a, b) }); g.stroke() } }
+    const bend = (a, b, c, n = 14) => Array.from({ length: n + 1 }, (_, i) => { const f = i / n; return [0, 1].map((m) => (1 - f) ** 2 * a[m] + 2 * f * (1 - f) * b[m] + f * f * c[m]) })
+    // Sleeve, wrist, the two fingers that are tucked in, the pencil, thumb and forefinger.
+    limb([[262, 262], [410, 480]], 132, 0.7); limb([[404, 478], [440, 530]], 196, 0.95); limb([[446, 552], [780, 1110]], 262, 0.6)
+    limb(bend([262, 300], [150, 330], [150, 238]), 58, 0.66); limb(bend([262, 262], [116, 292], [118, 176]), 60, 0.76)
+    limb([[232, 214], [300, 300]], 150, 0.8)
+    g.save(); g.rotate(0.5); g.fillStyle = '#d8b48c'; g.beginPath(); g.moveTo(26, -7); g.lineTo(50, -14); g.lineTo(50, 14); g.lineTo(26, 7); g.fill(); g.fillStyle = '#ff5a3c'; g.beginPath(); g.moveTo(0, 0); g.lineTo(28, -8); g.lineTo(28, 8); g.fill(); const f = g.createLinearGradient(0, -15, 0, 15); f.addColorStop(0, '#d8674a'); f.addColorStop(0.35, '#a03222'); f.addColorStop(1, '#2e0d08'); g.fillStyle = f; g.fillRect(48, -14, 330, 28); g.fillStyle = 'rgba(210,255,215,.4)'; g.fillRect(48, -13, 330, 4); g.restore()
+    limb(bend([250, 176], [150, 44], [66, 62]), 56, 1); limb(bend([240, 280], [130, 220], [84, 96]), 60, 0.95)
+    g.fillStyle = 'rgba(196,255,208,.5)'; g.beginPath(); g.ellipse(74, 52, 17, 10, 0.25, 0, TAU); g.fill()
+  }
+  const hold = { x: 860, y: 980 }; const go = (p, at, dur, ease = 'sine.inOut') => tl.to(hold, { x: p[0], y: p[1], duration: dur, ease }, at)
+  go(one[0], found + 0.2, 0.42, 'power2.out'); go(loop[loop.length - 1], found + 1.8, 0.02); go([ringAt[0] + 250, ringAt[1] + 190], found + 1.9, 0.55)
+  const hand = s.$('.hand'); s.onFrame((t) => {
+    let [x, y] = [hold.x, hold.y]; if (t < found + 1.84) for (const [p, at, dur] of strokes) if (t >= at) { const f = clamp((t - at) / dur) * (p.length - 1); const i = Math.min(p.length - 2, Math.floor(f)); x = lerp(p[i][0], p[i + 1][0], f - i); y = lerp(p[i][1], p[i + 1][1], f - i) }
+    hand.style.transform = `translate(${(x - 60).toFixed(1)}px,${(y - 60).toFixed(1)}px)`; hand.style.opacity = t > found + 0.27 ? 1 : 0
+  })
+
+  s.camera({ zoom: 1.03 }, { at: 0, dur: found, ease: 'sine.inOut' }); s.camera({ zoom: 1.16, x: -52, y: 66 }, { at: found + 0.1, dur: D - found - 0.1, ease: 'power2.out' })
+  s.hit('a soft tick as the beam meets the first echo', 0.33); s.hit('the round begins again', 2.85); s.hit('one echo too many, a low tone', found); s.hit('a wax pencil squeaks on glass', found + 0.65)
+  s.check('nine numbered echoes, and nothing at the lower left', 2.6); s.check('the tenth echo is ringed in red', D - 0.15)
+})
+</script>

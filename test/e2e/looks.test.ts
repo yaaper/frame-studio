@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import path from 'node:path'
 import { after, before, test } from 'node:test'
-import { styleById } from '../../src/shared/styles.ts'
+import { findLooks, styleById } from '../../src/shared/styles.ts'
 import { allFilms, call, film, openFilm, plant, studio } from './helpers.ts'
 
 let s: Awaited<ReturnType<typeof studio>>
@@ -87,6 +87,16 @@ test('picking a look told by a voice turns narration on, and never overrules the
   await look('Paper theatre'); assert.equal(await on(), false)
   assert.equal(await s.page.getByRole('radio', { name: 'Cartoon world', exact: true }).count(), 0, 'a retired look is not offered')
 })
+test('the looks of one kind can be picked for a new film', async () => {
+  await s.page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name: 'New film', exact: true }).click()
+  await s.page.locator('.look-line select').selectOption('Miniature sets')
+  await s.page.waitForFunction((n) => document.querySelectorAll('.looks .look').length === n, findLooks('', 'Miniature sets').length)
+  await s.page.getByRole('radio', { name: 'Miniature set', exact: true }).click()
+  await s.page.locator('.look-line select').selectOption('')
+  // The list is long. It shows the one that was picked, and the page does not grow with it.
+  const seen = await s.page.evaluate(() => { const b = document.querySelector('.looks')!.getBoundingClientRect(); const o = document.querySelector('.look[data-on]')!.getBoundingClientRect(); return { on: document.querySelector('.look[data-on] span')!.textContent, inside: o.top >= b.top - 2 && o.top < b.bottom, high: b.height } })
+  assert.deepEqual([seen.on, seen.inside, seen.high < 320], ['Miniature set', true, true]); await allFilms(s.page)
+})
 test('the Looks page finds a look by words and by kind', async () => {
   await s.page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name: 'Looks', exact: true }).click()
   const cards = () => s.page.evaluate(() => [...document.querySelectorAll('.look-card h2')].map((e) => e.textContent!))
@@ -96,7 +106,7 @@ test('the Looks page finds a look by words and by kind', async () => {
   assert.ok((await cards()).includes('War table'))
   await s.page.locator('[aria-label="Find a look"]').fill('zzz'); await s.page.waitForFunction(() => !document.querySelector('.look-card'))
   await s.page.locator('[aria-label="Find a look"]').fill('')
-  await s.page.locator('[aria-label="Kind of look"]').selectOption('Maps'); await s.page.waitForFunction(() => document.querySelectorAll('.look-card').length === 1)
+  await s.page.locator('[aria-label="Kind of look"]').selectOption('Maps'); await s.page.waitForFunction((n) => document.querySelectorAll('.look-card').length === n, findLooks('', 'Maps').length)
   await s.page.locator('[aria-label="Kind of look"]').selectOption(''); await s.page.waitForFunction((n) => document.querySelectorAll('.look-card').length === n, all)
   await allFilms(s.page)
 })
