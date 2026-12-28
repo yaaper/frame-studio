@@ -1,0 +1,65 @@
+<style>
+.frame{background:#4a3a78}
+.glow{position:absolute;inset:0;mix-blend-mode:screen}
+</style>
+<div class="frame" data-scene="scene-001">
+  <svg class="wx" viewBox="0 0 1080 1920">
+    <g class="sky" data-depth="0.1" data-reach="0.95" data-from="-90">
+      <path fill="#e8896a" d="M-200 -200H1280V2100H-200Z" data-shade="#43347a"/>
+      <circle class="moon" data-el="moon" cx="800" cy="430" r="118" fill="#fbe3b0" data-from="140" data-reach="0.35" data-shade="#e8a06a"/>
+    </g>
+    <g class="far" data-depth="0.3">
+      <path fill="#a5607c" d="M-200 960C20 800 200 760 380 860C520 720 760 660 900 800C1040 740 1180 780 1280 850V2100H-200Z" data-from="90" data-reach="0.5"/>
+    </g>
+    <g class="mid" data-depth="0.5">
+      <path fill="#6f4a80" d="M-200 1130C60 960 300 1000 470 1080C700 960 960 940 1280 1060V2100H-200Z" data-from="90" data-reach="0.45"/>
+      <g class="house h3" transform="translate(498 902) scale(.72)"><path fill="#4b3566" d="M0 90H170V230H0Z"/><path fill="#37264f" d="M-24 96L85 -10L194 96Z"/><rect class="w" x="56" y="122" width="56" height="62" rx="4" fill="#2a1d40" data-reach="0"/></g>
+      <g class="house h4" transform="translate(330 948) scale(.6)"><path fill="#4b3566" d="M0 90H190V230H0Z"/><path fill="#37264f" d="M-24 96L95 -20L214 96Z"/><rect class="w" x="66" y="122" width="58" height="62" rx="4" fill="#2a1d40" data-reach="0"/></g>
+    </g>
+    <g class="near" data-depth="0.8">
+      <path fill="#3f5f73" d="M-200 1340C100 1170 420 1230 640 1300C860 1220 1080 1200 1280 1250V2100H-200Z" data-from="90" data-reach="0.5"/>
+      <g class="house h2" transform="translate(770 1016)"><path fill="#7a3f52" d="M0 100H220V262H0Z"/><path fill="#45284a" d="M-34 108L110 -30L254 108Z"/><rect x="164" y="-10" width="34" height="80" fill="#7a3f52"/><rect class="w" x="34" y="136" width="62" height="72" rx="4" fill="#2a1d40" data-reach="0"/><rect fill="#45284a" x="134" y="150" width="56" height="112" rx="28"/></g>
+      <g class="tree"><path fill="#33264a" d="M128 1290C140 1100 120 1000 150 860L176 860C186 1010 178 1130 206 1290Z"/><path fill="#2f6a68" d="M160 520C300 530 350 700 310 830C290 960 60 980 20 840C-30 690 40 520 160 520Z" data-from="140" data-reach="0.7"/></g>
+    </g>
+    <g class="ground" data-depth="1">
+      <path fill="#2b5058" d="M-200 1560C120 1430 460 1400 760 1470C960 1510 1140 1500 1280 1470V2100H-200Z" data-from="90" data-reach="0.6"/>
+      <path fill="#e2b27a" d="M-200 1720C100 1600 420 1560 640 1574C880 1590 1100 1560 1280 1530V1590C1100 1640 880 1690 660 1680C420 1676 100 1740 -200 1880Z" data-from="90" data-reach="0.45"/>
+    </g>
+    <g class="people" data-depth="1"></g>
+    <g class="post" data-depth="1" data-el="lamp"><path fill="#33264a" d="M676 1012H694L700 1596H670Z"/><path fill="#33264a" d="M640 900H730L714 1012H656Z"/><path class="w first" data-reach="0" fill="#2a1d40" d="M654 914H716L704 998H666Z"/><path fill="#33264a" d="M628 902L685 850L742 902Z"/></g>
+    <g class="grass" data-depth="1.3"><path fill="#1d3a45" d="M-200 1800C100 1750 300 1860 560 1840C820 1820 1000 1770 1280 1810V2500H-200Z" data-from="90" data-reach="0.5"/></g>
+  </svg>
+  <canvas class="wx glow"></canvas>
+</div>
+<script>
+RM.scene('scene-001', (s) => {
+  const { tl, D } = s
+  s.step(12)
+  const night = s.$('.w.first'); void night
+  for (const q of ['.sky', '.far', '.mid', '.near', '.ground', '.post', '.grass']) s.gouache(q)
+
+  // She brings the flame up on a long stick, the child watches.
+  const nana = s.figure('.people', 'nana', { x: 300, y: 1652, height: 660, facing: 1 })
+  const kid = s.figure('.people', 'kid', { x: 170, y: 1690, height: 430, facing: 1 })
+  nana.walk({ to: 486, at: 0, dur: 1.35 }); kid.walk({ to: 330, at: 0.1, dur: 1.35 })
+  const stick = s.svg('g'); s.svg('path', { d: 'M-5 30L-3 -250L3 -250L5 30Z', fill: '#33264a' }, stick); s.svg('path', { class: 'flame', d: 'M0 -304C18 -276 16 -254 0 -246C-16 -254 -14 -278 0 -304Z', fill: '#ffd071' }, stick)
+  nana.hold('R', stick, { angle: 6, upright: true })
+  nana.pose({ armR: [58, 44] }, { at: 0, dur: 0.01 })
+  nana.reach('R', 660, 1236, { at: 1.35, dur: 0.6 }); nana.letGo('R', { at: 2.7, dur: 0.6 })
+  nana.pose({ armL: [22, 40], head: -20, lookY: -0.8, lean: 2 }, { at: 1.4, dur: 0.5 })
+  kid.pose({ head: -28, lookY: -1, armL: [8, 20] }, { at: 1.5, dur: 0.4 })
+  tl.fromTo('.flame', { scaleY: 1 }, { scaleY: 1.25, duration: 0.16, repeat: -1, yoyo: true, origin: '50% 100%' }, 0)
+
+  // One lamp, and then the windows answer, one after another, further and further away.
+  const lamps = [[2.05, '.post .w', 685, 956, 330, 1], [3.05, '.h2 .w', 835, 1188, 220, 0.8], [3.75, '.h3 .w', 558, 1012, 130, 0.5], [4.3, '.h4 .w', 387, 1040, 120, 0.5]]
+  const lit = lamps.map(() => ({ p: 0 }))
+  lamps.forEach(([at, q], i) => { tl.to(`${q} path`, { fill: '#ffd071', duration: 0.12 }, at); tl.fromTo(lit[i], { p: 0 }, { p: 1, duration: 0.5, ease: 'back.out(2.4)' }, at) })
+  s.hit('a small flame catches in the lamp', 2.05); s.hit('a wooden shutter opens far away', 3.05); s.hit('another shutter opens', 3.75)
+  s.canvas('.glow', (g, t) => { lamps.forEach(([, , x, y, r, k], i) => { const p = lit[i].p; if (p <= 0) return; const z = 1 + (s.cam.zoom - 1) * k; const [px, py] = [540 + (x - 540 - s.cam.x * k) * z, 960 + (y - 960 - s.cam.y * k) * z]; const c = g.createRadialGradient(px, py, 0, px, py, r * p * (1 + 0.03 * Math.sin(t * 9 + i))); c.addColorStop(0, 'rgba(255,196,96,.85)'); c.addColorStop(0.35, 'rgba(255,168,84,.34)'); c.addColorStop(1, 'rgba(255,150,80,0)'); g.fillStyle = c; g.fillRect(px - r * 1.3, py - r * 1.3, r * 2.6, r * 2.6) }) })
+  kid.pose('cheer', { at: 3.2, dur: 0.35 }); kid.pose({ mood: 0.8 }, { at: 3.2, dur: 0.3 })
+  nana.pose({ armR: [46, 40], head: -6, lookX: 0.8, lookY: -0.2, mood: 0.5 }, { at: 3.0, dur: 0.6 })
+  s.check('the lamp is lit and three windows shine in the hills', 4.9)
+  s.cam.y = 200
+  s.camera({ zoom: 1.1, x: 40, y: 220 }, { at: 0, dur: 2.6, ease: 'sine.inOut' }); s.camera({ zoom: 1.03, x: 24, y: 195 }, { at: 2.9, dur: D - 3, ease: 'sine.inOut' })
+})
+</script>

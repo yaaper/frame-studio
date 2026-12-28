@@ -1,0 +1,62 @@
+<style>
+.frame{background:#0d0f18}
+</style>
+<div class="frame" data-scene="scene-001">
+  <canvas class="wx set"></canvas>
+</div>
+<script>
+RM.scene('scene-001', (s) => {
+  const { tl, D } = s
+  s.step(12)
+  const m = s.model('.set', { light: 'lamp', blur: 0.5, camera: { look: [-0.05, 1.0, 0.1], far: 11.6, turn: 34, up: 28, fov: 30 } })
+  m.ground({ color: '#262838' })
+
+  // The office. Two walls are taken away, so that we look in like at a model on a table.
+  const room = m.room({ w: 3.3, d: 3.9, h: 2.7, wall: { back: '#4c6b66', left: '#41605c' }, floor: '#8a5a36', windows: [{ on: 'left', x: 0.75, y: 1, w: 0.95, h: 1.15 }], doors: [{ on: 'back', x: -0.95, w: 0.95, name: 'door', color: '#7a4a2c', turn: 0 }] })
+  m.box({ x: -0.95, z: -2.75, w: 1.5, h: 0.1, d: 1.4, y: -0.1, color: '#6d6a60', stuff: 'planks' })
+  m.wall({ x: -0.95, z: -3.4, w: 1.5, h: 1.85, d: 0.1, color: '#c7a56a' })
+  m.rug({ name: 'rug', x: 0.1, z: 0.75, w: 1.9, d: 1.35, color: '#8a3a30' })
+  m.desk({ x: 0.85, z: -1.35, w: 1.35, d: 0.7 })
+  const lamp = m.deskLamp({ name: 'lamp', x: 0.45, y: 0.76, z: -1.45, power: 2.6, shadow: false })
+  m.papers({ x: 0.9, y: 0.76, z: -1.2, turn: 12 })
+  m.telephone({ x: 1.3, y: 0.76, z: -1.35, turn: -20 })
+  const chair = m.chair({ x: 1.0, z: -0.45, turn: 205 })
+  m.frame({ x: 0.85, y: 1.5, z: -1.93, w: 0.7, h: 0.5, paint: (g, w, h) => { g.fillStyle = '#c8b78e'; g.fillRect(0, 0, w, h); g.fillStyle = '#5c7a6d'; g.beginPath(); g.moveTo(0, h * 0.7); g.lineTo(w * 0.3, h * 0.35); g.lineTo(w * 0.55, h * 0.62); g.lineTo(w * 0.75, h * 0.42); g.lineTo(w, h * 0.7); g.lineTo(w, h); g.lineTo(0, h); g.fill(); g.fillStyle = '#e8dcc0'; g.beginPath(); g.arc(w * 0.8, h * 0.22, h * 0.09, 0, 7); g.fill() } })
+  m.clock({ x: 0.0, y: 2.1, z: -1.92, r: 0.17, from: 2.1, speed: 60 })
+  m.shelf({ x: -1.45, z: -0.45, turn: 90, w: 0.9, h: 1.7, rows: 4 })
+
+  // The safe, with what is inside.
+  const safe = m.safe({ name: 'safe', x: -1.12, z: 1.1, turn: 62, w: 0.9, h: 1.05, d: 0.72, hinge: 'right' })
+  m.gold({ x: -1.08, y: 0.08, z: 1.12, turn: 62, rows: 5, across: 6 })
+  const shine = m.lamp({ x: -0.86, y: 0.72, z: 1.22, color: '#ffc04a', power: 0, reach: 3.2 })
+
+  // He knows the way. The wheel turns, the door swings, gold lights his face.
+  const he = m.person('clerk', { x: 0.55, z: 0.25, turn: -70 })
+  he.walk({ to: [[-0.2, 1.02]], at: 0, dur: 0.95 }).turn(-88, { at: 0.8, dur: 0.3 })
+  he.pose({ lean: 26, nod: 0, legL: [62, 84], legR: [38, 88] }, { at: 1.0, dur: 0.45 })
+  he.reach('R', safe.wheel, { at: 1.15, dur: 0.4 })
+  tl.to(safe.wheel, { lean: 400, duration: 0.95, ease: 'power2.inOut' }, 1.6)
+  s.hit('the wheel of the safe turns', 1.65)
+  he.letGo('R', { at: 2.55, dur: 0.35 })
+  tl.to(safe.door, { turn: 118, duration: 0.85, ease: 'power2.inOut' }, 2.55)
+  s.hit('the heavy safe door swings open', 2.6)
+  tl.to(shine, { power: 2.6, duration: 0.8, ease: 'power2.out' }, 2.7)
+  he.move({ x: 0.02, z: 1.12 }, { at: 2.5, dur: 0.6 }).pose({ lean: 12, nod: 14, legL: [10, 14], legR: [-6, 10], armL: [34, 62], armR: [30, 66] }, { at: 2.75, dur: 0.6 })
+  s.check('gold shines out of the open safe onto the man', 3.7)
+
+  // Light falls in from the hall. Somebody stands there.
+  const hall = m.lamp({ x: -1.0, y: 1.7, z: -3.2, color: '#ffd79a', power: 0, reach: 7, shadow: true, aim: [-0.4, 0, 0.8], angle: 60, soft: 0.04 })
+  tl.to(hall, { power: 13, duration: 0.3 }, 4.15)
+  tl.to(room.doors.door, { turn: 96, duration: 0.55, ease: 'power3.out' }, 4.15)
+  s.hit('the door behind him opens', 4.15)
+  const guard = m.person('guard', { x: -0.95, z: -3.0, turn: 10 })
+  tl.fromTo(guard.state, { show: 0 }, { show: 1, duration: 0.01 }, 4.1)
+  guard.walk({ to: [-0.95, -2.32], at: 4.35, dur: 0.6 }).pose('hips', { at: 4.95, dur: 0.35 })
+  he.pose({ look: -78, twist: -30, nod: -6, lean: -6, armL: [50, 96], armR: [50, 96] }, { at: 4.5, dur: 0.22, ease: 'power3.out' })
+  s.check('the guard stands in the lit doorway and the man looks back at him', 5.4)
+
+  m.camera({ turn: 24, up: 24, far: 9.6, look: [-0.3, 0.95, 0.5] }, { at: 0, dur: 3.6 })
+  m.camera({ turn: 30, up: 21, far: 9.9, look: [-0.45, 1.0, -0.1] }, { at: 4.0, dur: D - 4.0, ease: 'power2.out' })
+  void hall; void lamp; void chair
+})
+</script>

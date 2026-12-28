@@ -1,0 +1,66 @@
+<style>
+.frame{background:#e7e1d5}
+.tag{margin:0;font:700 46px/1.05 "Reel Text";color:#2a2622;white-space:nowrap}
+.tag small{display:block;font:500 33px/1.25 "Reel Text";color:#6f665b}
+</style>
+<div class="frame" data-scene="scene-001">
+  <canvas class="wx set"></canvas>
+  <p class="tag pins" data-el="pins">Five pins</p>
+  <p class="tag line" data-el="line">The line they must reach</p>
+</div>
+<script>
+RM.scene('scene-001', (s) => {
+  const { tl, D } = s
+  // One lock, cut in half, on a bare table. Everything that was cut has the same colour.
+  const m = s.model('.set', { light: 'studio', blur: 0.18, camera: { look: [0, 0.0, 0.1], far: 11.4, turn: 62, up: 17, fov: 30 }, sun: { from: [6, 9, 5], power: 1.9 }, world: { cut: [1, 0, 0, 0], cutColor: '#c9492e', fill: 0.52, back: ['#d9d0c0', '#cfc4b2'] } })
+  m.ground({ y: -1.46, color: '#cfc4b2' })
+  const round = (r, from, to, n = 40) => Array.from({ length: n + 1 }, (_, i) => { const a = from + ((to - from) * i) / n; return [+(Math.sin(a) * r).toFixed(4), +(Math.cos(a) * r).toFixed(4)] })
+  const lock = m.group({})
+  // The body has a round hole from front to back. A hair-thin slit at the back joins the outline with the hole.
+  const g = 0.004
+  m.slab({ in: lock, points: [[-0.95, -g], ...round(0.66, -Math.PI / 2 - g, -Math.PI / 2 + g - Math.PI * 2), [-0.95, g], [-0.95, 1.65], [-0.8, 1.8], [0.8, 1.8], [0.95, 1.65], [0.95, -1.2], [0.85, -1.3], [-0.85, -1.3], [-0.95, -1.2]], d: 3.2, round: 0.03, color: '#8f959c', stuff: 'metal', cut: true })
+  const plug = m.group({ in: lock, z: 0.08 })
+  m.slab({ in: plug, points: [...round(0.64, Math.PI + 0.14, Math.PI * 3 - 0.14), [-0.085, 0.1], [0.085, 0.1]], d: 3.36, round: 0.02, color: '#c99a43', stuff: 'metal', cut: 2 })
+  m.turned({ in: plug, profile: [[0.64, 0], [0.82, 0], [0.82, 0.13], [0.78, 0.17], [0.64, 0.17]], tip: 90, z: 1.62, color: '#c99a43', stuff: 'metal', cut: 2 })
+
+  // The key: its teeth decide how high each pin stands.
+  const deep = [0.16, 0.34, 0.08, 0.27, 0.19]
+  const at = (i) => 1.05 - i * 0.52
+  const top = (z) => { let y = 0.2; for (let i = 0; i < 5; i++) { const d = Math.abs(z - at(i)); if (d < 0.24) y = Math.min(y, 0.2 - deep[i] + Math.max(0, d - 0.07) * 1.9) } return z < -1.35 ? 0.2 - (-1.35 - z) * 2.2 : y }
+  const key = m.group({ in: plug, z: 3.4, name: 'key' })
+  const edge = []; for (let z = -1.5; z <= 1.75; z += 0.03) edge.push([+z.toFixed(3), +top(z).toFixed(4)])
+  m.slab({ in: key, turn: -90, points: [[-1.5, -0.33], [1.75, -0.33], ...edge.reverse()], d: 0.13, round: 0.015, color: '#dfe3e6', stuff: 'chrome', rough: 0.24 })
+  m.slab({ in: key, turn: -90, points: round(0.62, 0, Math.PI * 2, 36).slice(1).map(([a, b]) => [a + 2.25, b - 0.05]), d: 0.16, round: 0.04, color: '#dfe3e6', stuff: 'chrome', rough: 0.24 })
+  m.cyl({ in: key, r: 0.17, h: 0.2, lean: 90, x: 0.1, y: -0.05, z: 2.55, color: '#8d8578' })
+
+  // Pins and springs. The gap between the two halves of a pin has to lie exactly on the edge of the brass.
+  const SHEAR = 0.64
+  const low = []; const high = []; const coil = []
+  for (let i = 0; i < 5; i++) {
+    const long = SHEAR - (0.2 - deep[i]); const z = at(i)
+    for (const [host, y, h] of [[plug, 0.1, 0.54], [lock, 0.66, 1.0]]) m.box({ in: host, w: 0.012, h, d: 0.27, x: 0.002, y, z: host === plug ? z : z + 0.08, color: '#4a3a30', round: 0, shadow: false })
+    low.push(m.group({ in: plug, z })); m.turned({ in: low[i], profile: [[0, 0], [0.03, 0], [0.105, 0.08], [0.105, long - 0.012], [0.09, long], [0, long]], x: 0.02, color: '#e6b84c', stuff: 'gold', rough: 0.28 })
+    high.push(m.group({ in: lock, z: z + 0.08 })); m.cyl({ in: high[i], r: 0.105, h: 0.36, x: 0.02, y: 0.006, round: 0.014, color: '#aeb8c2', stuff: 'chrome', rough: 0.25 })
+    coil.push(m.tube({ in: lock, x: 0.02, y: 0, z: z + 0.08, r: 0.021, sides: 8, bend: false, points: Array.from({ length: 70 }, (_, k) => [Math.cos(k * 0.62) * 0.085, k / 69, Math.sin(k * 0.62) * 0.085]), color: '#77808a', stuff: 'metal' }))
+  }
+  const home = plug
+  m.each(() => { for (let i = 0; i < 5; i++) { const long = SHEAR - (0.2 - deep[i]); const y = Math.max(-0.12, key.z > 3.2 ? -0.12 : top(at(i) - key.z)); low[i].y = y; const up = y + long; high[i].y = Math.max(up, 0.0); coil[i].y = high[i].y + 0.37; coil[i].sy = Math.max(0.05, 1.66 - coil[i].y) } })
+  tl.to(key, { z: 0, duration: 1.75, ease: 'power2.inOut' }, 0.35)
+  for (const [i, t] of [0.95, 1.12, 1.27, 1.42, 1.6].entries()) s.hit(`pin ${i + 1} clicks up over the key`, t)
+
+  // The line, drawn on the cut.
+  const line = m.box({ in: lock, w: 0.02, h: 0.022, d: 0.001, x: 0.14, y: SHEAR - 0.004, z: 1.7, color: '#1f8a5b', glow: 0.5, round: 0, shadow: false, sz: 1 })
+  tl.set(line, { show: 0 }, 0); tl.set(line, { show: 1 }, 2.75); tl.fromTo(line, { sz: 1 }, { sz: 3300, duration: 0.6, ease: 'power2.inOut' }, 2.75); tl.fromTo(line, { z: 1.7 }, { z: 0.05, duration: 0.6, ease: 'power2.inOut' }, 2.75)
+  m.pin('.pins', () => m.where(high[1], [0.1, 0.2, 0]), { x: 110, y: 196, line: true, at: 0.35, out: 2.5, color: '#2a2622', to: 'right' })
+  m.pin('.line', () => [0.16, SHEAR, 0.8], { x: 300, y: 196, line: true, at: 2.95, out: 4.35, color: '#1c7a50', to: 'left' })
+  s.check('all five gold pins end exactly at the green line', 3.7)
+
+  // Now nothing holds the brass any more.
+  tl.set(line, { show: 0 }, 4.4)
+  tl.to(home, { lean: -74, duration: 1.0, ease: 'power3.inOut' }, 4.45)
+  s.hit('the lock turns and snaps open', 5.2)
+  m.camera({ turn: 74, up: 12, far: 9.8, look: [0, 0.1, 0.1] }, { at: 0, dur: 2.7 })
+  m.camera({ turn: 82, up: 7, far: 9.3, look: [0, 0.3, 0.1] }, { at: 2.6, dur: 1.4 })
+  m.camera({ turn: 52, up: 16, far: 10, look: [0, 0, 0.6] }, { at: 4.2, dur: D - 4.2 })
+})
+</script>

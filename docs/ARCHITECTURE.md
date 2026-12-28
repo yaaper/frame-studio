@@ -45,6 +45,8 @@ A scene can hold its drawings, `s.step(12)`, so that they move like drawings on 
 - `resources/lib/hand.js`: pencil, chalk, marker and pen lines, paper and boards, about fifty small ready drawings
 - `resources/lib/scrap.js`: the evidence page with its route and camera, brush ink, printed dots, close-up portraits, hands and comic figures
 - `resources/lib/paper.js`: the paper theatre, cut layers, jointed puppets, lamp light
+- `resources/lib/paint.js`: storybook paint, sprayed shadows and people in big coats. Only loaded for films that use it
+- `resources/lib/model.js` and `things.js`: sets with real light, and the rooms, furniture, vehicles and people that stand in them. Only loaded for films that have such a set
 - `resources/lib/atlas.js` and `earth.js`: real maps, and the coasts, lakes, rivers and places of the world. Only loaded for films that have a map
 - `resources/lib/drawn.js`: drawings that scenes share, and people drawn in parts who get a skeleton. Only loaded for films that have such drawings
 - `resources/lib/score.js`: what music and sounds are written with
@@ -52,9 +54,20 @@ A scene can hold its drawings, `s.step(12)`, so that they move like drawings on 
 
 All of this was written for this project. `engine/src/film.rs` joins the scenes into one `film.html`. Each scene lives in its own shadow root, so styles cannot leak.
 
+### Sets with real light
+
+`s.model` draws solid shapes with a sun, up to eight lamps, soft shadows, contact shading, a lens and glow. The renderer is our own and needs no library. Four things about it are easy to break:
+
+- **One context for the film.** A page may only keep about sixteen drawing contexts, and a film page holds every scene. With a context for each scene the first scenes of a long film go empty. So all sets draw into one hidden canvas and copy their picture out of it at once.
+- **Exports never step down.** The preview measures its first frames. Without a graphics card it goes to a smaller picture and fewer shadow samples, down to 28%. With `export` in the address it always draws in full, slowly if it has to: about 4 frames a second on a processor with twelve threads.
+- **Precision.** `precision highp sampler2D` has to be there. Without it some graphics chips read depth coarsely, and flat walls get stripes. Other chips hide the mistake.
+- **Things are no elements.** A thing with a `name`, and every person, gets an empty frame on the page that lies where it is in the picture. Clicking, moving, turning and colouring by hand happen to that frame, and `byHand` does the same to the thing.
+
+`world: { print }` turns a set into a cut-out photograph in printed dots with a clear ground, which is what Collage desk is made of. `world: { cut }` saws things open.
+
 ### Adding a look
 
-1. An entry in `src/shared/looks.json`, which the window and the engine both read: name, fonts, how captions look, whether a voice tells it
+1. An entry in `src/shared/looks.json`, which the window and the engine both read: name, family, fonts, how captions look, whether a voice tells it
 2. `resources/styles/<id>/scene.html` and `cast.json`: one finished scene. Claude reads it as the standard to reach
 3. `resources/plugin/skills/style-<id>/SKILL.md`: the rules of the look, in one page
 4. `node scripts/make-previews.ts <id>` draws the preview, the poster and the thumbnail

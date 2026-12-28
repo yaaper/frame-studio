@@ -1,0 +1,57 @@
+<style>
+.frame{background:#14100d}
+.name{margin:0;font:400 54px/1 "Reel Serif";color:#2c2018;white-space:nowrap}
+</style>
+<div class="frame" data-scene="scene-001">
+  <canvas class="wx set"></canvas>
+  <p class="name rome" data-el="rome">Rome</p>
+  <p class="name start" data-el="start">New Carthage</p>
+</div>
+<script>
+RM.scene('scene-001', (s) => {
+  const { tl, D } = s
+  s.step(12)
+  const m = s.model('.set', { light: 'lamp', blur: 0.55, camera: { look: [0, 0, 0.42], far: 6.6, turn: -8, up: 60, fov: 34 }, world: { fill: 0.5 } })
+  m.box({ w: 6, h: 0.12, d: 7, y: -0.125, color: '#5a3520', stuff: 'planks', size: 0.42 })
+  // A real map, on a real table, under one lamp.
+  const map = m.atlas({ name: 'map', w: 2.7, d: 3.3, turn: 3, show: [[37.6, -0.98], [45.5, 8], [41.9, 12.5]], box: [150, 330, 860, 900], sea: '#7fa6a4', land: '#dcc593' })
+  const lamp = m.lamp({ x: 0.7, y: 2.3, z: -0.5, color: '#ffc684', power: 8.5, reach: 7, aim: [0, 0, 0.2], angle: 46, shadow: true, soft: 0.05 })
+  tl.fromTo(lamp, { x: 0.62 }, { x: 0.78, duration: 1.6, repeat: 4, yoyo: true, ease: 'sine.inOut' }, 0)
+
+  // Carved pieces: mountains, Roman blocks, and his elephants.
+  const alps = [[44.2, 6.9, 0.17], [44.75, 6.7, 0.2], [45.25, 6.75, 0.24], [45.85, 6.95, 0.27], [46.05, 7.8, 0.24], [46.4, 8.5, 0.2], [46.5, 9.6, 0.21], [46.7, 10.8, 0.18], [45.5, 6.2, 0.16], [44.6, 6.1, 0.13], [46.9, 9.0, 0.17]]
+  const peaks = alps.map(([a, b, h], i) => { const p = m.group({ in: map }); map.put(p, [a, b]); m.cyl({ in: p, r: h * 0.62, r2: 0.004, h, sides: 5, turn: i * 40, round: 0, color: '#8c8371', stuff: 'wood' }); m.cyl({ in: p, r: h * 0.29, r2: 0.002, h: h * 0.45, y: h * 0.565, sides: 5, turn: i * 40, round: 0, color: '#f3ecdd', stuff: 'paint' }); return p })
+  peaks.forEach((p, i) => { tl.fromTo(p, { grow: 0.01 }, { grow: 1, duration: 0.3, ease: 'back.out(1.8)' }, 2.2 + i * 0.045) })
+  const block = (place, dx, dz, turn = 0) => { const p = m.group({ in: map, turn }); map.put(p, place, dx, dz); m.box({ in: p, w: 0.13, h: 0.075, d: 0.07, round: 0.008, color: '#a8352a', stuff: 'paint' }); m.bar({ in: p, r: 0.004, h: 0.14, y: 0.075, color: '#3b2a1c' }); m.slab({ in: p, points: [[0, 0], [0.07, 0.022], [0, 0.045]], d: 0.004, y: 0.165, color: '#d9b25a', stuff: 'paint' }); return p }
+  const rome = [block([41.9, 12.5], 0, 0, 8), block([41.9, 12.5], 0.03, 0.14, -4), block([41.9, 12.5], -0.12, 0.09, 14)]
+  // Ships hold the sea.
+  const ship = (lat, lon, turn) => { const p = m.group({ in: map, turn }); map.put(p, [lat, lon]); m.slab({ in: p, tip: -90, y: 0.02, points: [[-0.028, -0.07], [0.028, -0.07], [0.034, 0.02], [0, 0.09], [-0.034, 0.02]], d: 0.035, color: '#a8352a', stuff: 'paint' }); m.bar({ in: p, r: 0.004, h: 0.13, y: 0.03, color: '#3b2a1c' }); m.box({ in: p, w: 0.085, h: 0.07, d: 0.004, y: 0.075, color: '#efe3c8', stuff: 'card' }); return p }
+  const fleet = [ship(41.2, 5.2, 60), ship(39.9, 7.0, 40), ship(42.6, 7.4, 80), ship(41.0, 9.9 - 1.6, 30)]
+  fleet.forEach((p, i) => { tl.fromTo(p, { lean: -5 }, { lean: 5, duration: 0.9, repeat: 7, yoyo: true, ease: 'sine.inOut' }, i * 0.2); tl.fromTo(p, { x: p.x + 0.5, z: p.z + 0.22 }, { x: p.x, z: p.z, duration: 1.1, ease: 'power2.out' }, 0.1 + i * 0.12) })
+  s.hit('wooden ships slide over the paper', 0.2)
+
+  const road = [[37.6, -0.98], [40.7, 0.6], [42.5, 2.9], [43.9, 4.7], [44.9, 5.6], [45.15, 6.95], [45.05, 7.9]].map((p) => { const q = map.at(p); return [q[0], q[2]] })
+  const way = m.arrow({ in: map, points: road, width: 0.05, color: '#23314a', at: 1.75, dur: 3.1, ease: 'sine.inOut', stuff: 'card', high: 0.008 })
+  s.hit('a strip of paper is pushed along the coast', 1.8)
+  const elephant = (off, size) => {
+    const e = m.group({ in: map, grow: size, name: 'elephant' }); const c = '#6f7d8f'; const o = { in: e, color: c, stuff: 'wood' }
+    m.ball({ ...o, r: 0.1, y: 0.15, sz: 1.3, sy: 0.95 }); m.ball({ ...o, r: 0.065, y: 0.2, z: 0.15 }); for (const i of [-1, 1]) { m.ball({ ...o, r: 0.055, x: i * 0.06, y: 0.2, z: 0.12, sx: 0.3 }); for (const j of [-1, 1]) m.bar({ ...o, r: 0.026, h: 0.1, x: i * 0.05, z: j * 0.075 }); m.bar({ in: e, color: '#f3ecdd', r: 0.007, h: 0.07, x: i * 0.03, y: 0.15, z: 0.19, tip: 70 }) }
+    m.tube({ ...o, points: [[0, 0.2, 0.2], [0, 0.13, 0.25], [0, 0.06, 0.24], [0, 0.04, 0.28]], r: 0.016 }); m.box({ in: e, w: 0.12, h: 0.07, d: 0.1, y: 0.235, color: '#a8772f', stuff: 'wood' })
+    m.each(() => { const [x, y, z, a] = way.at(Math.max(0.02, way.state.p - off)); Object.assign(e, { x, y, z, turn: a, tip: Math.sin(way.state.p * 90 + off * 50) * 5 * (way.state.p > 0.02 && way.state.p < 0.99 ? 1 : 0) }) })
+    return e
+  }
+  elephant(0.02, 0.95); elephant(0.125, 0.85); elephant(0.22, 0.8)
+  s.hit('a carved elephant knocks on the table', 2.4)
+  s.check('the elephants stand among the white peaks', 4.4)
+  // The blocks in Rome turn around. It is too late.
+  rome.forEach((b, i) => tl.to(b, { turn: -60 + i * 8, duration: 0.25, ease: 'back.out(2)' }, 5.0 + i * 0.09))
+  s.hit('three blocks are turned around', 5.05)
+  m.pin('.rome', () => m.where(map, map.at([41.9, 12.5])), { dx: -96, dy: 66, at: 0, dur: 0.2, out: 1.6 })
+  m.pin('.start', () => m.where(map, map.at([37.6, -0.98])), { dx: -40, dy: 40, at: 0, dur: 0.2, out: 1.6 })
+  // What lies around the map.
+  m.cup({ x: -1.62, z: 1.7 }); m.turned({ profile: [[0, 0], [0.12, 0], [0.13, 0.02], [0.13, 0.045], [0.115, 0.05], [0, 0.045]], x: 1.5, z: 1.55, color: '#c39a4a', stuff: 'gold' }); m.papers({ x: -1.6, z: -0.6, turn: 25, w: 0.4, d: 0.55 })
+  m.camera({ look: [0, 0, 0.3], far: 5.9, turn: -4, up: 54 }, { at: 0, dur: 1.7 })
+  m.camera({ look: [0.12, 0.05, -0.18], far: 2.5, turn: 16, up: 34 }, { at: 1.9, dur: 2.6 })
+  m.camera({ look: [0.28, 0.02, 0.08], far: 4.3, turn: 4, up: 47 }, { at: 4.6, dur: D - 4.6 })
+})
+</script>

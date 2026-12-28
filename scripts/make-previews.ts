@@ -12,12 +12,23 @@ const all = {
   stickman: [6.2, 2.7, [[0.1, 2.9, 'You tripped once, twelve years ago.'], [3.2, 2.7, 'Your brain still has the tape.']]],
   'pencil-sketch': [6.8, 6.2, []],
   chalkboard: [6.4, 5.8, [[0.2, 2.6, 'For weeks, almost nothing happens.'], [3.2, 2.7, 'Then the board runs out of room.']]],
+  'miniature-set': [6.6, 5.4, [[0.3, 2.3, 'Nothing was broken.'], [3.0, 2.6, 'Because I had the key.']]],
+  'low-poly': [6.4, 4.1, [[0.3, 2.5, 'Every night at three, it came back.'], [3.2, 2.7, 'Nobody was ever inside.']]],
+  cutaway: [6.4, 3.8, [[0.3, 2.3, 'A key lifts five small pins.'], [2.8, 2.4, 'All of them have to end here.']]],
+  'war-table': [6.6, 4.5, [[0.2, 1.7, 'Rome had the stronger fleet.'], [2.3, 2.9, 'So he took the elephants over the Alps.']]],
+  'one-line': [6.2, 5.6, []],
+  storybook: [6.6, 5.2, [[0.3, 2.2, 'Every evening she lit one lamp.'], [3.0, 2.8, 'That night the hills answered.']]],
+  'collage-desk': [6.4, 4.8, [[0.3, 2.2, 'He finished the marathon first.'], [3.3, 2.6, 'He had taken a car.']]],
+  'deep-space': [6.6, 5.6, [[0.4, 1.9, 'It left in 1977.'], [3.1, 2.6, 'It is still flying.']]],
+  'product-table': [6.6, 5.6, []],
   'ink-line': [6, 4.6, []], silhouette: [6.5, 4.4, []], 'kinetic-type': [7, 6.4, []]
 } as Record<string, [number, number, [number, number, string][]]>
 // Name some looks to redraw only those.
 const only = process.argv.slice(2)
 const looks = Object.fromEntries(Object.entries(all).filter(([k]) => !only.length || only.includes(k)))
-for (const [s, [d]] of Object.entries(looks)) plant(home, s, [d], { captions: looks[s][2].map(([start, duration, text], i) => ({ id: `c${i}`, text, sceneId: null, start, duration })) })
+// Fitting replaces music that is there. A clip that only holds the place gives it something to replace.
+const place = (d: number) => [{ id: 'mu-0', kind: 'music', name: 'Music', file: 'audio/none.wav', sceneId: null, start: 0, offset: 0, duration: d, source: d }]
+for (const [s, [d]] of Object.entries(looks)) plant(home, s, [d], { audio: place(d) as never, captions: looks[s][2].map(([start, duration, text], i) => ({ id: `c${i}`, text, sceneId: null, start, duration })) })
 const { app, page } = await launch(home)
 await page.evaluate(() => { const w = window as any; w.studio.on('export.state', (x: any) => (w.last = x)) })
 for (const [s, [, at]] of Object.entries(looks)) {
@@ -27,7 +38,7 @@ for (const [s, [, at]] of Object.entries(looks)) {
   fs.mkdirSync(path.join(home, 'videos/Projects', id, 'score'), { recursive: true })
   fs.copyFileSync(path.join(root, 'scripts/scores', `${s}.js`), path.join(home, 'videos/Projects', id, 'score/music.js'))
   await call(page, 'project.act', { id, action: { kind: 'fit' } })
-  for (let k = 0; k < 100 && !(await call(page, 'projects.open', { id })).project.audio.length; k++) await page.waitForTimeout(200)
+  for (let k = 0; ; k++) { const a = (await call(page, 'projects.open', { id })).project.audio[0]; if (a && a.file !== 'audio/none.wav') break; if (k > 100) throw new Error(`The music of ${s} was not played`); await page.waitForTimeout(200) }
   const set = await call(page, 'settings.get')
   await page.evaluate(() => ((window as any).last = null))
   await call(page, 'export.start', { id, options: { height: 1080, fps: 30, quality: 'best', shape: 'film', sound: true, dir: set.exportDir, name: s } })

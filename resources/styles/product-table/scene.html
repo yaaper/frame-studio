@@ -1,0 +1,56 @@
+<style>
+.frame{background:#eee7dc}
+.big{position:absolute;left:84px;top:196px;margin:0;font:800 116px/.98 "Reel Text";letter-spacing:-.03em;color:#201c18}
+</style>
+<div class="frame" data-scene="scene-001">
+  <canvas class="wx set"></canvas>
+  <h1 class="big one" data-el="title">A full week.</h1>
+  <h1 class="big two" data-el="title-2">One hand.</h1>
+</div>
+<script>
+RM.scene('scene-001', (s) => {
+  const { tl, D } = s
+  const m = s.model('.set', { light: 'studio', blur: 0.3, camera: { look: [0, 1.15, 0], far: 13, turn: 22, up: 17, fov: 27 }, sun: { from: [6, 10, 7], power: 1.6, soft: 0.3 }, world: { back: ['#e6dccd', '#dfd3c2'], sky: '#fffdf8', soil: '#d6c3ae', fill: 0.46, fog: 0.05, fogFrom: 15, edges: 0.12, corners: 0.9 } })
+  m.ground({ color: '#dfd3c2' })
+  m.cyl({ r: 1.9, h: 0.22, color: '#f4ede2', stuff: 'plaster', round: 0.03 })
+  m.cyl({ r: 1.04, h: 0.2, y: 0.22, color: '#e98a5b', stuff: 'paint', round: 0.03 })
+
+  // The phone. Its picture is painted again for every frame, so the app in it is alive.
+  const P = { fill: 0, tick: 0 }
+  const phone = m.group({ y: 0.44, turn: -14, name: 'phone' })
+  const body = m.group({ in: phone })
+  const corner = (w, h, r) => { const l = []; for (const [x, y, a] of [[w / 2 - r, r, -90], [w / 2 - r, h - r, 0], [-w / 2 + r, h - r, 90], [-w / 2 + r, r, 180]]) for (let i = 0; i <= 8; i++) { const t = ((a + (i / 8) * 90) * Math.PI) / 180; l.push([+(x + Math.cos(t) * r).toFixed(4), +(y + Math.sin(t) * r).toFixed(4)]) } return l }
+  m.slab({ in: body, points: corner(1.36, 2.8, 0.2), d: 0.15, round: 0.03, color: '#23262d', stuff: 'metal', rough: 0.3 })
+  m.slab({ in: body, points: corner(1.3, 2.74, 0.18), d: 0.012, y: 0.03, z: 0.073, color: '#0c0d10', stuff: 'plastic', rough: 0.08 })
+  const COL = ['#ef6f4c', '#3f7fd9', '#f2b13a', '#3aa57a', '#8a6bd1']
+  const plan = [[0, 0, 0], [2, 1, 1], [1, 2, 2], [4, 0, 3], [3, 2, 4], [0, 3, 1], [2, 4, 0], [4, 3, 2], [1, 4, 3], [3, 4, 1]]
+  m.card({ in: body, w: 1.22, h: 2.64, y: 0.08, z: 0.0805, stuff: 'plain', glow: 0.22, live: true, sharp: 1.1, paint: (g, w, h) => {
+    g.beginPath(); g.roundRect(0, 0, w, h, w * 0.12); g.clip(); g.fillStyle = '#fbf7f0'; g.fillRect(0, 0, w, h)
+    g.fillStyle = '#201c18'; g.font = `800 ${w * 0.115}px "Reel Text"`; g.fillText('This week', w * 0.08, h * 0.12)
+    g.font = `600 ${w * 0.052}px "Reel Text"`; const cw = (w * 0.84) / 5; const top = h * 0.2; const ch = h * 0.125
+    'MTWTF'.split('').forEach((d, i) => { g.fillStyle = '#9a8f82'; g.textAlign = 'center'; g.fillText(d, w * 0.08 + cw * (i + 0.5), top - h * 0.018) }); g.textAlign = 'left'
+    for (let i = 0; i < 5; i++) for (let j = 0; j < 5; j++) { g.fillStyle = '#efe7da'; g.beginPath(); g.roundRect(w * 0.08 + cw * i + 3, top + ch * j + 3, cw - 6, ch - 6, cw * 0.16); g.fill() }
+    plan.forEach(([i, j, c], k) => { const p = Math.max(0, Math.min(1, P.fill * plan.length - k)); if (!p) return; const e = 1 + 0.3 * Math.sin(p * Math.PI); const [x, y] = [w * 0.08 + cw * (i + 0.5), top + ch * (j + 0.5)]; g.fillStyle = COL[c]; g.beginPath(); g.roundRect(x - ((cw - 8) / 2) * e * p, y - ((ch - 8) / 2) * e * p, (cw - 8) * e * p, (ch - 8) * e * p, cw * 0.16); g.fill() })
+    g.fillStyle = '#201c18'; g.beginPath(); g.roundRect(w * 0.08, h * 0.875, w * 0.84, h * 0.07, w * 0.05); g.fill(); g.fillStyle = '#fbf7f0'; g.font = `700 ${w * 0.062}px "Reel Text"`; g.textAlign = 'center'; g.fillText(P.fill > 0.99 ? 'All set' : `${Math.round(P.fill * 10)} of 10`, w / 2, h * 0.922); g.textAlign = 'left'
+  } })
+
+  // The week as things: ten blocks that lie around, then find their place in the phone.
+  const r = s.util.mulberry(21)
+  plan.forEach(([i, j, c], k) => {
+    const a = (k / plan.length) * 6.283 + 0.5; const far = 1.42 + r() * 0.16; const size = 0.3 + r() * 0.12
+    const b = m.box({ w: size, h: size, d: size, round: 0.05, x: Math.cos(a) * far, z: Math.sin(a) * far, y: 0.22, turn: r() * 90, color: COL[c], stuff: 'plastic', rough: 0.4 })
+    const drop = 0.05 + k * 0.06; tl.fromTo(b, { y: 4.5 + r() * 2, tip: 200 * (r() - 0.5) }, { y: b.y, tip: 0, duration: 0.55, ease: 'bounce.out' }, drop); if (k % 3 === 0) s.hit('a small block lands on the table', drop + 0.2)
+    const go = 2.35 + k * 0.15; const t = m.where(body, [((i + 0.5) / 5 - 0.5) * 1.02, 2.72 - 0.53 - (j + 0.5) * 0.33, 0.12])
+    tl.to(b, { x: t[0] * 1.02, z: t[2] + 0.06, duration: 0.5, ease: 'power2.inOut' }, go); tl.to(b, { y: t[1] - 0.1 + 0.55, duration: 0.3, ease: 'power2.out' }, go); tl.to(b, { y: t[1] - 0.1, duration: 0.2, ease: 'power2.in' }, go + 0.3); tl.to(b, { turn: -14, tip: 0, sz: 0.1, sx: 0.55, sy: 0.75, duration: 0.45, ease: 'power2.in' }, go + 0.05); tl.set(b, { show: 0 }, go + 0.5)
+    if (k % 2 === 0) s.hit('a block clicks into the calendar', go + 0.5)
+  })
+  tl.to(P, { fill: 1, duration: 1.5, ease: 'none' }, 2.8)
+  tl.fromTo(phone, { y: -3.4, turn: 160 }, { y: 0.44, turn: -14, duration: 1.0, ease: 'power3.out' }, 1.35)
+  s.hit('the phone rises out of the table', 1.4)
+  tl.to(phone, { y: 0.62, turn: 6, duration: D - 4.6, ease: 'sine.inOut' }, 4.6)
+  s.check('all ten blocks are in the calendar on the phone', 5.0)
+  s.words('.one', { at: 0.15, from: 'rise', each: 0.08, out: 'up', outAt: 2.2 }); s.words('.two', { at: 4.5, from: 'rise', each: 0.1 })
+  m.camera({ look: [0, 1.45, 0], far: 13.4, turn: 10, up: 13 }, { at: 0.9, dur: 1.6 })
+  m.camera({ look: [0, 1.65, 0], far: 11.6, turn: -6, up: 9 }, { at: 2.6, dur: D - 2.6 })
+})
+</script>

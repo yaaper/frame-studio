@@ -27,7 +27,7 @@ pub fn lay_out(id: &str) -> Res {
     copy("reference/kit.md", id, "reference/kit.md")?;
     copy(&format!("styles/{}/scene.html", p.brief.style), id, "reference/example.html")?;
     copy(&format!("styles/{}/cast.json", p.brief.style), id, "reference/example-cast.json")?;
-    for f in ["band.md", "foley.md"] { copy(&format!("reference/{f}"), id, &format!("reference/{f}"))? }
+    for f in ["model.md", "band.md", "foley.md"] { copy(&format!("reference/{f}"), id, &format!("reference/{f}"))? }
     copy("takes/takes.json", id, "reference/takes.json")?;
     for k in [Kind::Music, Kind::Sounds] { match sound::script(id, k) { Some(t) => write(&path(id, k.file()), t)?, None => remove(&path(id, k.file())) } }
     if let Some(d) = &p.direction { write_json(&path(id, "creative-direction.json"), d)? }

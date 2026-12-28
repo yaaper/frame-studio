@@ -112,6 +112,30 @@ fn maps_are_drawn_in_every_look_and_the_camera_moves_between_held_drawings() {
     let other = look("other", &held.replace("s.step(12);", "s.step(12); s.camera = (to, o) => s.tl.to(s.cam, { x: to.x, duration: o.dur / 2, ease: 'none' }, 0);"));
     assert_ne!(other, fine, "a scene that throws in the middle has to be heard");
 }
+/// A set with real light: everything shares one renderer, a hand lies where it should, and a change by hand reaches the thing.
+#[test]
+fn sets_with_real_light_are_drawn_and_can_be_changed_by_hand() {
+    let _one = ONE.lock().unwrap_or_else(|e| e.into_inner());
+    let h = home();
+    let id = bring("the-3-am-cringe-replay");
+    let mut p = store::project(&id).unwrap();
+    let who = p.direction.as_ref().unwrap()["cast"].as_object().unwrap().keys().next().unwrap().clone();
+    let scene = r##"<style>.frame{background:#eee}</style><div class="frame"><canvas class="wx set"></canvas><p class="t" data-el="tag" style="margin:0;font-size:40px">Box</p></div><script>RM.scene("scene-001",(s)=>{
+        s.step(12); const m = s.model('.set', { light: 'day', camera: { look: [0, 0.8, 0], far: 9, turn: 20, up: 15, fov: 30 } }); m.ground({ color: '#8a8f7a' })
+        const box = m.box({ name: 'crate', w: 0.8, h: 0.8, d: 0.8, x: 0.7, color: '#c23b22' }); const he = m.person('WHO', { x: -0.6, z: 0, turn: 60 }); const lamp = m.lamp({ x: 0, y: 2, z: 1, power: 2, shadow: true, aim: [0, 0, 0] })
+        he.walk({ to: [-0.15, 0], at: 0.2 }).reach('R', [0.25, 0.95, 0.1], { at: 1.2, dur: 0.4 }); s.tl.to(box, { turn: 40, duration: 1 }, 0.5); s.tl.to(lamp, { power: 0, duration: 0.3 }, 2); m.pin('.t', box, { dx: 40, dy: -300, line: true }); m.camera({ far: 7 }, { at: 0, dur: s.D })
+        let first = null; s.onLate((t) => {
+            if (t > 1.7) { const a = he.hand('R'); if (Math.hypot(a[0] - 0.25, a[1] - 0.95, a[2] - 0.1) > 0.06) throw new Error('wrong: the hand is at ' + a) }
+            const c = s.$('.set'); const g = c.getContext('2d').getImageData(c.width >> 1, c.height >> 1, 1, 1).data; if (t > 0.3 && !(g[3] === 255 && g[0] + g[1] + g[2] > 20)) throw new Error('wrong: the set is empty at ' + t)
+            if (t === 0) { const now = Array.from(c.getContext('2d').getImageData(300, 900, 200, 200).data).join(); if (first && first !== now) throw new Error('wrong: the same moment looks different'); first = now }
+            const e = s.$('[data-ov="crate"]'); if (!e || !s.$('[data-ov="WHO"]')) throw new Error('wrong: nothing to hold on to') }) })</script>"##.replace("WHO", &who);
+    let look = |p: &studio::model::Project, name: &str| { let seen = checks::inspect(p, &p.scenes[0], &scene, &h.join(name)); (seen.errors, seen.warnings.into_iter().filter(|w| w.contains("wrong:") || w.contains("GL")).collect::<Vec<_>>()) };
+    assert_eq!(look(&p, "set"), (Vec::<String>::new(), Vec::<String>::new()));
+    let before = std::fs::read(h.join("set/05.jpg")).unwrap();
+    p.scenes[0].overrides.insert("crate".into(), serde_json::from_value(serde_json::json!({"x": -300, "color": "#2244ff"})).unwrap());
+    assert_eq!(look(&p, "moved"), (Vec::<String>::new(), Vec::<String>::new()));
+    assert_ne!(before, std::fs::read(h.join("moved/05.jpg")).unwrap(), "the crate was moved and painted blue");
+}
 #[test]
 fn exports_the_right_frames_with_sound() {
     let _one = ONE.lock().unwrap_or_else(|e| e.into_inner());

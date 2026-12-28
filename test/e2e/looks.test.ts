@@ -6,7 +6,7 @@ import { styleById } from '../../src/shared/styles.ts'
 import { allFilms, call, film, openFilm, plant, studio } from './helpers.ts'
 
 let s: Awaited<ReturnType<typeof studio>>
-const NEW = ['living-scrapbook', 'paper-theatre', 'cartoon-world', 'stickman', 'pencil-sketch', 'chalkboard']
+const NEW = ['living-scrapbook', 'paper-theatre', 'cartoon-world', 'stickman', 'pencil-sketch', 'chalkboard', 'miniature-set', 'collage-desk', 'storybook', 'one-line']
 const line = 'Sailors loved almost any cargo. But never, ever bananas.'
 before(async () => { s = await studio((h) => { for (const k of NEW) plant(h, k, [6, 3], { captions: [{ id: 'c1', text: line, sceneId: null, start: 0.5, duration: 4 }] }) }) })
 after(() => s.close())
@@ -86,6 +86,28 @@ test('picking a look told by a voice turns narration on, and never overrules the
   await voice.click(); assert.equal(await on(), false)
   await look('Paper theatre'); assert.equal(await on(), false)
   assert.equal(await s.page.getByRole('radio', { name: 'Cartoon world', exact: true }).count(), 0, 'a retired look is not offered')
+})
+test('the Looks page finds a look by words and by kind', async () => {
+  await s.page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name: 'Looks', exact: true }).click()
+  const cards = () => s.page.evaluate(() => [...document.querySelectorAll('.look-card h2')].map((e) => e.textContent!))
+  const all = (await cards()).length
+  await s.page.locator('[aria-label="Find a look"]').fill('journey map')
+  await s.page.waitForFunction(() => document.querySelectorAll('.look-card').length < 5)
+  assert.ok((await cards()).includes('War table'))
+  await s.page.locator('[aria-label="Find a look"]').fill('zzz'); await s.page.waitForFunction(() => !document.querySelector('.look-card'))
+  await s.page.locator('[aria-label="Find a look"]').fill('')
+  await s.page.locator('[aria-label="Kind of look"]').selectOption('Maps'); await s.page.waitForFunction(() => document.querySelectorAll('.look-card').length === 1)
+  await s.page.locator('[aria-label="Kind of look"]').selectOption(''); await s.page.waitForFunction((n) => document.querySelectorAll('.look-card').length === n, all)
+  await allFilms(s.page)
+})
+test('things in a set with real light can be clicked and changed', async () => {
+  await open('miniature-set'); await at(3.7)
+  const box = () => film(s.page).evaluate(() => (window as any).RM.elements('scene-001').find((e: any) => e.id === 'safe'))
+  const was = await box(); assert.ok(was.w > 100 && was.h > 100, JSON.stringify(was))
+  const a = await pixels()
+  await film(s.page).evaluate(() => { const w = window as any; w.RM.override('scene-001', 'safe', { x: 300 }); w.RM.film.seek(w.RM.film.time) })
+  const now = await box(); assert.ok(Math.abs(now.x - was.x - 300) < 4, `${was.x} ${now.x}`); assert.ok(gap(a, await pixels()) > 0.5)
+  await allFilms(s.page)
 })
 test('leaving the Looks page while its examples still load never freezes the window', async () => {
   const go = (n: string) => s.page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name: n, exact: true }).click()

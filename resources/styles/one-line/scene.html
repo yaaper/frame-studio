@@ -1,0 +1,54 @@
+<style>
+.frame{background:#2038b8}
+.world{position:absolute;left:0;top:0;width:1080px;height:1920px;overflow:visible}
+.big{position:absolute;left:84px;top:232px;margin:0;font:800 190px/.9 "Reel Wide";font-stretch:88%;letter-spacing:-.02em;color:#fff3df;font-variant-numeric:tabular-nums}
+.small{position:absolute;left:92px;top:428px;margin:0;font:600 52px/1.1 "Reel Text";color:#b9c6ff}
+</style>
+<div class="frame" data-scene="scene-001">
+  <svg class="world" viewBox="0 0 1080 1920">
+    <g class="move">
+      <path class="line" fill="none" stroke="#fff3df" stroke-width="15" stroke-linecap="round" stroke-linejoin="round" d="M-900 1330H330C366 1330 376 1318 370 1290L330 1010C328 996 336 988 350 988H716C730 988 738 996 736 1010L728 1066C866 1040 882 1216 708 1204L696 1290C690 1318 684 1330 660 1330H400L1180 1330C1240 1330 1240 1292 1300 1292H1420C1480 1292 1480 1240 1540 1240H1660C1720 1240 1720 1170 1780 1170H1900C2080 1170 2230 1010 2330 760C2420 520 2470 200 2520 -120C2540 -250 2580 -330 2660 -380L3180 -640L2900 -120L2800 -330L3180 -640L2660 -380"/>
+      <circle class="dot" r="26" fill="#ff7a4a"/>
+    </g>
+  </svg>
+  <p class="big" data-plain>$4</p>
+  <p class="small one" data-el="unit">one coffee</p>
+  <p class="small two" data-el="unit-2">every day, for ten years</p>
+</div>
+<script>
+RM.scene('scene-001', (s) => {
+  const { tl, D } = s
+  const { lerp, smooth } = s.util
+  // One line, one dot. The dot is the pen, and the camera goes with it.
+  const line = s.$('.line'); const dot = s.$('.dot'); const long = line.getTotalLength()
+  line.style.strokeDasharray = `${long} ${long}`
+  const at = (x0) => { let [a, b] = [0, long]; for (let i = 0; i < 30; i++) { const m = (a + b) / 2; if (line.getPointAtLength(m).x < x0) a = m; else b = m } return a }
+  const pen = { d: 760, zoom: 1, x: 540, y: 1180 }
+  const cup = 3130
+  tl.to(pen, { d: cup, duration: 1.75, ease: 'power1.inOut' }, 0)
+  s.hit('a pen runs over smooth paper and draws a cup', 0.2)
+  tl.to(pen, { d: at(1840), duration: 1.0, ease: 'power1.in' }, 2.0)
+  tl.to(pen, { d: at(2519), duration: 1.35, ease: 'power2.in' }, 3.0)
+  tl.to(pen, { d: long, duration: 1.0, ease: 'power2.out' }, 4.35)
+  tl.to(pen, { x: 1500, y: 1120, duration: 1.1, ease: 'sine.inOut' }, 2.0)
+  tl.to(pen, { x: 2460, y: 260, zoom: 0.86, duration: 1.45, ease: 'sine.inOut' }, 3.0)
+  tl.to(pen, { x: 2860, y: -520, zoom: 1.02, duration: 1.0, ease: 'sine.out' }, 4.45)
+  s.hit('the pen rushes upwards', 3.4); s.hit('the line folds into a paper plane', 4.9)
+  const count = { v: 4 }
+  tl.to(count, { v: 28, duration: 1.0, ease: 'none' }, 2.0)
+  tl.to(count, { v: 14600, duration: 1.9, ease: 'power3.in' }, 3.0)
+  const big = s.$('.big'); const move = s.$('.move')
+  s.onFrame((t) => {
+    line.style.strokeDashoffset = long - pen.d
+    const p = line.getPointAtLength(pen.d); dot.setAttribute('cx', p.x); dot.setAttribute('cy', p.y); dot.setAttribute('r', 26 + 5 * Math.sin(t * 7))
+    move.setAttribute('transform', `translate(540 1130) scale(${pen.zoom}) translate(${-pen.x} ${-pen.y})`)
+    big.textContent = `$${Math.round(count.v).toLocaleString('en-US')}`
+  })
+  // The folded plane tips and flies on when the line has closed.
+  tl.fromTo('.one', { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: 0.4 }, 0.1); tl.to('.one', { opacity: 0, duration: 0.2 }, 2.0)
+  tl.fromTo('.two', { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: 0.4 }, 2.25)
+  tl.to('.big', { fontStretch: '112%', duration: 0.5, ease: 'back.out(2)' }, 4.9)
+  s.check('the line has become a paper plane and the number says $14,600', D - 0.6)
+  void lerp; void smooth
+})
+</script>

@@ -88,7 +88,7 @@ THIS STEP: story and storyboard only. Write {files} files and no scenes.
 
 The film must open on a hook, and scene-001 is that hook. The app checks it and sends the plan back without one.
 
-1. creative-direction.json with title, logline, format, tone, palette (names to hex), cast (id to kit cast fields, see the Figures part of reference/kit.md{cast}), environment, motion, sound (what this story sounds like: the places, the things that make a noise, and a music that could belong to no other story), and hook: {{ "kind": "…", "picture": "what frame 0 shows", "line": "the first words, or empty", "question": "what the viewer now wants to know", "answered": "scene-00N, the later scene that pays it off" }}, and arc: {{ "kind": "{arcs}", "ending": "{endings}" }}, one word for each, true to the story you wrote. If a thing, a room or a drawn person is seen in more than one scene, also list it: "shared": [{{ "id": "suitcase", "what": "what it looks like, and the parts that move", "scenes": ["scene-001"] }}]. It is drawn once for the whole film.{spoken}
+1. creative-direction.json with title, logline, format, tone, palette (names to hex), cast (id to kit cast fields, see the {people}{cast}), environment, motion, sound (what this story sounds like: the places, the things that make a noise, and a music that could belong to no other story), and hook: {{ "kind": "…", "picture": "what frame 0 shows", "line": "the first words, or empty", "question": "what the viewer now wants to know", "answered": "scene-00N, the later scene that pays it off" }}, and arc: {{ "kind": "{arcs}", "ending": "{endings}" }}, one word for each, true to the story you wrote. If a thing, a room or a drawn person is seen in more than one scene, also list it: "shared": [{{ "id": "suitcase", "what": "what it looks like, and the parts that move", "scenes": ["scene-001"] }}]. It is drawn once for the whole film.{spoken}
 
 2. storyboard.json:
 {{
@@ -117,7 +117,7 @@ Ids run scene-001, scene-002 and so on in story order. Durations add up to {seco
 
 3. publish.json, the words for the post: {{ "title": "…", "description": "…", "tags": ["up to five"], "question": "one real question for the first comment" }}.{asked}
 
-{FINISH}"#, also = when(pictures, "reel:reference-pictures, "), files = if pictures { "four" } else { "three" }, asked = when(pictures, "\n\n4. pictures.json, the reference pictures you want to look at while you draw. The app has them made before the scenes begin."), brief = brief_text(p), earlier = earlier(before), lesson = when(!script, lesson), arcs = ARCS.join(" | "), endings = ENDINGS.join(" | "), cast = when(style == "kinetic-type", "; an empty object is fine for this look"), spoken = when(p.brief.narration, " The narration of scene-001 begins with hook.line, word for word."), seconds = num(p.brief.seconds))
+{FINISH}"#, people = if look(style).light { "People part of reference/model.md, which this look is made with" } else { "Figures part of reference/kit.md" }, also = when(pictures, "reel:reference-pictures, "), files = if pictures { "four" } else { "three" }, asked = when(pictures, "\n\n4. pictures.json, the reference pictures you want to look at while you draw. The app has them made before the scenes begin."), brief = brief_text(p), earlier = earlier(before), lesson = when(!script, lesson), arcs = ARCS.join(" | "), endings = ENDINGS.join(" | "), cast = when(style == "kinetic-type", "; an empty object is fine for this look"), spoken = when(p.brief.narration, " The narration of scene-001 begins with hook.line, word for word."), seconds = num(p.brief.seconds))
 }
 pub fn scenes(p: &Project, todo: &[Scene], fresh: bool) -> String {
     let alone = todo.len() == 1 && p.scenes.len() > 2 && p.scenes.iter().all(|s| s.rev == 0);
@@ -127,7 +127,7 @@ pub fn scenes(p: &Project, todo: &[Scene], fresh: bool) -> String {
         if p.caption_style.look == "spoken" || p.caption_style.look == "paper" { "They are large and outlined, so legs, ground and furniture may pass behind them. Keep faces, hands that act, key props and lettering out of that band." } else { "Compose every captioned scene so that band holds nothing but background: no faces, bodies, props or lettering." }));
     format!("{opening}Now draw the film.{alone}
 
-Load the skills reel:scene-contract and reel:motion-design. Read reference/kit.md and reference/example.html.
+Load the skills reel:scene-contract and reel:motion-design. Read reference/kit.md{set} and reference/example.html.
 
 The app adjusted the lengths so they fit the film exactly. Use these, not the ones you wrote:
 {list}
@@ -141,7 +141,7 @@ Frame size is {w}×{h}. {band}
 
 Hold yourself to the example's level: a composed first frame, a clear subject, real acting, light or line that belongs to the look, and something happening in the last third of every scene. Do not repeat a composition from one scene to the next.
 
-{FINISH}", alone = when(alone, " This step is only its first scene. It sets the level for all others."), first = when(alone, "First the shared drawings that this scene shows, then the scene, then the other shared drawings, all of them. The scenes after it are drawn in the next step: do not plan or write them now. Decide quickly, write, and trust the review.\n\n"), plan = plan_text(p, todo), shared = shared_text(p), seen = pictures_text(p), voice = voice_text(p, todo), hook = when(todo.iter().any(|s| opens(p, s)), hook_text(p)), list = bullets(todo, |s| format!("{} “{}”: {} s", s.id, s.name, fixed(s.duration, 3))), w = num(p.width), h = num(p.height))
+{FINISH}", set = when(look(&p.brief.style).light, ", reference/model.md, which this look is made with,"), alone = when(alone, " This step is only its first scene. It sets the level for all others."), first = when(alone, "First the shared drawings that this scene shows, then the scene, then the other shared drawings, all of them. The scenes after it are drawn in the next step: do not plan or write them now. Decide quickly, write, and trust the review.\n\n"), plan = plan_text(p, todo), shared = shared_text(p), seen = pictures_text(p), voice = voice_text(p, todo), hook = when(todo.iter().any(|s| opens(p, s)), hook_text(p)), list = bullets(todo, |s| format!("{} “{}”: {} s", s.id, s.name, fixed(s.duration, 3))), w = num(p.width), h = num(p.height))
 }
 /// The scenes that one of several branches of the conversation draws.
 pub fn part_of_scenes(p: &Project, mine: &[Scene]) -> String {

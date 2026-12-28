@@ -133,6 +133,15 @@ The world is one element called `world`. Figures, animals and things you `stand`
 - `const p = s.puppet('.stranger', { pins: { head: '312 240', 'arm-right': '420 380' } })` makes a puppet of a drawing in parts, such as a reference drawing: each part turns around its pin. `p.turn('arm-right', -35, { at, dur })`, `p.part('hat')` for the timeline.
 - `s.step(12)` for the whole scene.
 
+## Storybook paint
+
+- `s.gouache('.hill')` turns plain SVG shapes into painted ones: brush strokes, and a shadow of small dots. On a shape or its group: `data-from` where the shadow comes from in degrees (0 right, 90 below, -90 above), `data-reach` how far it goes from 0 to 1, `data-shade` its colour. Shapes are replaced, so move their group.
+- `look: "gouache"` figures work with `s.figure`, with the cast fields of cartoon people. `hair` none, short, side, bob, long, ponytail, bun, curly, tuft. `hat` none, beanie, hood, fedora, cap. `extras` scarf, beard, glasses.
+
+## Sets with real light
+
+`const m = s.model('.set', { light: 'lamp', camera: { … } })` builds rooms, things and people out of solid shapes, with lamps, shadows and a lens. All of it is in `reference/model.md`.
+
 ## Maps
 
 `const map = s.atlas('.map', { show: ['Portland, Oregon', 'Seattle'], as: 'paper' })` draws the real coasts of any part of the world in the look of the film. `map.route('.way', [places], { times })` leads a line from place to place, `way.carry('.plane')` moves a drawing along it, `map.at(place)`, `map.put('.name', place)`, `map.km(a, b)`. Load reel:maps before you use it.

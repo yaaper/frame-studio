@@ -30,6 +30,7 @@
     {
       "id": "living-scrapbook",
       "name": "Living scrapbook",
+      "family": "Print and collage",
       "blurb": "A grey evidence page with pinned photographs. The camera follows a dotted trail, goes into a print, and ink colour brings it to life.",
       "goodFor": "Mysteries, true cases, journeys, psychology, stories with more than one ending",
       "technique": "Evidence page, dotted route, printed-comic scenes in colour",
@@ -60,6 +61,7 @@
     {
       "id": "paper-theatre",
       "name": "Paper theatre",
+      "family": "Print and collage",
       "blurb": "A small stage of coloured paper. Scissor-cut sets in layers, puppets with brass pins, lamp light through tracing paper, everything moved by hand.",
       "goodFor": "True stories, history, crime and mystery, warm or strange tales with people in them",
       "technique": "Cut-paper layers with real depth, jointed puppets, twelve drawings a second",
@@ -86,6 +88,7 @@
     {
       "id": "stickman",
       "name": "Stickman",
+      "family": "Drawn by hand",
       "blurb": "Bold stick people on plain white. Quick cuts, big reactions, and colour only on the thing that matters.",
       "goodFor": "Psychology, money, what if questions, jokes with a point",
       "technique": "Marker-thick figures, ready-drawn props, handwritten captions",
@@ -112,6 +115,7 @@
     {
       "id": "ink-line",
       "name": "Ink line",
+      "family": "Drawn by hand",
       "blurb": "Stick figures drawn in one ink on paper, with a single colour that carries the meaning.",
       "goodFor": "Small human stories, life lessons, quiet endings",
       "technique": "Hand-inked figures, one accent colour",
@@ -134,6 +138,7 @@
     {
       "id": "pencil-sketch",
       "name": "Pencil sketch",
+      "family": "Drawn by hand",
       "blurb": "Graphite on paper that redraws itself as you watch, with hatching for shade and one coloured pencil.",
       "goodFor": "Memories, letters, small true stories, tender or bittersweet endings",
       "technique": "Wandering pencil lines, hatching, paper grain",
@@ -160,6 +165,7 @@
     {
       "id": "chalkboard",
       "name": "Chalkboard",
+      "family": "Drawn by hand",
       "blurb": "An idea drawn out in chalk, stroke by stroke, until the whole board makes sense.",
       "goodFor": "Explaining one idea: science, habits, money, history in a minute",
       "technique": "Chalk that draws itself, dust, one or two coloured chalks",
@@ -186,6 +192,7 @@
     {
       "id": "silhouette",
       "name": "Silhouette",
+      "family": "Illustrated",
       "blurb": "Dark figures against lit air. Light, weather and slow camera moves do the acting.",
       "goodFor": "Mystery, suspense, memory, anything set at night",
       "technique": "Layered SVG depth, canvas weather, parallax camera",
@@ -208,6 +215,7 @@
     {
       "id": "kinetic-type",
       "name": "Kinetic type",
+      "family": "Lines and type",
       "blurb": "Words are the actors. They stretch, collide and leave on the beat.",
       "goodFor": "Motivation, a single argument, facts with a punchline",
       "technique": "Variable-width type, beat-timed cuts, flat colour",
@@ -232,8 +240,227 @@
       "prompt": "Procrastination does not cost you today. It costs you the person you would have been in a year. End on one thing to do right now."
     },
     {
+      "id": "miniature-set",
+      "name": "Miniature set",
+      "family": "Miniature sets",
+      "blurb": "A small lit model of a room with two walls taken away. The camera travels in, a lamp throws real shadows, and small people do what the story says.",
+      "goodFor": "Mysteries, thefts, escapes, true crime, anything that depends on who stood where",
+      "technique": "Real light and depth in a set measured in metres, jointed figures, a lens with a narrow focus",
+      "fonts": [
+        {
+          "family": "Reel Text",
+          "weight": "800"
+        }
+      ],
+      "captionFont": "Reel Text",
+      "captionColor": "#fff4e0",
+      "captionY": 0.76,
+      "captionLook": "spoken",
+      "captionAccent": "#ffb648",
+      "captionSize": 70,
+      "captionCaps": false,
+      "narrated": true,
+      "prompt": "A night clerk opens the office safe with his own key. Nothing is broken, nothing is forced. Then the light in the hall goes on. Tell it in his own words.",
+      "light": true
+    },
+    {
+      "id": "low-poly",
+      "name": "Low-poly",
+      "family": "Retro 3D",
+      "blurb": "Few pixels, few colours, hard facets. A quiet world out of an old machine, with fog where it ends.",
+      "goodFor": "Strange nights, urban legends, sad true stories, memories of the nineties",
+      "technique": "Coarse picture, faceted shapes, stepped colours, fog and hard lamps",
+      "fonts": [
+        {
+          "family": "Reel Text",
+          "weight": "800"
+        }
+      ],
+      "captionFont": "Reel Text",
+      "captionColor": "#fff1da",
+      "captionY": 0.77,
+      "captionLook": "spoken",
+      "captionAccent": "#ff8d6b",
+      "captionSize": 68,
+      "captionCaps": false,
+      "narrated": true,
+      "prompt": "A petrol station on an empty road. Every night at three the same car pulls up. The lights go off, and nobody is ever inside. The man at the pump tells it.",
+      "light": true
+    },
+    {
+      "id": "cutaway",
+      "name": "Cutaway",
+      "family": "Cutaways",
+      "blurb": "One thing, cut in half on a bare table. Its parts move, and thin lines name them.",
+      "goodFor": "How something works: locks, machines, tricks, buildings, the body",
+      "technique": "Solid shapes cut open by a plane, one colour for every cut, labels that hold on to their part",
+      "fonts": [
+        {
+          "family": "Reel Text",
+          "weight": "700"
+        }
+      ],
+      "captionFont": "Reel Text",
+      "captionColor": "#2a2622",
+      "captionY": 0.77,
+      "captionLook": "strip",
+      "captionAccent": "#c9492e",
+      "captionSize": 52,
+      "captionCaps": false,
+      "narrated": true,
+      "prompt": "How does a lock know its own key? Cut one in half, push the key in, and show the one line that all five pins have to reach.",
+      "light": true
+    },
+    {
+      "id": "war-table",
+      "name": "War table",
+      "family": "Maps",
+      "blurb": "A real map on a real table under one lamp. Carved pieces are pushed across it by the story.",
+      "goodFor": "Battles, journeys, chases, trade routes, how a place decided what happened",
+      "technique": "True coasts printed on a sheet, wooden pieces, arrows of card, a lamp that sways",
+      "fonts": [
+        {
+          "family": "Reel Serif",
+          "weight": "400"
+        }
+      ],
+      "captionFont": "Reel Serif",
+      "captionColor": "#fbeed2",
+      "captionY": 0.76,
+      "captionLook": "strip",
+      "captionAccent": "#e0a23a",
+      "captionSize": 56,
+      "captionCaps": false,
+      "narrated": true,
+      "prompt": "In 218 BC Rome had the stronger fleet. So Hannibal took his elephants over the Alps. Show it on one map, from New Carthage to the plain of the Po.",
+      "light": true
+    },
+    {
+      "id": "one-line",
+      "name": "One line",
+      "family": "Lines and type",
+      "blurb": "A single line that never lifts. It draws a thing, becomes a curve, and ends as something else.",
+      "goodFor": "Money, habits, psychology, one number that grows, one choice",
+      "technique": "One unbroken stroke, one dot that leads it, one flat colour, a number that counts along",
+      "fonts": [
+        {
+          "family": "Reel Wide",
+          "weight": "800"
+        },
+        {
+          "family": "Reel Text",
+          "weight": "600"
+        }
+      ],
+      "captionFont": "Reel Text",
+      "captionColor": "#fff3df",
+      "captionY": 0.75,
+      "captionLook": "words",
+      "captionAccent": "#ff7a4a",
+      "captionSize": 60,
+      "captionCaps": false,
+      "narrated": true,
+      "prompt": "One coffee a day costs four dollars. Show with one line what that is after ten years, and what it could have been instead."
+    },
+    {
+      "id": "storybook",
+      "name": "Storybook",
+      "family": "Illustrated",
+      "blurb": "A picture book at dusk. Big soft shapes without outlines, sprayed shadows, people with large coats and small heads.",
+      "goodFor": "Warm true stories, folk tales, childhood, kindness, a place and its people",
+      "technique": "Flat shapes with grain that thickens into shadow, limbs like one brush stroke, lights that go on",
+      "fonts": [
+        {
+          "family": "Reel Hand",
+          "weight": "700"
+        }
+      ],
+      "captionFont": "Reel Hand",
+      "captionColor": "#fff6e2",
+      "captionY": 0.77,
+      "captionLook": "spoken",
+      "captionAccent": "#ffd071",
+      "captionSize": 76,
+      "captionCaps": false,
+      "narrated": true,
+      "prompt": "Every evening an old woman lights the only lamp on the road, for a son who is at sea. One night the houses in the hills begin to answer."
+    },
+    {
+      "id": "collage-desk",
+      "name": "Collage desk",
+      "family": "Print and collage",
+      "blurb": "Printed photographs, cut out with scissors and pushed over coloured paper by hand.",
+      "goodFor": "Why something happened, odd history, scandals, sport, cities",
+      "technique": "Photographs made from lit figures in printed dots, white scissor edges, paper labels, twelve pictures a second",
+      "fonts": [
+        {
+          "family": "Reel Type",
+          "weight": "400"
+        }
+      ],
+      "captionFont": "Reel Type",
+      "captionColor": "#1d1a17",
+      "captionY": 0.8,
+      "captionLook": "strip",
+      "captionAccent": "#c23b22",
+      "captionSize": 50,
+      "captionCaps": false,
+      "narrated": true,
+      "prompt": "St. Louis, 1904. The first man to finish the Olympic marathon had covered eleven miles of it in a car. Tell how he nearly kept the medal.",
+      "light": true
+    },
+    {
+      "id": "deep-space",
+      "name": "Deep space",
+      "family": "Space and nature",
+      "blurb": "One small thing in front of an immense one. Hard sunlight, black shadows, slow distance.",
+      "goodFor": "Space, scale, loneliness, long journeys, big questions",
+      "technique": "Worlds with painted surfaces and glowing edges, one sun, thousands of stars, a camera that only pulls away",
+      "fonts": [
+        {
+          "family": "Reel Text",
+          "weight": "600"
+        }
+      ],
+      "captionFont": "Reel Text",
+      "captionColor": "#eef2ff",
+      "captionY": 0.75,
+      "captionLook": "plain",
+      "captionAccent": "#ffc46b",
+      "captionSize": 62,
+      "captionCaps": false,
+      "narrated": true,
+      "prompt": "A probe left in 1977 with a golden record on its side. It is still flying. Let it tell us what it has seen, and who the record is for.",
+      "light": true
+    },
+    {
+      "id": "product-table",
+      "name": "Product table",
+      "family": "App launch",
+      "blurb": "Your app or product on a bright, clean table. Things land, sort themselves, and the screen answers.",
+      "goodFor": "App launches, new features, products, short adverts",
+      "technique": "Studio light on simple solid things, a phone with a live painted screen, few words in large type",
+      "fonts": [
+        {
+          "family": "Reel Text",
+          "weight": "800"
+        }
+      ],
+      "captionFont": "Reel Text",
+      "captionColor": "#201c18",
+      "captionY": 0.86,
+      "captionLook": "plain",
+      "captionAccent": "#ef6f4c",
+      "captionSize": 54,
+      "captionCaps": false,
+      "narrated": false,
+      "prompt": "A calendar app that sorts a full week by itself. Show the mess first as ten coloured blocks, then let them find their place on the phone.",
+      "light": true
+    },
+    {
       "id": "cartoon-world",
       "name": "Cartoon world",
+      "family": "Drawn by hand",
       "blurb": "Outlined cartoon people in small places with real depth. One moving camera per shot, a date in the corner and every spoken word lit up.",
       "goodFor": "True stories told by a voice: history, science, how things came to be",
       "technique": "Built sets, moving camera, spoken captions",

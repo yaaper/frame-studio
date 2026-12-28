@@ -1,0 +1,66 @@
+<style>
+.frame{background:#d8a02c}
+.sheet{position:absolute;filter:drop-shadow(5px 9px 7px rgba(40,24,10,.34))}
+.cutout{position:absolute;filter:drop-shadow(4px 5px 1px rgba(36,22,10,.42)) drop-shadow(10px 18px 14px rgba(36,22,10,.26))}
+.slip{position:absolute;margin:0;padding:.16em .42em .2em;background:#f6f1e4;color:#1d1a17;font:400 62px/1 "Reel Type";white-space:nowrap;box-shadow:4px 6px 0 rgba(36,22,10,.22)}
+.slip.red{background:#c23b22;color:#fff6e4}
+.tape{position:absolute;width:150px;height:46px;background:rgba(244,232,190,.72);box-shadow:0 2px 3px rgba(40,24,10,.16)}
+</style>
+<div class="frame" data-scene="scene-001">
+  <svg class="wx" viewBox="0 0 1080 1920" style="overflow:visible"><defs>
+    <pattern id="grid" width="60" height="60" patternUnits="userSpaceOnUse"><path d="M60 0H0V60" fill="none" stroke="#fff3cf" stroke-opacity=".28" stroke-width="2.4"/></pattern></defs>
+    <g class="back" data-depth="0.3"><rect x="-300" y="-300" width="1700" height="2600" fill="#d8a02c"/><rect x="-300" y="-300" width="1700" height="2600" fill="url(#grid)"/><circle data-el="sun" cx="800" cy="450" r="290" fill="#c23b22"/></g>
+  </svg>
+  <svg class="sheet wx" viewBox="0 0 1080 1920" data-depth="0.6" style="overflow:visible"><path class="hill" fill="#23655f" d="M-300 990L-60 924L120 948L360 852L560 900L770 826L980 872L1400 790V2300H-300Z"/></svg>
+  <canvas class="cutout crowd" data-depth="0.7" style="left:-30px;top:500px;width:1140px;height:560px"></canvas>
+  <svg class="sheet wx" viewBox="0 0 1080 1920" data-depth="1" style="overflow:visible"><path fill="#f3ead6" d="M-300 1162L200 1140L700 1152L1400 1112V2300H-300Z"/><path fill="#2a2725" d="M-300 1242L300 1220L800 1230L1400 1194V1510L700 1540L200 1532L-300 1556Z"/><g class="dash" fill="#f3ead6"></g></svg>
+  <canvas class="cutout car" style="left:0;top:700px;width:1080px;height:800px"></canvas>
+  <canvas class="cutout man" style="left:130px;top:550px;width:820px;height:960px"></canvas>
+  <div class="notes" style="position:absolute;inset:0"><p class="slip place" data-el="place" style="left:84px;top:206px">St. Louis, 1904</p><p class="slip red miles" data-el="miles" style="left:300px;top:318px;font-size:84px">11 miles by car</p><i class="tape" style="left:40px;top:184px;rotate:-38deg"></i></div>
+</div>
+<script>
+RM.scene('scene-001', (s) => {
+  const { tl, D, util } = s
+  s.step(12)
+  // Everything stands still on paper and is pushed by hand. The people are printed photographs with a white scissor edge.
+  const print = { print: 8.5, margin: 13, hard: 1.5, corners: 0.8, glow: 0, edges: 0, grain: 0 }
+  const light = { light: 'studio', blur: 0, sun: { from: [5, 6, 6], power: 3.0, soft: 0.05 } }
+
+  const crowd = s.model('.crowd', { ...light, world: { ...print, fill: 0.34 }, camera: { look: [0, 0.95, 0], far: 13, turn: 0, up: 3, fov: 15.5 } })
+  const people = [-2.9, -2.05, -1.25, 1.15, 1.95, 2.8].map((x, i) => { const p = crowd.person(['fan', 'lady', 'fan', 'lady', 'fan', 'fan'][i], { x, z: -0.2 * (i % 2), turn: x < 0 ? 24 : -24, pose: i % 3 === 1 ? 'wave' : 'cheer' }); tl.fromTo(p.state, { lift: 0 }, { lift: 0.12, duration: 0.25, repeat: 9, yoyo: true, ease: 'sine.out' }, i * 0.07); return p })
+
+  // He runs on the spot, the road runs under him.
+  const man = s.model('.man', { ...light, world: { ...print, fill: 0.62 }, camera: { look: [0, 0.88, 0], far: 13, turn: -62, up: 3, fov: 9.4 } })
+  const he = man.person('runner', { x: 0, z: 0, turn: 0, cast: { shirt: '#f6f1e6' } })
+  man.turned({ in: he.chest, profile: [[0.19, -0.2], [0.172, 0.0], [0.166, 0.03]], crease: 89, sz: 0.8, color: '#e9e2d2', stuff: 'cloth' })
+  Object.assign(he.state, { going: 1.45, armL1: 62, armR1: 62, lean: 9 })
+  tl.fromTo(he.state, { gone: 0 }, { gone: 5.6, duration: 2.85, ease: 'none' }, 0)
+  // The seat takes him: the same photograph, only folded into a chair.
+  tl.to(he.state, { going: 0, duration: 0.1 }, 3.0); he.pose({ legL: [82, 70], legR: [82, 70], armL: [150, 30], armR: [30, 60], outL: 20, lean: -8, nod: -8 }, { at: 3.0, dur: 0.25 })
+
+  const car = s.model('.car', { ...light, world: { ...print, fill: 0.34 }, camera: { look: [0, 0.9, 0], far: 16, turn: -62, up: 5, fov: 11.5 } })
+  const c = car.group({}); const B = (o) => car.box({ in: c, stuff: 'paint', ...o })
+  B({ w: 1.1, h: 0.12, d: 2.7, y: 0.5, color: '#3a3836' }); B({ w: 0.9, h: 0.5, d: 0.85, y: 0.62, z: 1.0, color: '#8c8880', round: 0.06 }); for (let i = 0; i < 5; i++) B({ w: 0.92, h: 0.03, d: 0.05, y: 0.7 + i * 0.08, z: 1.42, color: '#2a2826' })
+  B({ w: 1.05, h: 0.34, d: 0.6, y: 0.62, z: -0.15, color: '#5a2c22', round: 0.1 }); B({ w: 1.05, h: 0.62, d: 0.16, y: 0.72, z: -0.46, tip: -10, color: '#5a2c22', round: 0.07 }); B({ w: 1.05, h: 0.3, d: 0.5, y: 0.62, z: -0.95, color: '#8c8880', round: 0.06 })
+  car.tube({ in: c, points: Array.from({ length: 14 }, (_, i) => [0.2 + Math.cos((i / 14) * 6.283) * 0.19, 1.22 + Math.sin((i / 14) * 6.283) * 0.16, 0.42 + Math.sin((i / 14) * 6.283) * 0.1]), closed: true, r: 0.018, color: '#1c1a19' }); car.bar({ in: c, r: 0.018, h: 0.55, x: 0.2, y: 0.75, z: 0.62, tip: -24, color: '#1c1a19' })
+  for (const i of [-1, 1]) car.cyl({ in: c, r: 0.12, h: 0.14, tip: 90, x: i * 0.42, y: 1.0, z: 1.42, color: '#f3ead6', stuff: 'chrome' })
+  const wheels = []; for (const z of [-0.98, 1.02]) for (const i of [-1, 1]) { const w = car.group({ in: c, x: i * 0.66, y: 0.43, z }); wheels.push(w); car.tube({ in: w, points: Array.from({ length: 26 }, (_, k) => [0, Math.cos((k / 26) * 6.283) * 0.39, Math.sin((k / 26) * 6.283) * 0.39]), closed: true, r: 0.05, color: '#ded6c4' }); for (let k = 0; k < 6; k++) car.bar({ in: w, r: 0.016, h: 0.74, y: -0.37, tip: k * 30, pivot: [0, 0.37, 0], color: '#2a2826' }); car.cyl({ in: w, r: 0.07, h: 0.12, lean: 90, x: 0.06, color: '#2a2826' }) }
+  const driver = car.person('driver', { in: c, x: 0.24, z: -0.12, y: 0.55, pose: 'sit' }); driver.pose({ armL: [58, 22], armR: [58, 22] }, { at: 0, dur: 0.01 })
+  for (const w of wheels) tl.fromTo(w, { tip: 0 }, { tip: 1500, duration: D, ease: 'none' }, 0)
+  tl.fromTo('.car', { x: -1250 }, { x: 0, duration: 0.55, ease: 'power3.out' }, 2.55)
+  s.hit('a thick sheet of card slides over paper', 2.55)
+  tl.to('.man', { x: 14, y: -128, scale: 0.8, duration: 0.22, ease: 'power2.out' }, 2.9); tl.to('.man', { y: -66, duration: 0.12, ease: 'power2.in' }, 3.12)
+  s.hit('a paper cut-out drops onto card', 3.22)
+  tl.fromTo('.car', { rotation: -0.6 }, { rotation: 0.7, duration: 0.17, repeat: -1, yoyo: true, ease: 'none' }, 3.2); tl.fromTo('.man', { rotation: -0.8 }, { rotation: 0.8, duration: 0.17, repeat: -1, yoyo: true, ease: 'none' }, 0)
+  s.check('the runner sits in the open car next to the driver and waves', 4.6)
+
+  // The road is a strip that is pulled through.
+  const dash = s.$('.dash'); for (let i = 0; i < 9; i++) s.svg('path', { d: `M${i * 260} 1372L${i * 260 + 130} 1366L${i * 260 + 130} 1386L${i * 260} 1392Z` }, dash)
+  const road = { x: 0 }; tl.to(road, { x: 2.85 * 560 + (D - 2.85) * 1000, duration: D, ease: 'power1.in' }, 0); s.onFrame(() => dash.setAttribute('transform', `translate(${-300 - (road.x % 260)} 0)`))
+  tl.fromTo('.place', { scale: 0, rotation: -14 }, { scale: 1, rotation: -3, duration: 0.25, ease: 'back.out(1.8)' }, 0.1); s.hit('a paper label is pressed down', 0.25)
+  tl.fromTo('.miles', { x: 900, rotation: 8 }, { x: 0, rotation: 2, duration: 0.35, ease: 'power3.out' }, 3.5); s.hit('a second label is slapped down', 3.7)
+  tl.fromTo('.tape', { opacity: 0 }, { opacity: 1, duration: 0.01 }, 0.35)
+  s.camera({ zoom: 1.06, x: 30 }, { at: 0, dur: 2.4, ease: 'sine.inOut' }); s.camera({ zoom: 1.02, x: 0 }, { at: 2.6, dur: 0.6 })
+  void people; void util
+})
+</script>

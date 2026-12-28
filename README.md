@@ -3,7 +3,7 @@
 Write a story. Claude draws it as a short vertical film, scene by scene, on your own computer. Then direct it in plain words, or edit it by hand on a timeline, and export an MP4.
 
 - **Research and check:** before anything is drawn, Claude reads your idea or script like a strict editor: the opening, the middle, the ending, whether the facts hold, and what people search for. You take the changes you like, then lock the script
-- **Eight looks:** Living scrapbook, Paper theatre, Stickman, Ink line, Pencil sketch, Chalkboard, Silhouette, Kinetic type
+- **Seventeen looks:** Living scrapbook, Paper theatre, Collage desk, Storybook, Silhouette, Stickman, Ink line, Pencil sketch, Chalkboard, Kinetic type, One line, and with real light and depth Miniature set, Low-poly, Cutaway, War table, Deep space, Product table
 - **Director:** watch the film and say what should change, in one of three modes: Marked Script to mark words in the script, Cutting Room to move and cut the scenes as strips of film, Point and Say to click what bothers you in the picture. Claude works through all your notes, scene by scene
 - **Studio:** the same film with layers, an inspector, a six-track timeline and handles on everything in the picture
 - **Results:** type in how your finished films did, also the ones made elsewhere. The app shows which openings, stories and endings held people, and Claude learns from it when it plans the next film

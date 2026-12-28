@@ -140,6 +140,8 @@
       set('font-family', ov.font ? `"${ov.font}"` : null)
       if (ov.font) el.dataset.rmFont = '1'
     }
+    // A thing in a set with real light is no element of the page. The frame around it passes the change on.
+    if (el.__set) el.__set(ov)
     return true
   }
   const ENTRANCES = {
@@ -562,6 +564,8 @@
         const cam = { x: 0, y: 0, zoom: 1, rot: 0, shake: 0 }
         const ctx = {
           id, D, W: DATA.width, H: DATA.height, tl, cam, rand, host,
+          /** What moves on between two held drawings: the cameras. */
+          glide: [cam],
           $: (q) => host.querySelector(q),
           $$: (q) => Array.from(host.querySelectorAll(q)),
           rnd: (a, b) => a + (b - a) * rand(),
@@ -665,10 +669,10 @@
           // Drawn frames: the picture holds for a beat, like animation shot by hand. Only the camera takes no part in it.
           const local = ctx.held ? Math.floor(now * ctx.held + 1e-4) / ctx.held : now
           tl.seek(local)
-          if (local !== now) tl.seek(now, cam)
+          if (local !== now) for (const c of ctx.glide) tl.seek(now, c)
           for (const [w, fn, at, dur, ease, from] of presets) fn(w, ease(clamp((since - at) / dur)), from)
           for (const fn of frame) fn(local)
-          for (const fn of late) fn(local)
+          for (const fn of late) fn(local, now)
           const sx = cam.shake ? jit(Math.floor(now * 24), 3) * cam.shake : 0
           const sy = cam.shake ? jit(Math.floor(now * 24), 9) * cam.shake : 0
           for (const l of layers) {

@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process'
 import { call, launch, plant } from './app.ts'
 const home = process.argv[2]
 // Name looks after the folder to export only those.
-const all: Record<string, number> = { 'living-scrapbook': 7.4, 'ink-line': 6, silhouette: 6.5, 'kinetic-type': 7, 'paper-theatre': 6.4, stickman: 6.2, 'pencil-sketch': 6.8, chalkboard: 6.4 }
+const all: Record<string, number> = { 'living-scrapbook': 7.4, 'ink-line': 6, silhouette: 6.5, 'kinetic-type': 7, 'paper-theatre': 6.4, stickman: 6.2, 'pencil-sketch': 6.8, chalkboard: 6.4, 'miniature-set': 6.6, 'low-poly': 6.4, cutaway: 6.4, 'war-table': 6.6, 'one-line': 6.2, storybook: 6.6, 'collage-desk': 6.4, 'deep-space': 6.6, 'product-table': 6.6 }
 const films = Object.fromEntries(Object.entries(all).filter(([k]) => process.argv.length < 4 || process.argv.includes(k)))
 for (const [s, d] of Object.entries(films)) plant(home, s, [d])
 const { app, page, errors } = await launch(home)

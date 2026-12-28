@@ -12,6 +12,8 @@ pub struct Font { pub family: String, pub weight: String }
 pub struct Look {
     pub id: String, pub name: String, pub fonts: Vec<Font>, pub caption_font: String, pub caption_color: String, pub caption_y: f64,
     pub caption_look: String, pub caption_accent: String, pub caption_size: f64, pub caption_caps: bool, pub narrated: bool,
+    /// Built from sets with real light, so Claude reads the guide to them.
+    #[serde(default)] pub light: bool,
     /// Kept for films that were made in it. New films cannot choose it.
     #[serde(default)] pub retired: bool,
     /// What the captions of new films look like, where that changed. Films made before keep theirs.
