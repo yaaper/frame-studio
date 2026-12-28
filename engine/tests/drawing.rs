@@ -186,6 +186,53 @@ fn tubes_fill_and_skins_can_be_looked_through() {
     let seen = checks::inspect(&p, &p.scenes[0], scene, &h.join("tubes"));
     assert_eq!((seen.errors, seen.warnings.into_iter().filter(|w| w.contains("wrong:") || w.contains("GL")).collect::<Vec<_>>()), (Vec::<String>::new(), Vec::<String>::new()));
 }
+/// Whatever was drawn before, a picture is worked out from its own time: marks on the page sit on the things of the set, a hand goes from one thing to the next.
+#[test]
+fn a_set_remembers_nothing_of_the_last_picture() {
+    let _one = ONE.lock().unwrap_or_else(|e| e.into_inner());
+    let h = home();
+    let id = bring("the-3-am-cringe-replay");
+    let p = store::project(&id).unwrap();
+    let who = p.direction.as_ref().unwrap()["cast"].as_object().unwrap().keys().next().unwrap().clone();
+    let scene = r##"<style>.t{position:absolute;left:0;top:200px;font:100px 'Reel Serif'}</style><div class="frame"><canvas class="wx set"></canvas><div class="t" data-el="one">gypsy</div><div class="t" data-el="two">second</div></div><script>RM.scene("scene-001",(s)=>{
+        const m = s.model('.set', { blur: 0, camera: { look: [0, 1, 0], far: 6, turn: -40, up: 10, fov: 36 } }); m.camera({ turn: 40 }, { at: 0, dur: 2, ease: 'none' })
+        const st = { x: -0.5 }; s.tl.to(st, { x: 0.1, duration: 2, ease: 'none' }, 0)
+        const g = m.group({ y: 1.1, z: 0.45 }); const a = m.ball({ in: g, r: 0.05 }); const b = m.ball({ r: 0.05, x: 0.1, y: 1.4, z: 0.45 })
+        let inner = null; m.each(() => { g.x = st.x }); m.each(() => { inner = m.project(m.where(a)) })
+        const he = m.person('WHO', { x: 0, z: 0 }); const hand = he.hold('R'); he.reach('R', a, { at: 0, dur: 0.2 }); he.reach('R', b, { at: 1, dur: 0.4 })
+        let page = null; s.onFrame(() => { page = m.project(m.where(a)) })
+        s.words('[data-el=one]', { at: 0, dur: 0.1, out: 'up', outAt: 0.6 }); s.words('[data-el=two]', { at: 1.3, dur: 0.1 })
+        const off = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1], (p[2] || 0) - (q[2] || 0))
+        s.onLate((t) => { const real = m.project(m.where(a))
+            if (off(real, page) > 0.5 || off(real, inner) > 0.5) throw new Error('wrong: the place of the last picture at ' + t)
+            const [to_a, to_b] = [off(m.where(hand), m.where(a)), off(m.where(hand), m.where(b))]
+            if (t > 0.3 && t < 0.95 && to_a > 0.12) throw new Error('wrong: the first thing is not reached at ' + t + ', ' + to_a)
+            if (t > 1.5 && to_b > 0.12) throw new Error('wrong: the second thing is not reached, ' + to_b) }) })</script>"##.replace("WHO", &who);
+    let seen = checks::inspect(&p, &p.scenes[0], &scene, &h.join("marks"));
+    assert_eq!((seen.errors, seen.warnings.into_iter().filter(|w| w.contains("wrong:") || w.contains("GL") || w.contains("gypsy") || w.contains("second")).collect::<Vec<_>>()), (Vec::<String>::new(), Vec::<String>::new()));
+}
+/// A face from close up: it comes from the cast, shuts its eyes, opens its mouth, and a word it does not know is named.
+#[test]
+fn a_face_looks_blinks_and_speaks() {
+    let _one = ONE.lock().unwrap_or_else(|e| e.into_inner());
+    let h = home();
+    let id = bring("the-3-am-cringe-replay");
+    let p = store::project(&id).unwrap();
+    let who = p.direction.as_ref().unwrap()["cast"].as_object().unwrap().keys().next().unwrap().clone();
+    let scene = |more: &str| r##"<style>.frame{background:#000}</style><div class="frame"><canvas class="wx set"></canvas></div><script>RM.scene("scene-001",(s)=>{
+        const m = s.model('.set', { light: 'studio', blur: 0, camera: { look: [0, -0.3, 0], far: 17, turn: 0, up: 0, fov: 14 }, world: { back: ['#000000', '#000000'], fill: 1, glow: 0, corners: 0, edges: 0, grain: 0 } })
+        const f = m.head('WHO', { cell: 0.035, mouths: [[0, 0], [0.8, 0]], hair: 'crop', eyeColor: '#0000ff', skin: '#e0a080', MORE })
+        f.to({ lids: 0 }, { at: 0.8, dur: 0.1 }); f.to({ lids: 1 }, { at: 1.4, dur: 0.1 }); f.say([[1.5, 0.8]])
+        const c = s.$('.set'); const at = (x, y) => { const [u, v] = m.project([x, y, 0.8]); const k = c.width / s.W; return Array.from(c.getContext('2d').getImageData(Math.round(u * k), Math.round(v * k), 1, 1).data) }
+        s.onLate((t) => { const skin = at(0.3, -0.5); const eye = at(0.29, 0.0); const mouth = at(0, -0.8)
+            if (skin[0] < 90) throw new Error('wrong: no face ' + skin)
+            if (t > 1 && t < 1.35 && !(eye[0] > eye[2] + 15)) throw new Error('wrong: the eyes are not shut at ' + t + ' ' + eye)
+            if (t > 1.7 && mouth[0] > skin[0] * 0.6) throw new Error('wrong: the mouth is not open ' + mouth) }) })</script>"##.replace("WHO", &who).replace("MORE", more);
+    let seen = checks::inspect(&p, &p.scenes[0], &scene("grey: 0.5"), &h.join("face"));
+    assert_eq!((seen.errors, seen.warnings.into_iter().filter(|w| w.contains("wrong:") || w.contains("GL")).collect::<Vec<_>>()), (Vec::<String>::new(), Vec::<String>::new()));
+    let seen = checks::inspect(&p, &p.scenes[0], &scene("beard: 'goatee'"), &h.join("face2"));
+    assert!(seen.errors.iter().any(|e| e.contains("goatee") && e.contains("walrus")), "{:?}", seen.errors);
+}
 #[test]
 fn exports_the_right_frames_with_sound() {
     let _one = ONE.lock().unwrap_or_else(|e| e.into_inner());

@@ -1,0 +1,137 @@
+<style>
+.frame{background:#0a0618}
+</style>
+<div class="frame" data-scene="scene-001">
+  <canvas class="wx set"></canvas>
+</div>
+<script>
+RM.scene('scene-001', (s) => {
+  const { tl, D } = s
+  const { clamp, lerp, smooth, mulberry } = s.util
+  const PINK = '#ff2a86'; const CYAN = '#1fdcff'; const YELLOW = '#ffd21f'
+  const m = s.model('.set', {
+    light: 'night', blur: 0, camera: { from: [0.55, 2.2, 5.2], look: [0, 0.85, -4], fov: 56 },
+    sun: { from: [-3, 6, 5], color: '#8a7bff', power: 0.5, soft: 0.05, reach: 7, around: [0, 0, -1] },
+    world: { pixels: 216, shades: 15, wet: 1, back: ['#0b0722', '#7a1b68'], horizon: [0.5, 0.9], sky: '#4a3a9c', soil: '#5a1c52', fill: 0.55, fog: 0.024, fogFrom: 12, glow: 1, corners: 0.4, contrast: 0.32, colour: 1.18, edges: 0.22, grain: 0 }
+  })
+  const box = (o) => m.box({ round: 0, stuff: 'plain', ...o })
+
+  // ---- the ride: the riders stay near the middle, the street comes towards us ------------------------------------------
+  const LOOP = 54
+  /** How far they have gone. Faster while the light is behind them, slower at the end. */
+  const speed = (t) => 11 + 6 * smooth(clamp((t - 2) / 1.4)) - 8 * smooth(clamp((t - 5) / 1.5))
+  const gone = (t) => { let d = 0; const n = 28; for (let i = 0; i < n; i++) d += speed(((i + 0.5) / n) * t); return (d / n) * t }
+  const past = []; /** Anything of the street: stands at z, comes by, and comes again after LOOP metres. */
+  const street = (n, z, end = 6) => { past.push([n, z, end]); return n }
+  m.each((t) => { const g = gone(t); for (const [n, z, end] of past) { n.z = ((((z + g) % LOOP) + LOOP) % LOOP) - LOOP + end } })
+
+  // Glass is drawn from far to near by where a sheet begins. So the road begins at its far end, or it would cover the streaks.
+  // The road: dark asphalt, two wet tracks, ripples. Only the riders are mirrored in it, faintly.
+  const road = (seed) => (g, w, h) => {
+    const r = mulberry(seed); const k = w / 7.6; g.fillStyle = 'rgba(38,28,72,.88)'; g.fillRect(0, 0, w, h)
+    for (let i = 0; i < 420; i++) { const [x, y, l] = [r() * w, r() * h, (0.15 + r() * 0.9) * k]; g.fillStyle = ['rgba(18,12,42,.9)', 'rgba(62,48,112,.9)', 'rgba(26,18,56,.9)'][i % 3]; g.fillRect(x, y, l, 0.06 * k) }
+    for (const x of [1.7, 2.7, 4.9, 5.9]) { g.fillStyle = 'rgba(12,8,32,.55)'; g.fillRect((x - 0.18) * k, 0, 0.36 * k, h) }
+    g.fillStyle = 'rgba(206,222,255,.95)'; for (let y = 0; y < h; y += h / 3) g.fillRect(3.72 * k, y, 0.16 * k, h / 7)
+  }
+  const pic = [3, 8].map((q) => road(q)); for (let i = 0; i < 6; i++) street(m.card({ w: 7.6, h: 9.02, tip: 90, wide: true, shadow: false, clear: 0.98, stuff: 'plain', rough: 0.35, sharp: 0.7, color: '#ffffff', paint: pic[i % 2] }), i * 9)
+  m.box({ w: 60, h: 0.1, d: 90, y: -3.4, z: -36, color: '#07040f', wide: true, shadow: false })
+  for (const i of [-1, 1]) box({ w: 1.6, h: 0.16, d: 70, x: i * 4.55, z: -26, color: '#2b2150', wide: true })
+  /** In wet asphalt a light is no mirror image but a long streak, which lies between the light and whoever looks. */
+  const smear = {}; const streaks = []
+  const streak = (n, x, y, dz, col, wide) => { const p = (smear[col] = smear[col] || m.paint(0, 32, 128, (g, w, h) => { const q = mulberry(5); for (let j = 0; j < h; j += 2) { const v = Math.sin((j / h) * Math.PI) ** 1.4 * (0.35 + 0.65 * q()); const e = w * (0.24 + 0.2 * q()); g.fillStyle = `rgba(255,255,255,${v.toFixed(3)})`; g.fillRect(w / 2 - e, j, e * 2, 2) } })); const c = m.card({ w: 1, h: 1, tip: -90, wide: true, shadow: false, clear: 0.97, stuff: 'plain', rough: 1, color: col, glow: 2.6 }); c.picture = p; streaks.push({ c, n, x, y, dz, wide }) }
+
+  // ---- houses, signs without words, and lights along the kerb ---------------------------------------------------------
+  const r = mulberry(31)
+  const SIGNS = {
+    bowl: (g) => { g.arc(0, 0.1, 0.62, 0, Math.PI); g.closePath(); for (const x of [-0.25, 0.05, 0.35]) { g.moveTo(x, -0.15); g.quadraticCurveTo(x - 0.16, -0.35, x, -0.5); g.quadraticCurveTo(x + 0.14, -0.68, x, -0.84) } },
+    fish: (g) => { g.ellipse(-0.1, 0, 0.5, 0.32, 0, 0, 6.3); g.moveTo(0.36, 0); g.lineTo(0.74, -0.3); g.lineTo(0.74, 0.3); g.closePath(); g.moveTo(-0.3, -0.08); g.arc(-0.34, -0.08, 0.04, 0, 6.3) },
+    rain: (g) => { g.arc(0, -0.05, 0.66, Math.PI, 0); g.closePath(); g.moveTo(0, -0.05); g.lineTo(0, 0.6); g.arc(0.14, 0.6, 0.14, Math.PI, 0, true) },
+    moon: (g) => { g.arc(0, 0, 0.62, 0.7, 5.6); g.quadraticCurveTo(0.02, 0, 0.47, 0.4) },
+    key: (g) => { g.arc(-0.34, 0, 0.28, 0, 6.3); g.moveTo(-0.06, 0); g.lineTo(0.72, 0); g.lineTo(0.72, 0.26); g.moveTo(0.44, 0); g.lineTo(0.44, 0.22) },
+    cup: (g) => { g.moveTo(-0.5, -0.4); g.lineTo(-0.4, 0.55); g.lineTo(0.24, 0.55); g.lineTo(0.34, -0.4); g.closePath(); g.moveTo(0.34, -0.2); g.quadraticCurveTo(0.78, -0.16, 0.28, 0.24) },
+    down: (g) => { g.moveTo(-0.5, -0.5); g.lineTo(0, 0); g.lineTo(0.5, -0.5); g.moveTo(-0.5, 0.05); g.lineTo(0, 0.55); g.lineTo(0.5, 0.05) }
+  }
+  const names = Object.keys(SIGNS)
+  for (const i of [-1, 1]) for (let k = 0; k < 9; k++) {
+    const z = k * 6 + (i > 0 ? 3 : 0); const h = 7 + r() * 8; const q = street(m.group({ x: i * 5.1 }), z); const tone = ['#2b1d55', '#3a1f58', '#1f2358'][Math.floor(r() * 3)]
+    box({ in: q, w: 3, h, d: 5.7, x: i * 1.2, color: tone, wide: true })
+    m.card({ in: q, w: 5.5, h, x: -i * 0.31, turn: -i * 90, stuff: 'plain', glow: 1.2, sharp: 0.16, wide: true, paint: (g, w, H) => { const u = w / 5.5; g.fillStyle = tone; g.fillRect(0, 0, w, H); for (let y = 3.4; y < h - 1; y += 1.7) for (let x = 0.5; x < 5; x += 1.15) if (r() < 0.34) { g.fillStyle = r() < 0.55 ? '#a02a86' : '#2a7fae'; g.fillRect(x * u, H - (y + 1) * u, 0.7 * u, 1 * u) } g.fillStyle = r() < 0.5 ? '#e83a94' : '#2cc4e8'; g.fillRect(0.5 * u, H - 2.3 * u, 4.4 * u, 1.7 * u); g.fillStyle = tone; for (const x of [1.9, 3.3]) g.fillRect(x * u, H - 2.4 * u, 0.16 * u, 2 * u) } })
+    const col = (k + (i > 0 ? 1 : 0)) % 2 ? PINK : CYAN; const [w, e, y] = [1.35, 1.35 + (k % 3 === 0 ? 1.5 : 0), 2.9 + r() * 2.6]; const draw = SIGNS[names[(k * 2 + (i > 0 ? 3 : 0)) % names.length]]
+    box({ in: q, w: w + 0.12, h: e + 0.12, d: 0.16, x: -i * 1.05, y: y - 0.06, z: 1.4, color: '#120a26', wide: true })
+    m.card({ in: q, w, h: e, x: -i * 1.05, y, z: 1.49, stuff: 'plain', glow: 3.4, wide: true, sharp: 0.3, color: col, paint: (g, W, H) => { g.fillStyle = '#150a20'; g.fillRect(0, 0, W, H); g.strokeStyle = '#fff'; g.lineWidth = W * 0.075; g.lineJoin = g.lineCap = 'round'; g.strokeRect(W * 0.07, W * 0.07, W * 0.86, H - W * 0.14); const n = e > 2 ? 2 : 1; for (let j = 0; j < n; j++) { g.save(); g.translate(W / 2, H * ((j + 0.5) / n)); g.scale(W * 0.4, W * 0.4); g.lineWidth = 0.17; g.beginPath(); (j ? SIGNS.down : draw)(g); g.stroke(); g.restore() } } })
+    streak(q, i * 4.05, y + e / 2, 1.4, col, 0.95); if (k % 2) streak(q, i * 3.5, 1.3, -1, k % 4 === 1 ? CYAN : PINK, 1.3)
+    street(box({ w: 0.07, h: 0.07, d: 3.6, x: i * 3.42, y: 0.18, color: k % 2 ? CYAN : PINK, glow: 3, shadow: false, wide: true }), z + 2)
+  }
+  // Bulbs on wires across the street.
+  for (let k = 0; k < 4; k++) { const q = street(m.group({ y: 6.4 }), k * 13.5 + 5); const l = Array.from({ length: 9 }, (_, i) => { const u = i / 8; return [lerp(-4, 4, u), -Math.sin(u * Math.PI) * 1.1, 0] }); m.tube({ in: q, points: l, r: 0.02, sides: 5, color: '#1a1030', shadow: false, wide: true }); l.slice(1, -1).forEach((p, i) => m.ball({ in: q, x: p[0], y: p[1] - 0.16, r: 0.13, sides: 8, color: (i + k) % 2 ? PINK : CYAN, glow: 3.2, shadow: false, wide: true })) }
+  // The town at the end, where nobody ever arrives.
+  for (let i = 0; i < 11; i++) box({ w: 5 + r() * 4, h: 9 + r() * 17, d: 2, x: (i - 5) * 6, z: -52, color: '#2a0f44', shadow: false, wide: true })
+  m.each(() => { const [cx, cy, cz] = [m.cam.lx + Math.sin((m.cam.turn * Math.PI) / 180) * m.cam.far, m.cam.ly + Math.sin((m.cam.up * Math.PI) / 180) * m.cam.far, m.cam.lz + m.cam.far]; for (const q of streaks) { const d = cz - (q.n.z + q.dz); const on = d > 3; q.c.show = on ? 1 : 0; if (!on) continue; const a = cy / (cy + q.y * 1.7); const b = cy / (cy + q.y * 0.16); const u = (a + b) / 2; q.c.sy = (b - a) * d; q.c.z = cz - a * d; q.c.y = 0.012; q.c.sx = q.wide * (0.75 + 0.5 * u); q.c.x = lerp(cx, q.x, u); q.c.glow = 2.8 * clamp((46 - d) / 30) } })
+
+  // ---- the rain comes at us --------------------------------------------------------------------------------------------
+  const drops = Array.from({ length: 150 }, () => ({ n: box({ w: 0.014, h: 0.014, d: 1, color: '#9fdcff', glow: 0.7, shadow: false, wide: true }), x: r() * 8 - 4, y: r(), z: r() }))
+  m.each((t) => { const v = speed(t); const g = gone(t); for (const q of drops) { q.n.x = q.x; q.n.y = (((q.y * 7 - t * 9) % 7) + 7) % 7; q.n.z = (((q.z * 14 + g) % 14) + 14) % 14 - 12; q.n.sz = 0.03 * v + 0.12; q.n.tip = (Math.atan2(9, v) * 180) / Math.PI } })
+
+  // ---- two mopeds ------------------------------------------------------------------------------------------------------
+  /** moped({ x, z, color, light }): drives away from us. Gives the group with seat, grips, wheels, lamp and tail. */
+  const moped = (o) => {
+    const n = m.group({ x: o.x, z: o.z, turn: 180, name: o.name }); const b = (q) => m.box({ in: n, round: 0.03, stuff: 'paint', rough: 0.3, color: o.color, ...q }); const dark = '#1b1436'
+    n.wheels = [-0.62, 0.66].map((z) => { const w = m.group({ in: n, y: 0.25, z }); m.cyl({ in: w, r: 0.25, h: 0.13, y: 0, x: 0.065, lean: 90, sides: 12, color: dark, stuff: 'plain' }); m.cyl({ in: w, r: 0.12, h: 0.15, x: 0.075, lean: 90, sides: 8, color: '#b9b4e0', stuff: 'plain' }); return w })
+    b({ w: 0.36, h: 0.1, d: 0.62, y: 0.26, z: 0.12, color: dark }); b({ w: 0.46, h: 0.42, d: 0.7, y: 0.3, z: -0.52, round: 0.06 }); b({ w: 0.2, h: 0.2, d: 0.34, y: 0.16, z: -0.72, color: dark }); b({ w: 0.34, h: 0.1, d: 0.62, y: 0.72, z: -0.42, color: dark }); b({ w: 0.44, h: 0.62, d: 0.08, y: 0.32, z: 0.5, tip: -12 }); b({ w: 0.1, h: 0.5, d: 0.1, y: 0.74, z: 0.42, tip: -14, color: dark }); b({ w: 0.66, h: 0.06, d: 0.06, y: 1.1, z: 0.34, color: dark }); b({ w: 0.26, h: 0.2, d: 0.16, y: 0.98, z: 0.46 }); b({ w: 0.24, h: 0.08, d: 0.42, y: 0.5, z: 0.66 })
+    n.grips = [-1, 1].map((i) => m.group({ in: n, x: i * 0.3, y: 1.14, z: 0.32 })); for (const i of [-1, 1]) { b({ w: 0.03, h: 0.22, d: 0.03, x: i * 0.28, y: 1.12, z: 0.4, lean: -i * 24, color: dark }); b({ w: 0.15, h: 0.11, d: 0.03, x: i * 0.38, y: 1.3, z: 0.4, color: '#cfe6ff' }) }
+    b({ w: 0.42, h: 0.04, d: 0.42, y: 0.84, z: -0.88, color: '#b9b4e0' }); b({ w: 0.3, h: 0.1, d: 0.05, y: 0.56, z: -0.87, color: '#ff2a50', glow: 3 }); b({ w: 0.2, h: 0.13, d: 0.03, y: 0.36, z: -0.88, color: '#e8f6ff' })
+    n.head = m.ball({ in: n, r: 0.1, y: 1.06, z: 0.56, sides: 10, color: '#ffffff', glow: 5 })
+    return n
+  }
+  const ride = (who, bike, o = {}) => m.person(who, { in: bike, y: 0.33, z: -0.34, turn: 0, sides: 8, stuff: 'plain', pose: { legL: [80, 78], legR: [80, 78], wideL: 6, wideR: 6, lean: 8, ...o } })
+  const hers = moped({ x: 1.05, z: 9, color: '#c41f6c', name: 'pursuer' });
+  const mine = moped({ x: 0, z: 0, color: '#12a4c4', name: 'moped' }); 
+  // His right hand: on the grip, and at the end at the parcel. It has to be known before he is drawn.
+  const palm = m.group({}); const take = { v: 0 }; tl.to(take, { v: 1, duration: 0.45, ease: 'power2.inOut' }, 5.8)
+  m.each(() => { const a = m.where(mine.grips[0]); const x = hers.x - 0.5; palm.x = lerp(a[0], x, take.v); palm.y = lerp(a[1], 1.86, take.v); palm.z = lerp(a[2], hers.z - 0.2, take.v) })
+  const he = ride('courier', mine); he.reach('L', mine.grips[1], { at: -0.5, dur: 0.01 }); he.reach('R', palm, { at: -0.5, dur: 0.01 })
+  const she = ride('granny', hers); she.reach('R', hers.grips[0], { at: -0.5, dur: 0.01 })
+
+  // The one yellow thing. It falls off in the first second, and only we see it.
+  const parcel = (o) => { const n = m.group(o); m.box({ in: n, w: 0.46, h: 0.36, d: 0.42, round: 0.01, stuff: 'plain', color: YELLOW, glow: 0.34 }); m.box({ in: n, w: 0.07, h: 0.37, d: 0.43, y: 0, round: 0, stuff: 'plain', color: '#fff3b0', glow: 0.3 }); return n }
+  const lost = parcel({ y: 0.88, z: 0.86, name: 'parcel' }); const drop = 0.75
+  m.each((t) => { const u = t - drop; if (u < 0) { lost.x = mine.x; lost.y = 0.88 + mine.y; lost.show = 1; return } lost.show = u < 0.75 ? 1 : 0; lost.z = 0.86 + 1.5 * u + 7.4 * u * u; lost.x = 0.1 * u - 0.55 * u; const f = 0.88 + 1.6 * u - 6.5 * u * u; lost.y = f > 0 ? f : Math.abs(Math.sin((u - 0.51) * 9)) * 0.35; lost.tip = u * 420; lost.lean = u * 260 })
+  tl.to(mine, { y: 0.16, duration: 0.07, ease: 'power2.out' }, drop - 0.08); tl.to(mine, { y: 0, duration: 0.12, ease: 'bounce.out' }, drop)
+
+  // ---- the light behind us ------------------------------------------------------------------------------------------------
+  const own = m.lamp({ x: 0, y: 1.0, z: -0.7, color: '#dff4ff', power: 9, reach: 16, aim: [0, 0, -9], angle: 24 })
+  const chase = m.lamp({ x: 1.4, y: 1.25, z: 16, color: '#fff1d8', power: 0, reach: 46, aim: [0, 0.5, -4], angle: 17, shadow: true, soft: 0.05 })
+  tl.to(chase, { power: 60, duration: 1.2, ease: 'power1.in' }, 1.35); tl.to(chase, { z: 9, power: 125, duration: 2.2, ease: 'sine.inOut' }, 2.5); tl.to(chase, { power: 0, duration: 0.5 }, 4.7)
+  m.lamp({ x: -2.6, y: 2.8, z: 2.2, color: PINK, power: 7, reach: 8 }); m.lamp({ x: 2.8, y: 2.6, z: 1, color: CYAN, power: 6, reach: 8 }); const front = m.lamp({ x: 0.4, y: 2.2, z: 3.6, color: '#c9bcff', power: 3, reach: 7 }); tl.to(front, { power: 8, duration: 0.8 }, 4.9)
+  // Her light on the road, with his shadow in it. It lies there as a painted sheet, for asphalt this dark swallows a lamp.
+  const beam = { v: 0 }; const grit = Array.from({ length: 260 }, () => [r(), r(), r()])
+  const pool = m.card({ w: 7.4, h: 20, tip: -90, z: 5, y: 0.02, wide: true, shadow: false, clear: 0.97, stuff: 'plain', rough: 1, color: '#ffeeda', glow: 2.6, live: true, sharp: 0.32, name: 'light', paint: (g, w, h) => {
+    if (beam.v < 0.01) return
+    const k = w / 7.4; const far = lerp(1, -14, beam.v); const s0 = mine.x || 0; const X = (x) => (x + 3.7) * k
+    for (let y = 0; y < h; y += 2) {
+      const z = 5 - ((h - y) / h) * 20; const u = (z - far) / (5 - far); if (u < 0) continue
+      const e = grit[(y / 2) % 260]; const a = beam.v * smooth(clamp(u * 1.5)) * (0.18 + 0.5 * e[0]); const half = (0.75 + (5 - z) * 0.13) * (0.8 + e[1] * 0.45); const mid = 0.5 + (5 - z) * 0.03 + (e[2] - 0.5) * 0.3
+      for (const [f, q] of [[1, 0.3], [0.72, 0.4], [0.42, 0.6]]) { g.fillStyle = `rgba(255,255,255,${(a * q).toFixed(3)})`; g.fillRect(X(mid - half * f), y, half * 2 * f * k, 2) }
+      // Where he rides, no light gets through: first the moped, then his back, then his head.
+      if (z < 0.95) { const v = (0.95 - z) / 11; const wide = v < 0.55 ? lerp(0.24, 0.62, v / 0.55) : v < 0.62 ? 0.2 : v < 0.82 ? 0.42 : 0; if (wide) g.clearRect(X(s0 * (1 + v) - wide - 0.1 * v), y, wide * 2 * k, 2) }
+    }
+  } }); void pool
+  tl.to(beam, { v: 0.45, duration: 1.0, ease: 'power1.in' }, 1.35); tl.to(beam, { v: 1, duration: 1.9, ease: 'sine.inOut' }, 2.4); tl.to(beam, { v: 0, duration: 0.55 }, 4.6)
+  const hersOn = m.lamp({ x: 0, y: 1.0, z: 0.7, in: hers, color: '#fff2dc', power: 9, reach: 14, aim: [0, 0, 9], angle: 24 }); void hersOn
+  // He looks back, bends down, weaves.
+  he.pose({ look: 62, twist: 14 }, { at: 1.9, dur: 0.25 }).pose({ look: 0, twist: 0, lean: 24, nod: -10 }, { at: 2.6, dur: 0.3 }).pose({ look: -58, twist: -14, lean: 12, nod: 0 }, { at: 3.6, dur: 0.22 }).pose({ look: 0, twist: 0, lean: 26, nod: -10 }, { at: 4.05, dur: 0.25 }).pose({ look: -74, twist: -12, lean: 6, nod: 0 }, { at: 5.0, dur: 0.3 })
+  tl.to(mine, { x: -0.75, duration: 0.8, ease: 'sine.inOut' }, 2.4); tl.to(mine, { lean: -9, duration: 0.4 }, 2.4); tl.to(mine, { lean: 0, duration: 0.4 }, 2.85); tl.to(mine, { x: 0.35, duration: 0.8, ease: 'sine.inOut' }, 3.2); tl.to(mine, { lean: 10, duration: 0.4 }, 3.2); tl.to(mine, { lean: 0, duration: 0.4 }, 3.65); tl.to(mine, { x: -0.56, duration: 0.8, ease: 'sine.inOut' }, 4.2); tl.to(mine, { lean: -8, duration: 0.4 }, 4.2); tl.to(mine, { lean: 0, duration: 0.4 }, 4.65)
+  // And then it draws level.
+  const found = parcel({ in: she.hold('L', { y: 0 }), y: -0.02, z: 0.02 }); void found
+  she.pose({ armL: [156, 8], outL: 8, look: 58 }, { at: 0, dur: 0.01 }).pose({ armL: [128, 8], outL: 26 }, { at: 5.7, dur: 0.4 });
+  tl.fromTo(hers, { z: 8 }, { z: 0.55, duration: 1.25, ease: 'power2.out' }, 4.25); tl.fromTo(hers, { x: 1.5 }, { x: 0.66, duration: 1.2, ease: 'sine.inOut' }, 4.3); tl.to(hers, { x: 0.5, duration: 0.6, ease: 'sine.inOut' }, 5.6); tl.to(mine, { x: -0.42, duration: 0.6, ease: 'sine.inOut' }, 5.6); tl.to(hers, { z: 0.15, duration: 1.2 }, 5.5)
+  m.each((t) => { for (const b of [mine, hers]) for (const w of b.wheels) w.tip = (gone(t) / 0.25) * 57.3; mine.y += Math.sin(t * 37) * 0.006; hers.y = Math.sin(t * 41) * 0.008 })
+
+  // ---- camera: low behind him, wider as he goes faster ---------------------------------------------------------------------
+  m.camera({ from: [0.2, 1.95, 4.9], look: [0, 0.85, -4], fov: 60 }, { at: 1.4, dur: 1.4 })
+  m.camera({ from: [-0.15, 1.75, 4.5], look: [0, 0.95, -4], fov: 66, shake: 1.2 }, { at: 2.8, dur: 1.5 })
+  m.camera({ from: [0.05, 1.95, 4.5], look: [0.02, 0.62, -4], fov: 57, shake: 0 }, { at: 4.4, dur: 1.4 })
+  s.hit('a moped bumps through a pothole', drop); s.hit('a parcel tumbles over wet asphalt', drop + 0.5); s.hit('a second engine, closer and closer', 2.5); s.hit('a bicycle bell rings twice', 5.15)
+  s.check('the parcel falls off behind his back', 1.0); s.check('an old lady rides beside him and holds up the yellow parcel', 5.8)
+})
+</script>

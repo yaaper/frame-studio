@@ -1,0 +1,117 @@
+<style>
+.frame{background:#0d0a08}
+.glow{position:absolute;inset:0;width:1080px;height:1920px;filter:blur(20px);mix-blend-mode:screen;opacity:.62}
+.glass{position:absolute;inset:0;background:radial-gradient(70% 34% at 26% 5%,rgba(255,236,210,.085),transparent 70%),radial-gradient(76% 62% at 50% 48%,transparent 62%,rgba(6,4,3,.72) 100%)}
+.say{position:absolute;margin:0;left:92px;width:900px;font:400 60px/1 "Reel Type";color:transparent}
+</style>
+<div class="frame" data-scene="scene-001">
+  <canvas class="wx screen"></canvas>
+  <canvas class="glow"></canvas>
+  <div class="glass"></div>
+  <p class="say" data-el="head" style="top:150px">north light, up 4018 days</p>
+  <p class="say" data-el="question" style="top:270px">is anyone there?</p>
+  <p class="say" data-el="answer" style="top:520px">yes.</p>
+  <p class="say" data-el="answer-2" style="top:620px">i will light the way.</p>
+</div>
+<script>
+/**
+ * Lettering for a screen: every character is one line of even width, all equally wide. `L(g, text, x, y, { size, color, bold })`, y is the
+ * foot of the line, `size` the width of one character in px (a capital is 1.17 times as high). It bends with the glass.
+ */
+function screenType({ W = 1080, H = 1920, bend = 0.035 } = {}) {
+  const A = {
+    a: 'M1.6 -8.2C2.4 -9.4 3.6 -10 5 -10C7.6 -10 8.6 -8.7 8.6 -6.6V0M8.6 -5.8H4.6C2.4 -5.8 1.2 -4.7 1.2 -2.9C1.2 -1.1 2.5 0 4.3 0C6.4 0 8.6 -1.2 8.6 -3.6', b: 'M1.4 -14V0M1.4 -5A3.8 5 0 1 1 9 -5A3.8 5 0 1 1 1.4 -5', c: 'M8.8 -7.6C8.1 -9.2 6.8 -10 5.2 -10C2.8 -10 1.2 -8 1.2 -5C1.2 -2 2.8 0 5.2 0C6.8 0 8.1 -.8 8.8 -2.4', d: 'M8.6 -14V0M8.6 -5A3.8 5 0 1 0 1 -5A3.8 5 0 1 0 8.6 -5',
+    e: 'M1.3 -5.2H8.8C8.8 -8.2 7.3 -10 5.1 -10C2.8 -10 1.2 -8 1.2 -5C1.2 -2 2.8 0 5.3 0C6.8 0 7.9 -.6 8.6 -1.7', f: 'M8.6 -13.5C8 -13.8 7.4 -14 6.8 -14C4.9 -14 4 -12.9 4 -11V0M1 -9.4H8.2', g: 'M8.6 -10V.6C8.6 3 7.2 4.2 4.9 4.2C3.4 4.2 2.2 3.7 1.4 2.8M8.6 -5A3.8 5 0 1 0 1 -5A3.8 5 0 1 0 8.6 -5', h: 'M1.4 -14V0M1.4 -6.2C1.4 -8.6 3 -10 5.1 -10C7.5 -10 8.6 -8.5 8.6 -6.2V0',
+    i: 'M2 -10H5.2V0M1.4 0H9M5.1 -14V-13.9', j: 'M3 -10H7V1C7 3.2 5.8 4.2 4 4.2C3.2 4.2 2.4 4 1.8 3.6M7 -14V-13.9', k: 'M1.6 -14V0M8.4 -10L1.6 -4M4 -6.1L8.8 0', l: 'M1.8 -14H5V-2.6C5 -.9 5.8 0 7.4 0H9', m: 'M.8 0V-10M.8 -7.4C.8 -9 1.7 -10 2.9 -10C4.2 -10 5 -9 5 -7.4V0M5 -7.4C5 -9 5.9 -10 7.1 -10C8.4 -10 9.2 -9 9.2 -7.4V0', n: 'M1.4 -10V0M1.4 -6.2C1.4 -8.6 3 -10 5.1 -10C7.5 -10 8.6 -8.5 8.6 -6.2V0',
+    o: 'M5 -10C2.6 -10 1.1 -8 1.1 -5C1.1 -2 2.6 0 5 0C7.4 0 8.9 -2 8.9 -5C8.9 -8 7.4 -10 5 -10Z', p: 'M1.4 -10V4.2M1.4 -5A3.8 5 0 1 1 9 -5A3.8 5 0 1 1 1.4 -5', q: 'M8.6 -10V4.2M8.6 -5A3.8 5 0 1 0 1 -5A3.8 5 0 1 0 8.6 -5', r: 'M2.4 -10V0M2.4 -5.8C2.6 -8.6 4.2 -10 6.4 -10C7.4 -10 8.2 -9.8 8.8 -9.3', s: 'M8.2 -8.3C7.5 -9.4 6.4 -10 4.9 -10C2.9 -10 1.7 -9 1.7 -7.5C1.7 -4 8.7 -6.2 8.7 -2.7C8.7 -1 7.2 0 5 0C3.2 0 1.8 -.7 1 -2',
+    t: 'M3.8 -13.2V-3C3.8 -1 4.8 0 6.6 0C7.4 0 8.1 -.2 8.7 -.5M.9 -9.6H8.4', u: 'M1.4 -10V-3.8C1.4 -1.4 2.6 0 4.8 0C7 0 8.6 -1.5 8.6 -3.8M8.6 -10V0', v: 'M1 -10L5 0L9 -10', w: 'M.4 -10L2.6 0L5 -7.6L7.4 0L9.6 -10', x: 'M1.2 -10L8.8 0M8.8 -10L1.2 0', y: 'M1.2 -10L5.1 -.6M8.9 -10L4.6 1.4C3.9 3.3 3 4.2 1.4 4.2', z: 'M1.4 -10H8.6L1.4 0H8.8',
+    A: 'M.8 0L5 -14L9.2 0M2.2 -4.6H7.8', B: 'M1.5 0V-14H5.2C7.3 -14 8.5 -12.7 8.5 -10.8C8.5 -8.8 7.3 -7.5 5.2 -7.5H1.5M5.2 -7.5C7.7 -7.5 9 -6 9 -3.8C9 -1.4 7.6 0 5.2 0H1.5', C: 'M9 -10.6C8.4 -12.8 7.1 -14 5.2 -14C2.6 -14 1 -11.4 1 -7C1 -2.6 2.6 0 5.2 0C7.1 0 8.4 -1.2 9 -3.4', D: 'M1.4 0V-14H4.4C7.4 -14 9 -11.4 9 -7C9 -2.6 7.4 0 4.4 0Z', E: 'M8.8 -14H1.8V0H8.9M1.8 -7.4H7.6', F: 'M8.8 -14H1.9V0M1.9 -7.2H7.6', G: 'M8.8 -10.8C8.2 -12.9 7 -14 5.1 -14C2.5 -14 1 -11.4 1 -7C1 -2.6 2.5 0 5.1 0C7.6 0 9 -1.8 9 -4.6V-6.4H5.6', H: 'M1.3 -14V0M8.7 -14V0M1.3 -7.3H8.7', I: 'M1.8 -14H8.2M5 -14V0M1.8 0H8.2', J: 'M3 -14H8.2V-4C8.2 -1.4 6.9 0 4.6 0C2.8 0 1.5 -1 1 -3', K: 'M1.5 -14V0M8.8 -14L1.5 -5.6M4 -8.4L9.2 0', L: 'M2 -14V0H9', M: 'M1 0V-14L5 -6L9 -14V0',
+    N: 'M1.3 0V-14L8.7 0V-14', O: 'M5 -14C2.4 -14 .9 -11.4 .9 -7C.9 -2.6 2.4 0 5 0C7.6 0 9.1 -2.6 9.1 -7C9.1 -11.4 7.6 -14 5 -14Z', P: 'M1.6 0V-14H5.2C7.6 -14 9 -12.5 9 -10.1C9 -7.7 7.6 -6.2 5.2 -6.2H1.6', Q: 'M5 -14C2.4 -14 .9 -11.4 .9 -7C.9 -2.6 2.4 0 5 0C7.6 0 9.1 -2.6 9.1 -7C9.1 -11.4 7.6 -14 5 -14ZM5.6 -3.2L8.6 1.4', R: 'M1.5 0V-14H5.1C7.4 -14 8.7 -12.6 8.7 -10.3C8.7 -8 7.4 -6.7 5.1 -6.7H1.5M5.2 -6.7L9.2 0', S: 'M8.7 -11.2C8 -13 6.8 -14 5 -14C2.8 -14 1.4 -12.7 1.4 -10.7C1.4 -6 9 -8.4 9 -3.7C9 -1.4 7.4 0 5 0C2.9 0 1.5 -1.2 .9 -3.3', T: 'M.8 -14H9.2M5 -14V0', U: 'M1.2 -14V-4.6C1.2 -1.6 2.6 0 5 0C7.4 0 8.8 -1.6 8.8 -4.6V-14', V: 'M.8 -14L5 0L9.2 -14', W: 'M.3 -14L2.3 0L5 -10L7.7 0L9.7 -14', X: 'M1 -14L9 0M9 -14L1 0', Y: 'M.8 -14L5 -6.8L9.2 -14M5 -6.8V0', Z: 'M1.2 -14H8.9L1.1 0H9',
+    0: 'M5 -14C2.5 -14 1.1 -11.5 1.1 -7C1.1 -2.5 2.5 0 5 0C7.5 0 8.9 -2.5 8.9 -7C8.9 -11.5 7.5 -14 5 -14ZM5 -7.4V-6.6', 1: 'M1.8 -11L5.2 -14V0M1.6 0H8.8', 2: 'M1.3 -10.4C1.5 -12.6 2.9 -14 5 -14C7.2 -14 8.6 -12.6 8.6 -10.5C8.6 -7 1.3 -4.4 1.3 0H8.9', 3: 'M1.5 -14H8.3L4.6 -8.6C7.2 -8.8 8.9 -7 8.9 -4.4C8.9 -1.7 7.2 0 4.8 0C2.9 0 1.6 -.9 1 -2.6', 4: 'M6.6 0V-14L.8 -4H9.4', 5: 'M8.2 -14H2.3L1.8 -7.8C2.6 -8.6 3.7 -9 4.9 -9C7.3 -9 8.9 -7.2 8.9 -4.5C8.9 -1.8 7.2 0 4.8 0C3 0 1.7 -.8 1 -2.3', 6: 'M7.6 -14C4 -12 1.1 -8.6 1.1 -4.6C1.1 -1.8 2.6 0 5 0C7.4 0 8.9 -1.8 8.9 -4.5C8.9 -7.1 7.4 -8.9 5.1 -8.9C3 -8.9 1.5 -7.6 1.1 -5.4', 7: 'M1.1 -14H8.8L3.8 0', 8: 'M5 -7.6C2.9 -7.6 1.7 -8.9 1.7 -10.8C1.7 -12.7 2.9 -14 5 -14C7.1 -14 8.3 -12.7 8.3 -10.8C8.3 -8.9 7.1 -7.6 5 -7.6C2.5 -7.6 1 -6 1 -3.8C1 -1.5 2.5 0 5 0C7.5 0 9 -1.5 9 -3.8C9 -6 7.5 -7.6 5 -7.6Z', 9: 'M2.4 0C6 -2 8.9 -5.4 8.9 -9.4C8.9 -12.2 7.4 -14 5 -14C2.6 -14 1.1 -12.2 1.1 -9.5C1.1 -6.9 2.6 -5.1 4.9 -5.1C7 -5.1 8.5 -6.4 8.9 -8.6',
+    '.': 'M5 -.3V-.2', ',': 'M5.2 -.4L4 2.6', '?': 'M1.6 -11C2 -13 3.3 -14 5.1 -14C7.2 -14 8.6 -12.7 8.6 -10.7C8.6 -7.6 5 -7.6 5 -4.2M5 -.3V-.2', '!': 'M5 -14V-4.6M5 -.3V-.2', "'": 'M5 -14V-10.8', '"': 'M3.2 -14V-10.8M6.8 -14V-10.8', '-': 'M1.6 -5.6H8.4', '>': 'M2 -10.4L8.4 -5.4L2 -.4', '<': 'M8 -10.4L1.6 -5.4L8 -.4', '/': 'M8.6 -15L1.4 1.6', '\\': 'M1.4 -15L8.6 1.6', '|': 'M5 -16V3', _: 'M-.4 1.6H10.4', ':': 'M5 -8.6V-8.5M5 -.9V-.8', ';': 'M5 -8.6V-8.5M5.2 -.9L4 2.4', '(': 'M6.6 -15.4C4 -12.6 3 -9.8 3 -6.6C3 -3.4 4 -.6 6.6 2.2', ')': 'M3.4 -15.4C6 -12.6 7 -9.8 7 -6.6C7 -3.4 6 -.6 3.4 2.2', '[': 'M7 -15.4H3.6V2H7', ']': 'M3 -15.4H6.4V2H3',
+    '=': 'M1 -7.6H9M1 -3.4H9', '+': 'M5 -9.4V-1.6M1.2 -5.5H8.8', '*': 'M5 -10.6V-3.6M1.9 -8.9L8.1 -5.3M8.1 -8.9L1.9 -5.3', '#': 'M3.6 -13L2.4 -1M7.8 -13L6.6 -1M1 -9.2H9.4M.6 -4.8H9', '~': 'M.6 -4.6C2 -7.6 3.6 -7.2 5 -5.6C6.4 -4 8 -3.6 9.4 -6.6', '^': 'M1.6 -8L5 -13.4L8.4 -8', '%': 'M8.6 -14L1.4 0M2.6 -11.9V-11.8M7.4 -2.2V-2.1', '@': 'M7.2 -4.4C5.2 -2.6 3.4 -4 3.6 -6.6C3.8 -9.4 6 -10.4 7.4 -8.8L7 -5C7.2 -3.6 9.2 -4.2 9.2 -7.4C9.2 -11.4 7.4 -14 5 -14C2.4 -14 .8 -11.2 .8 -7C.8 -2.4 2.8 0 5.6 0C6.8 0 7.8 -.3 8.6 -.8'
+  }
+  const path = {}; const [cx, cy] = [W / 2, H / 2]; const far = cx * cx + cy * cy
+  /** Where a point of the flat page is on the glass. */
+  const on = (x, y) => { const [a, b] = [x - cx, y - cy]; const k = 1 + bend * (0.55 - (a * a + b * b) / far); return [cx + a * k, cy + b * k, k] }
+  const L = (g, text, x, y, { size = 40, color = '#f1e4cd', bold = 1.7, alpha = 1 } = {}) => {
+    const u = size / 12; g.strokeStyle = color; g.fillStyle = color; g.lineCap = 'round'; g.lineJoin = 'round'; g.lineWidth = bold; g.globalAlpha = alpha
+    for (let i = 0; i < text.length; i++) { const c = text[i]; if (c === ' ') continue; if (!A[c] && c !== '\u2588') continue; const [px, py, k] = on(x + i * size, y); const b = g.getTransform(); g.transform(u * k, 0, 0, u * k, px + u * k, py); if (c === '\u2588') { g.beginPath(); g.roundRect(-0.4, -14.4, 10.8, 17, 1.2); g.fill() } else g.stroke(path[c] || (path[c] = new Path2D(A[c]))); g.setTransform(b) }
+    g.globalAlpha = 1; return x + text.length * size
+  }
+  return Object.assign(L, { on })
+}
+RM.scene('scene-001', (s) => {
+  const { tl, D, util } = s
+  const L = screenType()
+  const INK = '#f3e6cf'; const DIM = '#a08a76'; const LIGHT = '#ffcf7d'; const SEA = '#6fa39c'
+  const say = (id) => s.$(`[data-el="${id}"]`).textContent
+
+  // ---- what happens when ----
+  const T = { bar: 0, lamp: 0, beam: 0, turn: 0 }
+  // The question: three keys, a pause, a word, a longer pause, and then the last sign.
+  const asked = [0, 0, 0, 0, 0, 0, 0.14, 0.26, 0.4, 0.86, 0.95, 1.08, 1.17, 1.27, 1.36, 1.86]
+  const sent = 2.06; const first = 3.72; const second = 4.62
+  const typed = (text, times, t) => { let n = 0; while (n < text.length && t >= (times[n] ?? times[times.length - 1] + (n - times.length + 1) * 0.08)) n++; return n }
+  const slow = (from, each) => Array.from({ length: 60 }, (_, i) => from + i * each + (util.jit(i, 4) + 1) * 0.02)
+  for (const t of [0.14, 0.4, 0.95, 1.27, 1.86]) s.hit('a key goes down on an old keyboard', t); s.hit('the return key', sent)
+  tl.to(T, { bar: 0.62, duration: 0.5, ease: 'steps(9)' }, sent + 0.14); tl.to(T, { bar: 1, duration: 0.22, ease: 'steps(5)' }, 3.0)
+  s.hit('an old relay wakes with a click', sent + 0.2)
+  tl.to(T, { lamp: 1, duration: 0.14 }, 5.42); tl.to(T, { beam: 1, duration: 0.75, ease: 'power2.out' }, 5.5); tl.fromTo(T, { turn: -0.1 }, { turn: 1, duration: 1.5, ease: 'sine.inOut' }, 5.5)
+  s.hit('a great lamp is switched on', 5.42)
+  s.check('the machine has answered, and the beam of the lighthouse goes out over the sea', 6.6)
+
+  // ---- the picture: 54 signs across, 36 down ----
+  const [CW, CH, Y0] = [20, 33, 764]; const cols = 54; const rows = 36; const q = util.mulberry(27)
+  const lampAt = [38, 5]
+  const tower = (r) => 2.1 + (r - 8) * 0.115
+  const shore = (c) => 24.4 - 3.4 * Math.exp(-(((c - 39) / 8) ** 2)) + Math.sin(c * 1.3) * 0.5
+  const cells = []
+  for (let r = -9; r < rows; r++) for (let c = 0; c < cols; c++) {
+    const d = c - lampAt[0]; let ch = ' '; let kind = 'sky'; const luck = q()
+    if (r === 1 && Math.abs(d) < 1) { ch = '|'; kind = 'iron' } else if (r === 2 && Math.abs(d) <= 1) { ch = ['/', '^', '\\'][d + 1]; kind = 'iron' } else if (r === 3 && Math.abs(d) <= 2) { ch = ['/', '=', '=', '=', '\\'][d + 2]; kind = 'iron' }
+    else if ((r === 4 || r === 5) && Math.abs(d) <= 2) { ch = Math.abs(d) === 2 ? '|' : Math.abs(d) === 1 ? ' ' : '\u2588'; kind = ch === '\u2588' ? 'lamp' : 'iron' } else if (r === 6 && Math.abs(d) <= 3) { ch = '='; kind = 'iron' } else if (r === 7 && Math.abs(d) <= 3) { ch = Math.abs(d) === 3 ? "'" : '#'; kind = 'iron' }
+    else if (r >= 8 && r <= 21 && Math.abs(d) <= Math.round(tower(r))) { const e = Math.round(tower(r)); const dark = Math.floor((r - 8) / 3) % 2 === 0; ch = d === -e ? (Math.round(tower(r + 1)) > e ? '/' : '|') : d === e ? (Math.round(tower(r + 1)) > e ? '\\' : '|') : dark ? '#' : (d === 0 && r % 6 === 0 ? 'o' : ':'); kind = dark ? 'band' : 'wall' }
+    else if (r > Math.max(20.5, shore(c)) && r < 26.2 && Math.abs(c - 39) < 14) { const edge = r - 1 <= Math.max(20.5, shore(c)); ch = edge ? (c < 34 ? '/' : c > 44 ? '\\' : '^') : ['%', '#', '%', ':'][Math.floor(luck * 4)]; kind = edge ? 'ridge' : 'rock' }
+    else if (r >= 25) { kind = 'sea' } else if (luck < 0.034 && r < 22) { ch = ['.', '.', '*', '+'][Math.floor(luck * 117)]; kind = 'star' }
+    cells.push({ r, c, ch, kind, luck, n: q() })
+  }
+  const page = s.$('.screen'); const glow = s.$('.glow')
+  s.canvas(page, (g, t, w) => {
+    const k = w / 1080; g.setTransform(k, 0, 0, k, 0, 0); g.globalAlpha = 1
+    const back = g.createRadialGradient(540, 860, 120, 540, 960, 1240); back.addColorStop(0, '#251c17'); back.addColorStop(1, '#17110e'); g.fillStyle = back; g.fillRect(0, 0, 1080, 1920)
+
+    if (T.beam > 0) for (const i of [-1, 1]) { const [lx, ly] = [lampAt[0] * CW + 10, Y0 + 4.6 * CH - 8]; const far = (i < 0 ? 760 : 340) * Math.max(0.02, T.beam); const n = g.createLinearGradient(lx, 0, lx + i * far, 0); n.addColorStop(0, `rgba(255,207,125,${0.3 * T.beam})`); n.addColorStop(1, `rgba(255,207,125,${0.06 * T.beam})`); g.fillStyle = n; g.beginPath(); g.moveTo(lx, ly - 18); g.lineTo(lx + i * far, ly - far * 0.28 - i * T.turn * far * 0.105); g.lineTo(lx + i * far, ly + far * 0.28 - i * T.turn * far * 0.105); g.lineTo(lx, ly + 18); g.fill() }
+    // The picture. The beam only makes signs brighter that would be too dark to see.
+    const long = 44 * T.beam * (0.8 + 0.2 * Math.cos(T.turn)); const slant = T.turn * 1.4
+    for (const e of cells) {
+      const [x, y] = [e.c * CW, Y0 + e.r * CH]; const [dx, dy] = [e.c - lampAt[0], e.r - 4.6]; let { ch } = e; let color = DIM; let alpha = 0.7
+      const left = -dx - 2.4; const wide = 0.8 + left * 0.19; const inside = left > 0 && T.beam > 0 ? util.clamp(1 - Math.abs(dy - (left * slant) / 22) / wide, 0, 1) * util.clamp((long - left) / 5, 0, 1) : 0
+      const right = dx - 2.4; const other = right > 0 && T.beam > 0 ? util.clamp(1 - Math.abs(dy + (right * slant) / 22) / (0.8 + right * 0.19), 0, 1) * util.clamp((long * 0.6 - right) / 5, 0, 1) : 0
+      const lit = Math.max(inside, other)
+      if (e.kind === 'sea') { const v = Math.sin(e.c * 0.42 + e.r * 1.9 + t * 1.5) + Math.sin(e.c * 0.17 - e.r * 1.1 - t * 0.9) * 0.8 + (e.n - 0.5) * 0.7; ch = v > 0.75 ? '~' : v > 0.1 ? '-' : v > -0.5 ? '.' : ' '; color = SEA; alpha = 0.5 + (e.r - 25) * 0.035 + (v > 0.75 ? 0.16 : 0); const path = Math.exp(-(((e.c - 36 + (e.r - 25) * 0.9) / (3 + (e.r - 25) * 1.1)) ** 2)) * T.beam; if (path > 0.25 && ch !== ' ') { color = LIGHT; alpha = 0.35 + path * 0.6 } }
+      else if (e.kind === 'star') { if (e.r < -1 && t > 3.1) continue; alpha = 0.5 + 0.45 * (0.5 + 0.5 * Math.sin(t * 2 + e.n * 20)) }
+      else if (e.kind === 'lamp') { color = T.lamp > 0.5 ? '#fff3d2' : '#4a3a2e'; alpha = 1 }
+      else if (e.kind === 'iron') { color = T.lamp > 0.5 ? LIGHT : '#a48d78'; alpha = 0.95 }
+      else if (e.kind === 'wall') { color = '#cdbba3'; alpha = 0.8 + T.lamp * 0.2 } else if (e.kind === 'band') { color = '#c9674a'; alpha = 0.88 + T.lamp * 0.12 } else if (e.kind === 'rock') { color = '#7d6b5c'; alpha = 0.7 } else if (e.kind === 'ridge') { color = T.lamp > 0.5 ? '#e2b36f' : '#a48d78'; alpha = 0.95 }
+      if (lit > 0.04 && e.r >= -1 && (e.kind === 'sky' || e.kind === 'star')) { ch = lit > 0.66 ? '=' : lit > 0.38 ? '-' : lit > 0.17 ? ':' : '.'; color = LIGHT; alpha = util.clamp((0.42 + lit * 0.95) * (1 - (inside ? left : right) / 90), 0, 1) }
+      if (ch !== ' ') L(g, ch, x, y, { size: CW, color, alpha, bold: color === LIGHT ? 2.7 : 2.2 })
+    }
+
+    // The words.
+    const blink = (t * 1.9) % 1 < 0.58
+    L(g, say('head'), 92, 200, { size: 31, color: DIM, bold: 1.9 })
+    L(g, '>', 92, 330, { size: 47, color: LIGHT }); const ask = say('question'); const n = typed(ask, asked, t); const end = L(g, ask.slice(0, n), 92 + 94 - 20, 330, { size: 47, color: INK, bold: 2 })
+    const block = (x, y, size) => L(g, '\u2588', x, y, { size, color: LIGHT, alpha: 0.95 })
+    if (t < sent && (blink || (n > 5 && t - (asked[n - 1] || 0) < 0.3))) block(end + 5, 330, 47)
+    if (t >= sent + 0.1) { const m = Math.round(T.bar * 14); L(g, `[${'#'.repeat(m)}${'.'.repeat(14 - m)}]`, 92, 432, { size: 31, color: T.bar === 1 ? DIM : INK, bold: 1.8 }); L(g, T.bar === 1 ? 'awake' : 'waking', 92 + 31 * 17, 432, { size: 31, color: DIM, bold: 1.9 }) }
+    const one = say('answer'); const two = say('answer-2'); const a = typed(one, slow(first, 0.1), t); const b = typed(two, slow(second, 0.034), t)
+    if (t > 3.24) { const x = L(g, one.slice(0, a), 92, 566, { size: 47, color: LIGHT, bold: 2.1 }); if (b === 0 && t < second - 0.15 && (blink || (a > 0 && a < one.length))) block(x + 5, 566, 47) }
+    if (t > second - 0.15) { const x = L(g, two.slice(0, b), 92, 666, { size: 42, color: LIGHT, bold: 2.1 }); if (blink || b < two.length) block(x + 4, 666, 42) }
+    g.setTransform(1, 0, 0, 1, 0, 0)
+  })
+  glow.width = 270; glow.height = 480
+  s.onFrame(() => { const g = glow.getContext('2d'); g.globalCompositeOperation = 'source-over'; g.drawImage(page, 0, 0, 270, 480); g.globalCompositeOperation = 'multiply'; g.fillStyle = '#c9b8a4'; g.fillRect(0, 0, 270, 480) })
+  void D
+})
+</script>

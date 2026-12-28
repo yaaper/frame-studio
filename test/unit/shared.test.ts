@@ -286,13 +286,14 @@ describe('looks', () => {
     for (const f of FAMILIES) { expect(f).toBeTruthy(); expect(findLooks('', f).length).toBeGreaterThan(0) }
   })
   it('names only things of the 3D kit that exist in the guide Claude reads', () => {
-    const [model, things, guide] = ['lib/model.js', 'lib/things.js', 'reference/model.md'].map((f) => fs.readFileSync(`resources/${f}`, 'utf8'))
+    const [model, things, head, guide] = ['lib/model.js', 'lib/things.js', 'lib/head.js', 'reference/model.md'].map((f) => fs.readFileSync(`resources/${f}`, 'utf8'))
     const list = (start: string, from = guide) => new RegExp(`${start}([^\\n]+?)\\.`).exec(from)![1].replace(/`/g, '').split(/, | /).filter(Boolean)
     for (const s of list('`stuff`: ')) expect(model, s).toMatch(new RegExp(`\\b${s}: \\[`))
     for (const s of list('`light`: ')) expect(model, s).toMatch(new RegExp(`\\b${s}: \\{ sun`))
     for (const s of list('\\{ at, dur \\}\\)`: ')) expect(things, s).toMatch(new RegExp(`\\b${s}: \\{`))
     for (const s of [...list('Inside: `'), ...list('Lamps: `').slice(0, 3)]) expect(things, s).toMatch(new RegExp(`\\bm\\.${s} = `))
-    for (const [, s] of guide.matchAll(/`(?:const \w+ = )?m\.(\w+)\(/g)) expect(model + things, s).toMatch(new RegExp(`\\b${s}(: \\(| = \\()`))
+    for (const [, s] of guide.matchAll(/`(?:const \w+ = )?m\.(\w+)\(/g)) expect(model + things + head, s).toMatch(new RegExp(`\\b${s}(: \\(| = \\()`))
+    for (const [, what, l] of guide.matchAll(/^- `(hair|beard|hat|collar)`: (.+)$/gm)) for (const s of l.split(', ')) expect(head, `${what} ${s}`).toMatch(new RegExp(`${what.toUpperCase()} = \\[.*'${s}'`))
   })
   it('names only drawings that exist in the guide Claude reads', () => {
     const hand = fs.readFileSync('resources/lib/hand.js', 'utf8')

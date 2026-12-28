@@ -1,0 +1,183 @@
+<style>
+.frame{background:#f3e4c4}
+.hide{display:none}
+.num{position:absolute;left:0;top:0;width:900px;margin:0;text-align:center;color:#3a1626;white-space:nowrap}
+.num b{display:block;font:400 330px/.84 "Reel Poster";font-variant-numeric:tabular-nums}
+.num i{display:block;font:700 62px/1.1 "Reel Text";font-style:normal;letter-spacing:-.01em;margin-top:26px}
+.turn{position:absolute;left:0;top:0;margin:0;color:#3a1626;font:700 50px/1.06 "Reel Text";letter-spacing:-.01em;white-space:nowrap}
+.turn b{display:block;font:400 104px/.95 "Reel Poster"}
+</style>
+<div class="frame" data-scene="scene-001">
+  <canvas class="hide dots"></canvas><canvas class="hide fine"></canvas>
+  <canvas class="wx sky" data-el="sun"></canvas>
+  <canvas class="wx venus" data-el="venus"></canvas>
+  <canvas class="wx bits"></canvas>
+  <svg class="wx" viewBox="0 0 1080 1920"><g class="who"></g></svg>
+  <p class="num" data-el="number" data-plain><b>0</b><i>days</i></p>
+  <p class="turn" data-el="turn"><b>243</b>days, one turn</p>
+  <canvas class="wx page"></canvas>
+</div>
+<script>
+RM.scene('scene-001', (s) => {
+  const { tl, D } = s
+  const { lerp, clamp, smooth, mulberry } = s.util
+  const TAU = Math.PI * 2; const RAD = Math.PI / 180
+  const ease = (a, b, t) => { const q = clamp((t - a) / (b - a), 0, 1); return q * q * (3 - 2 * q) }
+  const soft = (a, b, t) => { const q = clamp((t - a) / (b - a), 0, 1); return q * q * q * (q * (q * 6 - 15) + 10) }
+
+  // ---- what is true -------------------------------------------------------------------------------------
+  // Days for one round, days for one turn (minus: the other way about), distance from the Sun (Earth is 1).
+  const YEAR = { mercury: 87.97, venus: 224.7, earth: 365.26, mars: 686.98 }
+  const FAR = { mercury: 0.387, venus: 0.723, earth: 1, mars: 1.524 }
+  const TURN = -243.02
+  // Seen from above the north: everybody goes round against the clock. Venus alone turns with it.
+  const START = { mercury: 250, venus: 90, earth: 180, mars: 150 }
+  const place = (k, d) => (START[k] - (360 * d) / YEAR[k]) * RAD
+
+  // ---- six inks ------------------------------------------------------------------------------------------
+  const INK = '#3a1626'; const PAPER = '#f3e4c4'
+  const SUN = '#fff0c4'; const BANDS = ['#ffd06a', '#f9a545', '#ee7735', '#d14b31', '#96303a', '#54202f']
+  const TEAL = '#1d6a68'; const PALE = '#f8e2b0'; const OCHRE = '#dda24f'
+
+  // ---- printing: two stamps of dots and one shadow for every ball ------------------------------------------
+  const paint = (q, w, h, draw) => { const c = s.$(q); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); return c }
+  /** A ball's own shadow as sprayed ink: on the right of a disc that fills the stamp. `cell` is the size of a dot. */
+  const shadow = (q, size, cell, ink, seed) => paint(q, size, size, (g) => {
+    const r = mulberry(seed); g.fillStyle = ink; const R = size / 2
+    for (let y = 0; y < size; y += cell) for (let x = 0; x < size; x += cell) {
+      const [a, b] = [(x - R) / R, (y - R) / R]; if (a * a + b * b > 0.995) continue
+      const k = Math.hypot(a + 0.62, b) - 0.92; const p = clamp(0.5 + k * 1.75, 0, 1)
+      if (r() < p * p * 0.96) g.fillRect(x, y, cell, cell)
+    }
+  })
+  const big = shadow('.dots', 760, 3, INK, 4); const small = shadow('.fine', 150, 1.6, INK, 7)
+  const ball = (g, x, y, r, col, away, draw) => {
+    g.save(); g.translate(x, y); g.beginPath(); g.arc(0, 0, r, 0, TAU); g.clip(); g.fillStyle = col; g.fillRect(-r, -r, r * 2, r * 2); if (draw) draw(g, r)
+    g.rotate(away); g.globalAlpha = 0.82; g.drawImage(r > 120 ? big : small, -r, -r, r * 2, r * 2); g.restore()
+  }
+
+  // ---- when, and from where ----------------------------------------------------------------------------------
+  const GO = 0.75; const HOME = 4.75
+  const days = (t) => 224.7 * (0.5 * soft(GO, HOME, t) + 0.5 * ease(GO, HOME, t))
+  const wide = (t) => soft(0.95, 2.15, t) * (1 - soft(3.95, 5.15, t))
+  const mix = (a, b, w) => Math.exp(lerp(Math.log(a), Math.log(b), w))
+  const NEAR = { venus: [540, 1400], r: 345, sun: 400, gap: 985 }; const PLAN = { sun: [540, 850], r: 80, disc: 148, gap: 345 }
+  const see = (t) => {
+    const w = wide(t); const d = days(t); const a = place('venus', d); const dir = [Math.cos(a), Math.sin(a)]
+    const gap = mix(NEAR.gap, PLAN.gap, w)
+    const v = [0, 1].map((k) => lerp(NEAR.venus[k], PLAN.sun[k] + PLAN.gap * dir[k], w))
+    const breathe = 1 + 0.018 * Math.sin(t * 0.5)
+    return { w, d, a, v, sun: [v[0] - dir[0] * gap, v[1] - dir[1] * gap], au: gap / FAR.venus, r: mix(NEAR.r, PLAN.r, w) * breathe, disc: mix(NEAR.sun, PLAN.disc, w), turn: (360 * d) / -TURN }
+  }
+
+  // ---- the light of the Sun as flat rings, the orbits, the others --------------------------------------------
+  const rs = mulberry(11); const stars = Array.from({ length: 150 }, () => ({ r: 1.16 + rs() * 2.4, a: rs() * TAU, k: rs(), s: 0.5 + rs() }))
+  const RINGS = { near: [560, 740, 950, 1190, 1480], plan: [204, 272, 424, 575, 760] }
+  s.canvas('.sky', (g, t) => {
+    const e = see(t); const [sx, sy] = e.sun
+    g.fillStyle = BANDS[5]; g.fillRect(0, 0, 1080, 1920)
+    for (let i = 4; i >= 0; i--) { g.fillStyle = BANDS[i]; g.beginPath(); g.arc(sx, sy, mix(RINGS.near[i], RINGS.plan[i], e.w), 0, TAU); g.fill() }
+    for (const q of stars) { const [x, y] = [sx + Math.cos(q.a) * q.r * e.au * 0.86, sy + Math.sin(q.a) * q.r * e.au * 0.86]; if (x < -20 || x > 1100 || y < -20 || y > 1940) continue; const r = q.s * lerp(8, 6.5, e.w); g.fillStyle = q.k < 0.3 ? '#ffd06a' : PALE; g.beginPath(); if (q.k < 0.42) { for (let i = 0; i < 8; i++) { const [f, l] = [(i * Math.PI) / 4, i % 2 ? r * 0.36 : r * 1.9]; g.lineTo(x + Math.cos(f) * l, y + Math.sin(f) * l) } } else g.arc(x, y, r * 0.42, 0, TAU); g.fill() }
+    g.strokeStyle = PALE; g.lineWidth = lerp(4.5, 3.4, e.w)
+    for (const k of ['mercury', 'earth', 'mars']) { g.globalAlpha = 0.62; g.beginPath(); g.arc(sx, sy, FAR[k] * e.au, 0, TAU); g.stroke() }
+    // The year of Venus: a line that is drawn while it goes round.
+    g.globalAlpha = 0.62; g.setLineDash([3, 15]); g.lineCap = 'round'; g.lineWidth = lerp(8, 5, e.w); g.beginPath(); g.arc(sx, sy, FAR.venus * e.au, 0, TAU); g.stroke(); g.setLineDash([]); g.globalAlpha = 1
+    if (e.d > 0.3) { g.strokeStyle = SUN; g.lineWidth = lerp(20, 13, e.w); g.beginPath(); g.arc(sx, sy, FAR.venus * e.au, START.venus * RAD, e.a, true); g.stroke() }
+    const at = (k) => { const a = place(k, e.d); return [sx + Math.cos(a) * FAR[k] * e.au, sy + Math.sin(a) * FAR[k] * e.au, a] }
+    const [mx, my, ma] = at('mercury'); ball(g, mx, my, lerp(58, 21, e.w), '#b98a6a', ma)
+    const [ex, ey, ea] = at('earth'); const er = lerp(300, 47, e.w)
+    ball(g, ex, ey, er, TEAL, ea, (q, r) => { q.rotate(0.6); q.fillStyle = '#9dbb6b'; for (const [x, y, a, b, c] of [[-0.45, -0.3, 0.42, 0.3, 0.5], [0.4, 0.1, 0.34, 0.5, 0.2], [-0.2, 0.62, 0.3, 0.2, -0.4]]) { q.beginPath(); q.ellipse(x * r, y * r, a * r, b * r, c, 0, TAU); q.fill() } q.fillStyle = PALE; q.beginPath(); q.ellipse(0.02 * r, -0.04 * r, 0.2 * r, 0.17 * r, 0.4, 0, TAU); q.fill(); q.rotate(-0.6) })
+    { const a = -(e.d / 27.32) * TAU; ball(g, ex + Math.cos(a) * er * 1.55, ey + Math.sin(a) * er * 1.55, er * 0.24, PALE, ea) }
+    { const [x, y, a] = at('mars'); ball(g, x, y, lerp(120, 38, e.w), '#d14b31', a, (q, r) => { q.fillStyle = PALE; q.beginPath(); q.arc(-0.1 * r, 0.05 * r, 0.24 * r, 0, TAU); q.fill(); q.fillStyle = '#ee7735'; q.beginPath(); q.ellipse(0.3 * r, -0.45 * r, 0.4 * r, 0.2 * r, 0.4, 0, TAU); q.fill() }) }
+    // The Sun: one disc.
+    g.fillStyle = SUN; g.beginPath(); g.arc(sx, sy, e.disc, 0, TAU); g.fill()
+  })
+
+  // ---- Venus: a flat disc with the turn so far drawn into it, and volcanoes on its rim that turn along ----------
+  const hills = [[38, 1.1, 0.8], [52, 0.7, 0.55], [104, 1.3, 1], [122, 0.8, 0.6], [171, 1, 0.75], [206, 1.25, 0.95], [221, 0.7, 0.5], [268, 1.1, 0.85], [306, 0.8, 0.6], [318, 0.6, 0.42]]
+  s.canvas('.venus', (g, t) => {
+    const e = see(t); const [x, y] = e.v; const r = e.r; const a = e.turn * RAD
+    // The mark that does not turn along: where he stood when it began.
+    g.save(); g.translate(x, y); g.strokeStyle = INK; g.lineCap = 'round'; g.lineWidth = Math.max(4, r * 0.022); g.setLineDash([r * 0.012, r * 0.062]); g.beginPath(); g.moveTo(0, -r * 1.03); g.lineTo(0, -r * 1.5); g.stroke(); g.setLineDash([])
+    g.save(); g.rotate(a)
+    for (const [q, w, h] of hills) { g.save(); g.rotate(q * RAD); g.translate(0, -r * 0.992); const [b, k] = [w * r * 0.13, h * r * 0.115]; g.fillStyle = '#c9793a'; g.beginPath(); g.moveTo(-b, r * 0.03); g.quadraticCurveTo(-b * 0.4, -k * 0.2, -b * 0.2, -k); g.lineTo(b * 0.2, -k); g.quadraticCurveTo(b * 0.4, -k * 0.2, b, r * 0.03); g.fill(); g.fillStyle = INK; g.globalAlpha = 0.45; g.beginPath(); g.moveTo(b * 0.02, -k); g.lineTo(b * 0.2, -k); g.quadraticCurveTo(b * 0.4, -k * 0.2, b, r * 0.03); g.lineTo(b * 0.12, r * 0.03); g.fill(); g.restore() }
+    g.restore()
+    ball(g, 0, 0, r, PALE, e.a, (q) => {
+      q.save(); q.rotate(a); q.fillStyle = '#efc987'
+      for (const [px, py, rx, ry, k] of [[-0.42, -0.5, 0.4, 0.17, -0.5], [0.44, -0.3, 0.3, 0.42, 0.4], [-0.62, 0.32, 0.2, 0.36, 0.3], [0.2, 0.56, 0.46, 0.18, 0.2], [0.02, 0.02, 0.2, 0.12, 0.9]]) { q.beginPath(); q.ellipse(px * r, py * r, rx * r, ry * r, k, 0, TAU); q.fill() }
+      q.fillStyle = OCHRE; for (const [px, py, k] of [[-0.3, -0.56, 0.07], [0.5, -0.18, 0.09], [-0.6, 0.4, 0.055], [0.1, 0.6, 0.075], [0.36, 0.5, 0.045], [-0.1, 0.02, 0.05], [-0.62, -0.32, 0.04]]) { q.beginPath(); q.arc(px * r, py * r, k * r, 0, TAU); q.fill(); q.fillStyle = PALE; q.beginPath(); q.arc((px + k * 0.24) * r, (py + k * 0.24) * r, k * 0.66 * r, 0, TAU); q.fill(); q.fillStyle = OCHRE } q.restore()
+    })
+    // What he still has to wait for.
+    const w8 = ease(5.75, 6.15, t); if (w8 > 0) { const [f, o, k] = [-Math.PI / 2 - 16 * RAD, r * 1.085, 12 * RAD * w8]; g.strokeStyle = g.fillStyle = INK; g.lineWidth = r * 0.024; g.beginPath(); g.arc(0, 0, o, f, f + k); g.stroke(); g.save(); g.rotate(f + k + Math.PI / 2); g.translate(0, -o); g.beginPath(); g.moveTo(r * 0.06, r * 0.004); g.lineTo(-r * 0.012, -r * 0.046); g.lineTo(-r * 0.012, r * 0.05); g.fill(); g.restore() }
+    // How far it has turned: a band just inside the rim. What is missing stays open.
+    const R = r * 0.885; g.lineCap = 'butt'; g.lineWidth = r * 0.075; g.globalAlpha = 0.3; g.strokeStyle = INK; g.beginPath(); g.arc(0, 0, R, 0, TAU); g.stroke(); g.globalAlpha = 1; g.strokeStyle = TEAL
+    if (e.turn > 0.5) { g.beginPath(); g.arc(0, 0, R, -Math.PI / 2, -Math.PI / 2 + a); g.stroke() }
+    g.restore()
+  })
+
+  // ---- the traveller -----------------------------------------------------------------------------------------
+  /** A small flat person of a few cut shapes. Feet at 0,0, about 200 tall. Arms and lean in degrees, tip lifts the hat, look -1 to 1, mood -1 to 1. */
+  const traveller = (parent, { coat = TEAL, dark = '#134847', scarf = '#d14b31', skin = '#e9a877', hat = INK } = {}) => {
+    const el = (tag, at, to) => s.svg(tag, at, to)
+    const node = el('g', { 'data-el': 'traveller' }, s.$(parent)); const body = el('g', {}, node)
+    el('path', { d: 'M-21,-2 L-15,-52 L-2,-52 L-5,-2 Z M5,-2 L2,-52 L15,-52 L21,-2 Z', fill: hat }, body); el('path', { d: 'M-32,2 q0,-13 14,-13 h12 v13 Z M32,2 q0,-13 -14,-13 h-12 v13 Z', fill: hat }, body)
+    const top = el('g', {}, body)
+    const armL = el('g', {}, top); el('path', { d: 'M0,0 L-4,54', stroke: dark, 'stroke-width': 21, 'stroke-linecap': 'round', fill: 'none' }, armL); el('circle', { cx: -5, cy: 66, r: 10, fill: skin }, armL)
+    el('path', { d: 'M-17,-132 Q0,-140 17,-132 L42,-38 Q0,-26 -42,-38 Z', fill: coat }, top); el('path', { d: 'M4,-137 Q12,-136 17,-132 L42,-38 Q28,-33 12,-32 Z', fill: dark }, top)
+    for (const y of [-104, -82, -60]) el('circle', { cx: -3, cy: y, r: 3.6, fill: '#ffd06a' }, top)
+    const head = el('g', {}, top); el('circle', { cx: 0, cy: -158, r: 25, fill: skin }, head); el('path', { d: 'M0,-133 A25,25 0 0 0 0,-183 Q14,-160 0,-133', fill: '#c97f55', opacity: 0.75 }, head)
+    const face = el('g', {}, head); for (const x of [-7, 7]) el('circle', { cx: x, cy: -160, r: 3.5, fill: hat }, face); const mouth = el('path', { d: '', stroke: hat, 'stroke-width': 3.4, fill: 'none', 'stroke-linecap': 'round' }, face)
+    const cap = el('g', {}, head); el('path', { d: 'M-38,-174 Q0,-184 38,-174 L38,-168 Q0,-176 -38,-168 Z M-22,-174 Q-24,-208 -8,-207 Q0,-203 8,-207 Q24,-208 22,-174 Z', fill: hat }, cap); el('path', { d: 'M-22.5,-181 Q0,-187 22.5,-181 L22,-174 Q0,-180 -22,-174 Z', fill: scarf }, cap)
+    el('path', { d: 'M-21,-138 Q0,-126 21,-138 L22,-126 Q0,-114 -22,-126 Z', fill: scarf }, top); const tail = el('path', { d: 'M14,-128 L52,-120 L48,-106 L12,-114 Z', fill: scarf }, top)
+    const armR = el('g', {}, top); el('path', { d: 'M0,0 L-4,54', stroke: coat, 'stroke-width': 21, 'stroke-linecap': 'round', fill: 'none' }, armR); el('circle', { cx: -5, cy: 66, r: 10, fill: skin }, armR); const hand = el('g', { transform: 'translate(-5 68)' }, armR)
+    const set = ({ x, y, size = 1, turn = 0, left = 0, right = 0, lean = 0, nod = 0, tip = 0, wind = 0, hop = 0, look = 0, mood = 1 }) => {
+      face.setAttribute('transform', `translate(${look * 9} 0)`); mouth.setAttribute('d', `M-7,${-147 - mood} Q0,${-147 + mood * 7} 7,${-147 - mood}`)
+      node.setAttribute('transform', `translate(${x} ${y}) rotate(${turn}) scale(${size}) translate(0 ${-hop})`); top.setAttribute('transform', `rotate(${lean} 0 -50)`)
+      armL.setAttribute('transform', `translate(24 -120) rotate(${-left})`); armR.setAttribute('transform', `translate(-22 -120) rotate(${right})`); head.setAttribute('transform', `rotate(${nod} 0 -138)`); cap.setAttribute('transform', `translate(0 ${-tip * 26}) rotate(${-tip * 14} 0 -174)`); tail.setAttribute('transform', `rotate(${wind} 14 -122)`); hand.setAttribute('transform', `translate(-5 68) rotate(${-right})`)
+    }
+    return { node, hand, set }
+  }
+  const he = traveller('.who')
+  // The suitcase stands beside him and turns along. In the hand, at the end: a cake with one candle.
+  const bag = s.svg('g', {}, s.$('.who')); s.svg('rect', { x: -37, y: -52, width: 74, height: 52, rx: 7, fill: '#d14b31' }, bag); s.svg('path', { d: 'M12,-52 H30 Q37,-52 37,-45 V-7 Q37,0 30,0 H12 Z', fill: '#96303a' }, bag); s.svg('path', { d: 'M-24,-52 V0 M24,-52 V0', stroke: '#ffd06a', 'stroke-width': 7 }, bag); s.svg('path', { d: 'M-12,-52 v-9 q0,-6 6,-6 h12 q6,0 6,6 v9', stroke: INK, 'stroke-width': 6, fill: 'none' }, bag)
+  s.$('.who').insertBefore(bag, he.node)
+  const cake = s.svg('g', {}, he.hand); s.svg('path', { d: 'M-46,-8 H46 L38,2 H-38 Z', fill: PAPER }, cake); s.svg('path', { d: 'M-34,-8 V-42 H34 V-8 Z', fill: '#96303a' }, cake); s.svg('path', { d: 'M-36,-44 H36 V-32 q-6,11 -12,0 q-6,13 -12,0 q-6,9 -12,0 q-6,14 -12,0 q-6,10 -12,0 q-6,12 -12,0 Z', fill: PALE }, cake); s.svg('rect', { x: -4, y: -70, width: 8, height: 27, fill: '#ee7735' }, cake); const flame = s.svg('path', { d: 'M0,-98 Q12,-80 6,-73 Q0,-68 -6,-73 Q-12,-80 0,-98 Z', fill: SUN }, cake)
+  const P = { right: 14, left: 12, tip: 0, nod: 0, cake: 0, hop: 0, look: 0, mood: 1 }
+  tl.to(P, { right: 158, tip: 1, duration: 0.35, ease: 'back.out(1.5)' }, 0.2); tl.to(P, { right: 14, tip: 0, duration: 0.35, ease: 'power2.inOut' }, 0.85)
+  tl.to(P, { look: 1, nod: 6, duration: 0.25 }, 0.95); tl.to(P, { look: 0, nod: 0, duration: 0.2 }, 4.4)
+  tl.to(P, { cake: 1, duration: 0.3, ease: 'back.out(2)' }, HOME - 0.05); tl.to(P, { right: 140, left: 150, nod: -6, duration: 0.35, ease: 'back.out(1.7)' }, HOME); tl.to(P, { hop: 34, duration: 0.17, ease: 'power2.out', repeat: 3, yoyo: true }, HOME + 0.1)
+  // He looks at the mark, and lowers the cake.
+  tl.to(P, { look: 1, mood: -0.7, duration: 0.18, ease: 'power2.inOut' }, 5.65); tl.to(P, { left: 60, nod: 16, duration: 0.35, ease: 'power2.inOut' }, 5.75); tl.to(P, { right: 92, duration: 0.45, ease: 'power2.inOut' }, 5.8)
+  s.onFrame((t) => {
+    const e = see(t); const size = (e.r / 345) * 1.48; const on = (q, up = 0) => { const a = (e.turn + q) * RAD; const r = e.r * 0.992 + up; return [e.v[0] + Math.sin(a) * r, e.v[1] - Math.cos(a) * r] }
+    const [x, y] = on(0); const far = size * (1 + e.w * 0.2)
+    he.set({ x, y, size: far, turn: e.turn, right: P.right, left: P.left, tip: P.tip, nod: P.nod, hop: P.hop, look: P.look, mood: P.mood, wind: Math.sin(t * 5) * 7 - 4 })
+    const [bx, by] = on(-19); bag.setAttribute('transform', `translate(${bx} ${by}) rotate(${e.turn - 19}) scale(${size})`)
+    cake.setAttribute('transform', `scale(${P.cake})`); cake.setAttribute('opacity', P.cake > 0.02 ? 1 : 0); flame.setAttribute('transform', `scale(${1 + Math.sin(t * 21) * 0.1} ${1 + Math.sin(t * 17 + 1) * 0.16}) `)
+    const n = s.$('.num'); const k = (e.disc / 400) * 1.0; n.style.transform = `translate(${(e.sun[0] - 450).toFixed(1)}px,${(e.sun[1] - lerp(200, 176, e.w)).toFixed(1)}px) scale(${(k * lerp(1, 1.42, e.w)).toFixed(4)})`; s.$('.num i').style.opacity = (1 - e.w).toFixed(3)
+    s.$('.num b').textContent = String(Math.min(225, Math.round(e.d)))
+    s.$('.num i').textContent = t < HOME ? 'days' : 'days, one year'
+    const m = s.$('.turn'); m.style.transform = `translate(${(e.v[0] + 34).toFixed(1)}px,${(e.v[1] - e.r * 1.5 - 24).toFixed(1)}px)`
+  })
+  tl.fromTo('.turn', { opacity: 0 }, { opacity: 1, duration: 0.3 }, 5.35)
+
+  // ---- confetti, printed in the same inks -----------------------------------------------------------------------
+  const rc = mulberry(31); const bits = Array.from({ length: 90 }, () => ({ a: (-150 + rc() * 120) * RAD, v: 700 + rc() * 1500, s: 9 + rc() * 13, c: [SUN, '#ffd06a', TEAL, '#ee7735', PALE][Math.floor(rc() * 5)], w: rc() * 6, k: rc() }))
+  s.canvas('.bits', (g, t) => {
+    const q = t - HOME - 0.06; if (q <= 0) return; const e = see(t); const a = e.turn * RAD; const [x0, y0] = [e.v[0] + Math.sin(a) * (e.r + 190), e.v[1] - Math.cos(a) * (e.r + 190)]
+    for (const b of bits) { const drag = (1 - Math.exp(-3.2 * q)) / 3.2; const x = x0 + Math.cos(b.a) * b.v * drag + Math.sin(q * 3 + b.w) * 16; const y = y0 + Math.sin(b.a) * b.v * drag + 70 * q * q + 60 * q; g.save(); g.translate(x, y); g.rotate(b.w + q * (3 + b.k * 5)); g.scale(1, Math.cos(q * 7 + b.w)); g.fillStyle = b.c; if (b.k < 0.35) { g.beginPath(); g.arc(0, 0, b.s * 0.55, 0, TAU); g.fill() } else g.fillRect(-b.s / 2, -b.s * 0.32, b.s, b.s * 0.64); g.restore() }
+  })
+
+  // ---- the sheet: a paper edge and the grain of the print over everything -------------------------------------------
+  const page = s.$('.page')
+  page.width = 1080; page.height = 1920; {
+    const g = page.getContext('2d'); const r = mulberry(3)
+    for (let i = 0; i < 15000; i++) { const [x, y, k] = [r() * 1080, r() * 1920, r()]; g.fillStyle = k < 0.55 ? 'rgba(58,22,38,.17)' : 'rgba(255,240,205,.2)'; const z = 1.3 + r() * 2; g.fillRect(x, y, z, z) }
+    g.fillStyle = PAPER; g.beginPath(); g.rect(0, 0, 1080, 1920); g.roundRect(34, 34, 1012, 1852, 22); g.fill('evenodd')
+  }
+
+  s.hit('he lifts his hat', 0.3); s.hit('the count of the days starts to tick', GO + 0.1); s.hit('a bell: one year is round', HOME); s.hit('paper confetti bursts', HOME + 0.08); s.hit('a small sigh, the cake sinks', 5.85)
+  s.check('Venus has gone once round the Sun and the number says 225', HOME + 0.1)
+  s.check('he stands left of the dotted mark: the turn is not finished', 6.4)
+})
+</script>

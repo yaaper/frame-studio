@@ -22,4 +22,4 @@ description: The Collage desk look. Halftone photographs cut out with scissors a
 
 **Joins.** Cuts, `wipe-left` for a sheet that is pulled away.
 
-**Mistakes.** Cut-outs without a white edge. Everything the same size. Grey on grey. Red thread, pins and evidence: that belongs to Living scrapbook. Layers of cut paper with puppets: that is Paper theatre.
+**Mistakes.** Cut-outs without a white edge. Everything the same size. Grey on grey. Red thread, pins and evidence: that belongs to Case board and Living scrapbook. Layers of cut paper with puppets: that is Paper theatre.

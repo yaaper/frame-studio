@@ -1,0 +1,4 @@
+{
+ "courier": { "outfit": "shirt", "shirt": "#19b7d6", "sleeve": "#19b7d6", "trousers": "#2a2358", "shoes": "#e8f6ff", "gloves": "#e8f6ff", "skin": "#e0a07c", "hair": "none", "hat": "beanie", "hatColor": "#f2fbff", "accent": "#19b7d6", "tall": 1.72 },
+ "granny": { "outfit": "coat", "shirt": "#e0257c", "sleeve": "#e0257c", "trousers": "#3a1f4c", "shoes": "#2a1838", "skin": "#e9b596", "hair": "bun", "hairColor": "#cfc4e6", "hat": "none", "extras": ["scarf"], "accent": "#19b7d6", "tall": 1.62, "girth": 1.1 }
+}

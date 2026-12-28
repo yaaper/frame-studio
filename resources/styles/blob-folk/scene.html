@@ -1,0 +1,120 @@
+<style>
+.frame{background:#37c6b4}
+</style>
+<div class="frame" data-scene="scene-001"><canvas class="wx set"></canvas></div>
+<script>
+RM.scene('scene-001', (s) => {
+  const { tl, D } = s
+  const { lerp, clamp } = s.util
+  const GROUND = '#37c6b4'
+  const m = s.model('.set', { light: 'day', blur: 0.16, camera: { look: [0, 0.4, -0.35], far: 14.2, turn: 0, up: 31, fov: 28 }, sun: { from: [-6, 8, 5], color: '#fff0d8', power: 1.75, soft: 0.16, reach: 11, around: [0, 0, -3.4] }, world: { sky: '#d6f3ff', soil: '#5fcfbf', fill: 0.42, back: [GROUND, GROUND], edges: 0.1, grain: 0, glow: 0, corners: 1, reach: 0.4, colour: 1.12, contrast: 0.2 } })
+  m.ground({ color: GROUND, rough: 1, w: 80, d: 80 })
+  // ---- a round creature ------------------------------------------------------------------------------------------
+  // One soft shape, two large eyes with lids, no mouth, no arms. Everything it feels is in how it is squeezed, bent and where it looks.
+  // squash above 0 is flat, below 0 is tall. bend shifts its top to the side, in parts of its height. look and up move the pupils, -1 to 1.
+  // lids 0 wide open to 1 shut, mood -1 worried to 1 angry tilts them, joy lifts the lower lid. shiver 0 to 1. lift is a jump, in metres.
+  // h how tall, a how wide below, b how wide above, long stretches it sideways, eye how high the eyes sit, apart their angle, r their size.
+  const KINDS = {
+    drop: { h: 0.96, a: 0.42, b: 0.33, eye: 0.68, apart: 31, r: 0.13 }, pear: { h: 0.86, a: 0.52, b: 0.25, eye: 0.72, apart: 35, r: 0.125 }, tall: { h: 1.3, a: 0.4, b: 0.34, eye: 0.77, apart: 29, r: 0.125 },
+    pea: { h: 0.52, a: 0.31, b: 0.26, eye: 0.62, apart: 29, r: 0.1 }, loaf: { h: 0.64, a: 0.38, b: 0.34, long: 1.32, eye: 0.66, apart: 30, r: 0.125 }
+  }
+  for (const k of Object.values(KINDS)) {
+    const at = (q) => { const c = Math.cos(q); const u = (Math.sin(q) + 1) / 2; return [Math.max(0, c) ** lerp(0.8, 0.6, u) * lerp(k.a, k.b, u), k.h * u ** 0.94] }
+    k.profile = Array.from({ length: 37 }, (_, i) => at((-0.5 + i / 36) * Math.PI).map((v) => +v.toFixed(4))); k.profile[0][0] = k.profile[36][0] = 0
+    const y = k.h * k.eye; const i = k.profile.findIndex((p) => p[1] > y); const [p, q] = [k.profile[i - 1], k.profile[i]]; const r = lerp(p[0], q[0], (y - p[1]) / (q[1] - p[1])) - k.r * 0.3
+    k.spot = [Math.sin(k.apart * Math.PI / 180) * r * (k.long || 1), y, Math.cos(k.apart * Math.PI / 180) * r]
+  }
+  const DOME = Array.from({ length: 13 }, (_, i) => { const a = (i / 12) * Math.PI / 2; return [+Math.cos(a).toFixed(4), +Math.sin(a).toFixed(4)] }); DOME[12][0] = 0
+  let blobs = 0; let iris = null
+  const eyeball = (o) => { const n = m.ball({ ...o, paint: (g, w, h) => { g.fillStyle = '#fbf8f1'; g.fillRect(0, 0, w, h); g.fillStyle = '#15101c'; g.beginPath(); g.ellipse(w / 2, h / 2, w * 0.088, w * 0.088, 0, 0, 7); g.fill() }, sharp: iris ? 0.01 : 1.2 }); if (iris) n.picture = iris; else iris = n.picture; return n }
+  const blob = (o = {}) => {
+    const k = KINDS[o.kind || 'drop']; const color = o.color || '#5a43d6'; const n = blobs++; const mat = { rough: o.rough ?? 0.5, stuff: 'plain' }
+    const st = { x: o.x || 0, z: o.z || 0, turn: o.turn || 0, size: o.size || 1, squash: 0, bend: 0, bendz: 0, look: 0, up: 0, lids: o.lids ?? 0.18, mood: 0, joy: 0, shiver: 0, lift: 0, blink: 0, legs: o.legs || 0, ...o.start }
+    const home = m.group({ name: o.name }); const [a, b] = [m.group({ in: home }), null]; const c = m.group({ in: a }); void b
+    const flesh = m.turned({ in: c, profile: k.profile, crease: 180, sides: 44, color, ...mat })
+    const legs = (st.legs > 0 ? [-1, 1] : []).map((q) => { const g = m.group({ in: home }); return { g, leg: m.bar({ in: g, r: 0.04, r2: 0.05, h: 1, color, ...mat }), foot: m.ball({ in: g, r: 0.085, sy: 0.5, sz: 1.5, z: 0.05, y: 0.035, color, sides: 18, ...mat }), q } })
+    const eyes = [-1, 1].map((q) => { const g = m.group({ in: home }); const r = k.r * (o.eyes || 1); const inner = m.group({ in: g })
+      return { q, g, inner, r, white: eyeball({ in: inner, r, turn: 180, rough: 0.25 }), spark: m.ball({ in: inner, r: r * 0.14, x: r * 0.2, y: r * 0.26, z: r * 0.93, sz: 0.5, color: '#ffffff', glow: 0.7, sides: 10, shadow: false }),
+        top: m.turned({ in: g, profile: DOME, sides: 24, color, grow: r * 1.09, ...mat }), low: m.turned({ in: g, profile: DOME, sides: 24, color, grow: r * 1.07, ...mat }) } })
+    // On its head: ears, a sprout, or nothing.
+    const crest = (o.top === 'ears' ? [-1, 1] : o.top === 'sprout' ? [0] : []).map((q) => { const g = m.group({ in: home }); if (q) m.ball({ in: g, r: k.r * 0.72, sz: 0.6, color, sides: 20, ...mat }); else { m.bar({ in: g, r: 0.018, h: 0.17, y: -0.03, color, sides: 10, ...mat }); m.ball({ in: g, r: 0.052, y: 0.17, color, sides: 16, ...mat }) } return { q, g } })
+    const RAD = Math.PI / 180
+    m.each((t) => {
+      const f = Math.floor(t * 24); const j = st.shiver; const jx = s.util.jit(f, n) * 0.012 * j; const jb = s.util.jit(f, n + 99) * 0.03 * j
+      const tall = Math.max(0.3, 1 - st.squash); const fat = 1 / Math.sqrt(tall); const up = st.lift + st.legs
+      home.x = st.x + jx; home.z = st.z; home.y = up; home.grow = st.size
+      // A sideways push that leaves the ground where it is: turn, stretch, turn back.
+      const [dx, dz] = [st.bend + jb, st.bendz]; const K = Math.hypot(dx, dz); const way = Math.atan2(-dz, dx) / RAD
+      const [E, F, G, H] = [1, 0, K / 2, -K / 2]; const [Q, R] = [Math.hypot(E, H), Math.hypot(F, G)]; const [a1, a2] = [Math.atan2(G, F), Math.atan2(H, E)]; const [th, ph] = K > 1e-5 ? [(a2 - a1) / 2, (a2 + a1) / 2] : [0, 0]
+      a.turn = way; a.lean = ph / RAD; a.sx = Q + R; a.sy = Q - R; c.lean = th / RAD
+      flesh.turn = st.turn - way; flesh.sx = fat * (k.long || 1); flesh.sz = fat; flesh.sy = tall
+      const [ct, sn] = [Math.cos(st.turn * RAD), Math.sin(st.turn * RAD)]
+      const put = (p) => { const [x, y, z] = [p[0] * fat, p[1] * tall, p[2] * fat]; return [x * ct + z * sn + dx * y, y, -x * sn + z * ct + dz * y] }
+      const shut = clamp(Math.max(st.lids, st.blink))
+      for (const e of eyes) {
+        const p = put([k.spot[0] * e.q, k.spot[1], k.spot[2]]); e.g.x = p[0]; e.g.y = p[1]; e.g.z = p[2]; e.g.turn = st.turn + e.q * 12
+        e.inner.turn = st.look * 36 - e.q * 12; e.inner.tip = -st.up * 28
+        // The lids are half shells that roll over the eye.
+        e.top.tip = lerp(-62, 64, shut) - 6; e.top.lean = -st.mood * 24 * e.q; e.low.tip = lerp(-125, -205, clamp(st.joy * 0.5 + shut * 0.12)) + 0
+      }
+      for (const e of crest) { const w = k.b * 0.62 * (k.long || 1); const p = put([e.q * w, k.h * (e.q ? 0.93 : 0.985), 0]); e.g.x = p[0]; e.g.y = p[1]; e.g.z = p[2]; e.g.turn = st.turn; e.g.lean = -(dx * 40) }
+      for (const l of legs) { const p = [l.q * 0.13 * ct, -l.q * 0.13 * sn]; l.g.x = p[0]; l.g.z = p[1]; l.g.y = -st.legs; l.g.turn = st.turn; l.leg.sy = st.legs + 0.12 }
+    })
+    const api = { s: st, home, kind: k, name: o.name }
+    const go = (v, at, dur, ease) => { tl.to(st, { ...v, duration: dur, ease }, at); return api }
+    api.to = (v, { at = 0, dur = 0.4, ease = 'power2.inOut' } = {}) => go(v, at, dur, ease)
+    /** Squeezed and let go again, like jelly. */
+    api.boing = ({ at = 0, by = 0.25, dur = 0.7 } = {}) => { go({ squash: by }, at, 0.08, 'power2.out'); return go({ squash: 0 }, at + 0.08, dur, 'elastic.out(1,0.35)') }
+    /** One hop: down, long, up in the air, flat, and round again. */
+    api.hop = ({ to, at = 0, dur = 0.42, h = 0.22, sink = 0.24 } = {}) => { go({ squash: sink }, at, dur * 0.24, 'power2.out'); go({ squash: -0.22 }, at + dur * 0.24, dur * 0.2, 'power2.out'); go({ lift: h }, at + dur * 0.24, dur * 0.36, 'power2.out'); if (to) go({ x: to[0], z: to[1] }, at + dur * 0.24, dur * 0.72, 'none'); go({ lift: 0 }, at + dur * 0.6, dur * 0.36, 'power2.in'); go({ squash: sink * 0.95 }, at + dur * 0.93, 0.07, 'power2.out'); return go({ squash: 0 }, at + dur * 0.93 + 0.07, 0.6, 'elastic.out(1,0.38)') }
+    /** Turns around: a little squeeze, a long neck, and there it is. */
+    api.turn = (deg, { at = 0, dur = 0.4 } = {}) => { go({ squash: 0.14 }, at, dur * 0.3, 'power2.out'); go({ turn: deg }, at + dur * 0.15, dur * 0.75, 'power2.inOut'); go({ squash: -0.12 }, at + dur * 0.3, dur * 0.4, 'power2.out'); return go({ squash: 0 }, at + dur * 0.75, 0.55, 'elastic.out(1,0.4)') }
+    api.wink = (at) => { go({ blink: 1 }, at, 0.07, 'power1.in'); return go({ blink: 0 }, at + 0.1, 0.1, 'power1.out') }
+    return api
+  }
+
+  // ---- everybody ----
+  const ALL = '#5236d8'; const ONE = '#ff7417'; const WAY = 58
+  const r = s.util.mulberry(11); const RAD0 = 180 / Math.PI
+  const one = blob({ name: 'one', kind: 'drop', x: 0, z: 0, size: 1.16, color: ONE, start: { turn: WAY, look: 0.4, lids: 0.3 } })
+  const friend = blob({ name: 'friend', kind: 'pea', x: -1.2, z: 0.42, size: 1.12, color: ALL, legs: 0.16, start: { turn: WAY - 4, look: 0.4, lids: 0.26 } })
+  const crowd = []
+  const put = (kind, x, z, size, legs) => crowd.push(blob({ kind, color: ALL, x, z, size, legs, top: ['none', 'ears', 'none', 'sprout', 'none'][Math.floor(r() * 5)], start: { turn: WAY + (r() - 0.5) * 12, look: 0.4, lids: 0.24 + r() * 0.16 } }))
+  for (let j = 0; j < 9; j++) for (let i = -3; i <= 3; i++) {
+    const x = (i + (j % 2) * 0.5 - 0.25) * 1.04 + (r() - 0.5) * 0.24; const z = 1.5 - j * 0.98 + (r() - 0.5) * 0.24
+    if (Math.hypot(x, z) < 0.95 || Math.hypot(x + 1.2, z - 0.42) < 0.96 || Math.abs(x) > 2.25 + j * 0.13 || (z > 0.3 && Math.abs(x) < 0.7)) continue
+    const kind = z > 0.5 ? ['pea', 'loaf'][Math.floor(r() * 2)] : ['drop', 'loaf', 'tall', 'pea', 'pear', 'drop', 'pear'][Math.floor(r() * 7)]
+    put(kind, x, z, 0.94 + r() * 0.2, r() < 0.34 ? (kind === 'pea' ? 0.3 : 0.15) : 0)
+  }
+  put('drop', -1.45, 3.45, 1.2, 0); put('loaf', 0.0, 3.85, 1.2, 0); put('pear', 1.4, 3.5, 1.2, 0)
+
+  // Three hops, all of them together. The third one without the one in the middle.
+  const HOPS = [0.12, 0.78, 1.44]
+  HOPS.forEach((at, k) => { for (const b of [...crowd, friend, one]) { if (b === one && k === 2) continue; const late = 0.05 * r(); b.hop({ to: [b.s.x + (k + 1) * 0.12, b.s.z], at: at + late, dur: 0.44, h: 0.2 + 0.08 * r() }) } s.hit('forty soft bodies land together', at + 0.44) })
+  one.to({ lids: 0.02 }, { at: 1.5, dur: 0.16 }).to({ look: -1 }, { at: 1.86, dur: 0.14, ease: 'power3.out' }); one.wink(2.12)
+  // It turns around.
+  const T = 2.4
+  one.turn(-46, { at: T, dur: 0.42 }).to({ look: -0.1 }, { at: T + 0.1, dur: 0.3 }); s.hit('one of them turns around, a soft squeak', T + 0.1)
+
+  // First the eyes of all others, then the others.
+  const all = [...crowd, friend]
+  const angle = (b) => Math.atan2(one.s.x - b.s.x + 0.24 - 0.36, one.s.z - b.s.z) * RAD0
+  const E = 3.12
+  for (const b of all) { const a = angle(b); const far = Math.hypot(b.s.x, b.s.z); let d = a - b.s.turn; while (d > 180) d -= 360; while (d < -180) d += 360; const at = E + 0.05 * r() + far * 0.02
+    b.to({ look: clamp(d / 36, -1, 1), lids: 0.12 }, { at, dur: 0.09, ease: 'power2.out' }); b.turn(b.s.turn + d, { at: E + 0.36 + far * 0.07, dur: 0.34 }); b.to({ look: 0, lids: 0.42, mood: 0.45, up: -0.25 }, { at: E + 0.5 + far * 0.07, dur: 0.25 }) }
+  s.hit('all eyes roll over at once', E); s.hit('the whole crowd turns', E + 0.5)
+  one.to({ lids: -0.1, squash: 0.36, mood: -0.8, up: 0.5 }, { at: E + 0.62, dur: 0.22, ease: 'back.out(2)' }).to({ shiver: 1 }, { at: E + 0.62, dur: 0.1 }); one.to({ look: 0.9 }, { at: E + 0.85, dur: 0.1 }).to({ look: -0.9 }, { at: E + 1.12, dur: 0.1 })
+
+  // A small one comes over, and looks where it looks.
+  const F = 4.4
+  friend.to({ lids: 0.1, mood: 0, look: 0.2, up: 0.4 }, { at: F - 0.25, dur: 0.15 }).hop({ to: [-0.66, 0.5], at: F, dur: 0.38, h: 0.3 }); s.hit('one small hop', F + 0.38)
+  friend.turn(-46, { at: F + 0.5, dur: 0.34 }).to({ look: -0.1, up: 0.1, joy: 0.7 }, { at: F + 0.6, dur: 0.2 }).to({ bend: 0.4 }, { at: F + 0.95, dur: 0.4, ease: 'back.out(2)' })
+  one.to({ look: -0.7, up: -0.7 }, { at: F + 0.36, dur: 0.12 }).to({ shiver: 0 }, { at: F + 0.7, dur: 0.2 }).to({ squash: -0.1, mood: 0, joy: 0.9, lids: 0.14, look: -0.05, up: 0.1 }, { at: F + 1, dur: 0.6, ease: 'elastic.out(1,0.45)' }).to({ bend: -0.12 }, { at: F + 1.05, dur: 0.4, ease: 'back.out(2)' })
+  // Then two more.
+  const near = crowd.map((b) => [Math.hypot(b.s.x, b.s.z), b]).sort((a, b) => a[0] - b[0]).slice(0, 4).map((v) => v[1])
+  near.forEach((b, i) => { const at = F + 1.15 + i * 0.1; b.turn(-46 + 8 * r(), { at, dur: 0.34 }).to({ mood: 0, lids: 0.16, joy: 0.5, up: 0.1 }, { at: at + 0.1, dur: 0.2 }) })
+
+  m.camera({ far: 13.4 }, { at: 0, dur: 2.3 }); m.camera({ look: [0, 0.35, 0.42], far: 9.1, up: 28 }, { at: 2.35, dur: 1.5, ease: 'power2.inOut' }); m.camera({ far: 8.6, look: [-0.1, 0.35, 0.4] }, { at: 3.9, dur: D - 3.9 })
+  s.check('the orange one looks the other way, and all others look at it', E + 1.2); s.check('a small one stands beside it and looks the same way', F + 1.4)
+})
+</script>

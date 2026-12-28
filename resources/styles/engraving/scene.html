@@ -1,0 +1,156 @@
+<style>
+.frame{background:#dcc99c}
+.page,.over{position:absolute;left:0;top:0;width:1080px;height:1920px}
+.picture{position:absolute;left:0;top:0;width:1080px;height:1920px;background:#fff;mix-blend-mode:multiply;clip-path:inset(172px 52px 540px 52px)}
+.sky,.set{position:absolute;left:0;top:0;width:1080px;height:1920px}
+.t{position:absolute;margin:0;color:#2a1c10;font:400 46px/1 "Reel Serif";white-space:nowrap}
+.fig{left:0;right:0;text-align:center;top:1704px;font-size:44px;transform:skewX(-9deg)}
+</style>
+<div class="frame" data-scene="scene-001">
+  <canvas class="page" data-el="paper"></canvas>
+  <div class="picture"><canvas class="sky"></canvas><canvas class="set"></canvas></div>
+  <canvas class="over" data-el="measure"></canvas>
+</div>
+<script>
+RM.scene('scene-001', (s) => {
+  const { tl, D } = s
+  const { lerp, clamp, smooth, mulberry } = s.util
+  s.step(12)
+  const INK = '#24170c'; const [L, T, R, B] = [52, 172, 1028, 1380]
+  const UP = 1.35; const COUGH = 3.0; const WATER = 3.75; const RISE = 4.75; const HAT = 5.35
+  const m = s.model('.set', { light: 'studio', blur: 0, sun: { from: [-4.5, 7, 5.5], power: 2.5, soft: 0.03, reach: 5.5, around: [0, 1, 0] }, camera: { look: [0.1, 1.5, 0], far: 16.4, turn: -24, up: 13, fov: 29 }, world: { fill: 0.4, glow: 0, edges: 0, grain: 0, corners: 0.9, etch: 6.2, etchTurn: 8, etchBend: 5, line: 1.5, lineFrom: 0.005, fog: 0.03, fogFrom: 19, back: ['#ffffff', '#ffffff'], margin: 0, hard: 1.35, paper: '#ffffff', dark: INK } })
+  const { limb, egg, sum, skin, body } = m; const wood = { color: '#a88a62', stuff: 'wood' }; const pale = '#f3ead4'; const iron = '#4a4640'
+  const ring = (r, n = 22, f = (a) => [Math.cos(a) * r, Math.sin(a) * r, 0]) => Array.from({ length: n }, (_, i) => f((i / n) * 6.28319))
+
+  // ---- the flying machine. Its nose points to +x, it stands on y = 0 ----
+  const fly = m.group({ name: 'machine', pivot: [0.9, 0.7, 0] }); const P = { in: fly }
+  m.turned({ ...P, profile: [[0, 0], [0.12, 0.08], [0.25, 0.5], [0.3, 1.1], [0.27, 1.7], [0.15, 2.3], [0.05, 2.7], [0, 2.72]], lean: -90, x: -1.3, y: 0.72, sz: 1.05, color: '#c9ad7e', stuff: 'planks', size: 0.09, crease: 80 })
+  for (const x of [-0.6, -0.1, 0.4, 0.9]) m.tube({ ...P, points: ring(0.315 - Math.abs(x - 0.0) * 0.03, 20, (a) => [x, 0.72 + Math.cos(a) * (0.315 - Math.abs(x) * 0.035), Math.sin(a) * (0.33 - Math.abs(x) * 0.035)]), closed: true, r: 0.017, color: '#5d4526' })
+  // Boiler, chimney, cylinder, flywheel: the shaft goes from the flywheel to the screw.
+  m.cyl({ ...P, r: 0.19, h: 0.42, x: 0.62, y: 0.86, color: '#c0793e', stuff: 'metal' }); m.ball({ ...P, r: 0.19, x: 0.62, y: 1.28, sy: 0.6, color: '#c0793e' }); for (const y of [0.9, 1.05, 1.22]) m.cyl({ ...P, r: 0.2, h: 0.022, x: 0.62, y, color: iron })
+  m.turned({ ...P, profile: [[0.06, 0], [0.055, 0.42], [0.1, 0.5], [0.12, 0.56], [0.085, 0.58], [0.05, 0.5]], x: 0.62, y: 1.34, color: iron })
+  m.cyl({ ...P, r: 0.05, h: 0.3, x: 0.86, y: 0.98, z: 0.16, lean: -70, color: iron })
+  const flywheel = m.group({ ...P, x: 1.0, y: 0.86, z: 0.3 }); m.tube({ in: flywheel, points: ring(0.22), closed: true, r: 0.028, color: iron }); for (let i = 0; i < 3; i++) m.bar({ in: flywheel, r: 0.013, h: 0.42, y: -0.21, pivot: [0, 0.21, 0], lean: i * 60, color: iron })
+  // The screw, four broad feathers.
+  const screw = m.group({ ...P, x: 1.52, y: 0.72 }); m.ball({ in: screw, r: 0.09, sx: 1.5, color: iron }); for (let i = 0; i < 4; i++) { const g = m.group({ in: screw, tip: i * 90 }); m.slab({ in: g, points: [[-0.03, 0.05], [0.03, 0.05], [0.06, 0.3], [0.15, 0.62], [0.11, 0.86], [0, 0.92], [-0.11, 0.86], [-0.15, 0.62], [-0.06, 0.3]], d: 0.022, turn: 62, color: pale }) }
+  // Wings like those of a bat: cloth between fingers, high above him, held by a mast and wires.
+  const top = 2.3; const span = 2.35
+  for (const i of [-1, 1]) {
+    const out = [[0.62, 0], [0.66, 0.6], [0.5, 1.5], [0.12, span], [-0.18, 1.95], [-0.3, 1.62], [-0.52, 1.3], [-0.56, 0.94], [-0.74, 0.62], [-0.72, 0.3], [-0.8, 0]]
+    m.slab({ ...P, points: i > 0 ? out.map(([x, z]) => [x, -z]) : out.map(([x, z]) => [x, z]), d: 0.02, tip: -90 , x: 0.1, y: top, lean: 4, color: pale, stuff: 'cloth' })
+    for (const [a, b] of [[[0.62, 0.02], [0.12, span]], [[0.6, 0.04], [-0.3, 1.62]], [[0.58, 0.04], [-0.56, 0.94]], [[0.55, 0.04], [-0.72, 0.3]]]) m.tube({ ...P, points: [[a[0] + 0.1, top + 0.016 + a[0] * 0.07, i * a[1]], [(a[0] + b[0]) / 2 + 0.1, top + 0.016 + (a[0] + b[0]) * 0.035, i * (a[1] + b[1]) / 2], [b[0] + 0.1, top + 0.016 + b[0] * 0.07, i * b[1]]], r: 0.022, color: '#5d4526' })
+    m.tube({ ...P, points: [[0.5, 0.95, i * 0.24], [0.5, top, i * 0.42]], r: 0.022, color: '#5d4526' }); m.tube({ ...P, points: [[-0.35, 0.95, i * 0.22], [-0.45, top, i * 0.42]], r: 0.022, color: '#5d4526' })
+    for (const [x, z] of [[0.45, 1.5], [-0.15, 1.62], [0.2, 2.2]]) m.tube({ ...P, points: [[0.1, 0.62, i * 0.28], [x, top, i * z]], r: 0.006, sides: 6, bend: false, color: iron, shadow: false })
+    // Wheels with thin spokes.
+    const w = m.group({ ...P, x: 0.55, y: 0.33, z: i * 0.46 }); m.tube({ in: w, points: ring(0.3), closed: true, r: 0.024, color: iron }); for (let k = 0; k < 5; k++) m.bar({ in: w, r: 0.008, h: 0.58, y: -0.29, pivot: [0, 0.29, 0], lean: k * 36, sides: 6, color: iron }); m.ball({ in: w, r: 0.045, color: iron }); (fly.wheels = fly.wheels || []).push(w)
+    m.tube({ ...P, points: [[0.55, 0.33, i * 0.46], [0.3, 0.62, i * 0.2]], r: 0.02, color: iron }); m.tube({ ...P, points: [[0.55, 0.33, i * 0.46], [0.85, 0.62, i * 0.2]], r: 0.02, color: iron })
+  }
+  // The tail of a bird, on a boom.
+  m.tube({ ...P, points: [[-0.95, 0.78, 0], [-1.35, 0.94, 0], [-1.9, 1.08, 0]], r: 0.035, color: '#5d4526' })
+  m.slab({ ...P, points: [[0.1, 0], [-0.3, 0.2], [-0.95, 0.56], [-0.98, 0.34], [-1.06, 0.18], [-1.02, 0], [-1.06, -0.18], [-0.98, -0.34], [-0.95, -0.56], [-0.3, -0.2]], d: 0.018, tip: -90, x: -1.18, y: 0.96, lean: -9, color: pale, stuff: 'cloth' }); m.slab({ ...P, points: [[0, 0], [-0.55, 0.08], [-0.68, 0.5], [-0.36, 0.62], [-0.08, 0.3]], d: 0.018, x: -1.35, y: 0.95, color: pale, stuff: 'cloth' })
+  for (const z of [-0.3, 0, 0.3]) m.tube({ ...P, points: [[-1.3, 0.97, z * 0.2], [-2.1, 1.09, z * 1.35]], r: 0.012, sides: 6, color: '#5d4526' })
+  const small = m.group({ ...P, x: -1.0, y: 0.15 }); m.tube({ in: small, points: ring(0.13, 14), closed: true, r: 0.022, color: iron }); m.tube({ ...P, points: [[-1.0, 0.15, 0], [-0.9, 0.6, 0]], r: 0.018, color: iron })
+
+  // ---- Mr. Pell ----
+  const he = m.person('pell', { in: fly, x: -0.12, y: 0.46, turn: 90, pose: { legL: [82, 60], legR: [82, 60], armL: [52, 40], armR: [52, 40], lean: 4 } }); he.head.show = 0
+  const pell = m.head({ id: 'pell', name: 'pell-head', in: he.chest, y: 0.7, z: 0.03, grow: 0.142, age: 58, jaw: 0.4, chin: 0.4, nose: 0.9, hook: 0.3, brows: 0.9, eyes: 1.3, bend: 0.5, hair: 'short', hairColor: '#4a3b2c', beard: 'walrus', collar: 'none', skin: '#f3e2cb', cell: 0.034 })
+  const hat = humanHat(m, { grow: 0.142 })
+  Object.assign(pell.state, { brow: 0.1, lookX: 0.2 }); he.reach('R', fly, { at: 0, dur: 0.01, p: [0.42, 1.08, 0.22] }); he.reach('L', fly, { at: 0, dur: 0.01, p: [0.42, 1.08, -0.22] })
+  function humanHat(m, o) { const g = m.group({ name: 'hat', grow: o.grow }); const c = { in: g, color: '#3a3632', stuff: 'cloth', crease: 60 }; m.turned({ ...c, profile: [[0.79, 0.02], [0.8, 0.26], ...Array.from({ length: 12 }, (_, i) => { const a = (i / 11) * Math.PI / 2; return [Math.max(0, 0.8 * Math.cos(a) ** 0.72), 0.27 + 0.58 * Math.sin(a) ** 0.9] })], sz: 1.18 }); m.turned({ ...c, profile: [[0.78, 0], [0.96, -0.02], [1.05, 0.03], [1.08, 0.1], [1.05, 0.11], [1.02, 0.06], [0.95, 0.025], [0.78, 0.05]], sz: 1.2 }); m.turned({ ...c, color: '#8a7f6e', profile: [[0.81, 0.04], [0.815, 0.05], [0.81, 0.2], [0.8, 0.21]], sz: 1.185 }); return g }
+
+  // ---- the meadow, the pond, the cow ----
+  const X0 = -1.7; const LIFT = 0.9; const FALL = LIFT + 4; const POND = 6.6
+  m.ground({ w: 34, d: 15, x: 4, z: -3.4, color: '#857a55', stuff: 'grass' })
+  for (const [x, z, w, h] of [[-5, -13, 7, 1.5], [3, -14, 9, 2.0], [13, -13, 8, 1.7]]) m.ball({ r: 1, x, z, y: -0.2, sx: w, sy: h, sz: 2, color: '#6f6646', stuff: 'grass', wide: true })
+  const r = mulberry(1880)
+  for (let i = 0; i < 90; i++) { const [x, z] = [-4 + r() * 15, 2.2 - r() * 7]; if (Math.hypot(x - POND, (z + 0.2) * 1.5) < 2.3 || (Math.abs(z) < 0.7 && x < FALL)) continue; const g = m.group({ x, z, turn: r() * 90 }); for (let k = 0; k < 4; k++) m.tube({ in: g, points: [[k * 0.03 - 0.05, 0, 0], [k * 0.05 - 0.08, 0.07 + r() * 0.05, 0.01], [k * 0.09 - 0.14, 0.13 + r() * 0.08, 0.03]], r: 0.008, sides: 5, color: '#8d8158', shadow: false }) }
+  for (const [x, z, h, kind] of [[-4.6, -8.4, 3.0, 'round'], [-3.2, -9.4, 2.4, 'round'], [0.9, -10, 2.7, 'pine'], [1.7, -9.6, 2.2, 'pine'], [4.4, -9.6, 2.6, 'round'], [9.3, -9.4, 2.8, 'round'], [10.6, -10, 2.6, 'pine'], [12.2, -9, 3.0, 'round']]) m.tree({ x, z, h, kind, leaf: '#4d4630', trunk: '#4d3a22', stuff: 'grass' })
+  m.house({ x: 6.9, z: -10.6, w: 2.0, d: 1.6, h: 1.1, turn: 20, color: '#cfc09a', roof: '#4a3a28', stuff: 'plaster' }); m.box({ w: 0.7, h: 1.9, d: 0.7, x: 5.7, z: -10.7, turn: 20, color: '#cfc09a' }); m.turned({ profile: [[0.54, 0], [0, 1.3]], sides: 4, crease: 10, x: 5.7, y: 1.9, z: -10.7, turn: 65, color: '#4a3a28' })
+  const pond = m.cyl({ name: 'pond', r: 1, h: 0.012, x: POND, y: 0.004, z: -0.25, sx: 2.15, sz: 1.35, sides: 60, color: '#63635a', rough: 0.5 }); m.tube({ points: ring(1, 40, (a) => [POND + Math.cos(a) * 2.2, 0.0, -0.25 + Math.sin(a) * 1.4]), closed: true, r: 0.05, color: '#8d8158' })
+  for (let i = 0; i < 34; i++) { const a = i < 24 ? 3.5 + (i / 24) * 1.7 : 0.1 + (i - 24) * 0.07; const [x, z] = [POND + Math.cos(a) * 2.12 + (r() - 0.5) * 0.2, -0.25 + Math.sin(a) * 1.34 + (r() - 0.5) * 0.2]; const h = 0.5 + r() * 0.5; m.tube({ points: [[x, 0, z], [x + 0.03, h * 0.6, z], [x + (r() - 0.5) * 0.35, h, z]], r: 0.012, sides: 6, color: '#7d7148' }); if (i % 3 === 0) m.bar({ x: x + 0.02, y: h * 0.86, z, r: 0.03, h: 0.13, sides: 8, color: '#4d3a22' }) }
+  // The cow: round pieces under one hide, brown patches, a head that can turn.
+  const cow = m.group({ name: 'cow', x: POND - 1.5, z: -2.05, turn: 14 }); 
+  const patch = (x, y, z) => { const v = Math.sin(x * 4.1 + 1.2) * Math.cos(y * 5.3 + 0.4) + 0.7 * Math.sin(z * 6.1 + x * 2); return v > 0.42 ? [0.16, 0.1, 0.07] : [1, 1, 1] }
+  body(skin('cow', sum([egg([0, 0.98, 0], [0.74, 0.36, 0.31]), egg([0.55, 1.02, 0], [0.34, 0.36, 0.27]), egg([-0.58, 1.06, 0], [0.32, 0.34, 0.29]), limb([0.68, 1.12, 0], [1.02, 1.34, 0], 0.2, 0.15), ...[-1, 1].flatMap((i) => [limb([0.55, 0.8, i * 0.15], [0.56, 0.42, i * 0.16], 0.13, 0.075), limb([0.56, 0.42, i * 0.16], [0.54, 0.05, i * 0.16], 0.06, 0.06), limb([-0.66, 0.85, i * 0.16], [-0.6, 0.46, i * 0.17], 0.16, 0.08), limb([-0.6, 0.46, i * 0.17], [-0.66, 0.05, i * 0.17], 0.06, 0.065)]), egg([-0.38, 0.62, 0], [0.17, 0.13, 0.13])], 0.12), [-1.05, 0, -0.45], [1.25, 1.6, 0.45], 0.036, patch), { in: cow, color: '#fbf5e6' })
+  m.tube({ in: cow, points: [[-0.86, 1.22, 0], [-1.0, 1.05, 0.02], [-0.98, 0.7, 0.04], [-1.0, 0.45, 0.03]], r: 0.022, color: '#6b563b' }); m.ball({ in: cow, r: 0.06, x: -1.0, y: 0.4, z: 0.03, sy: 1.8, color: '#3a2a1a' })
+  const cowHead = m.group({ in: cow, x: 1.02, y: 1.38, turn: -40, grow: 1.12 }); body(skin('cow head', sum([egg([0.02, 0.02, 0], [0.17, 0.16, 0.135]), limb([0.08, 0, 0], [0.34, -0.16, 0], 0.115, 0.09), egg([0.38, -0.19, 0], [0.085, 0.085, 0.1])], 0.08), [-0.25, -0.4, -0.25], [0.55, 0.28, 0.25], 0.017, (x, y) => (x > 0.33 ? [0.6, 0.45, 0.4] : y > -0.02 && x < 0.14 ? [0.2, 0.13, 0.09] : [1, 1, 1])), { in: cowHead, color: '#fbf5e6' })
+  for (const i of [-1, 1]) { m.ball({ in: cowHead, r: 0.085, x: -0.04, y: 0.05, z: i * 0.2, sy: 0.5, sx: 0.65, lean: 0, color: '#6b563b' }); m.tube({ in: cowHead, points: [[-0.02, 0.13, i * 0.08], [0.0, 0.2, i * 0.18], [0.05, 0.29, i * 0.19]], r: 0.022, color: '#e8ddc2' }); m.ball({ in: cowHead, r: 0.026, x: 0.13, y: 0.04, z: i * 0.112, color: '#0d0907' }); m.ball({ in: cowHead, r: 0.014, x: 0.45, y: -0.17, z: i * 0.05, color: '#120b08' }) }
+  const chew = { v: 0, look: -100, nod: 0 }; tl.to(chew, { look: 0, duration: 0.6, ease: 'power2.inOut' }, 3.2); tl.to(chew, { look: -30, duration: 0.45, ease: 'power2.inOut' }, 4.35); tl.to(chew, { nod: 1, duration: 0.08 }, HAT); tl.to(chew, { nod: 0, duration: 0.3, ease: 'back.out(3)' }, HAT + 0.08); tl.to(chew, { look: -78, duration: 0.45, ease: 'power2.inOut' }, 5.9)
+
+  // ---- what happens ----
+  const go = { x: X0, y: 0, a: 0, gone: 0, sink: 0, out: 0, power: 1 }
+  tl.to(go, { x: LIFT, duration: UP, ease: 'power1.in' }, 0.0); tl.to(go, { x: FALL, duration: COUGH - UP + 0.35, ease: 'none' }, UP); tl.to(go, { x: POND + 0.62, duration: 0.42, ease: 'power1.in' }, COUGH + 0.34)
+  tl.to(go, { a: 9, duration: 0.5, ease: 'power2.out' }, UP - 0.15); tl.to(go, { y: 0.78, duration: 1.15, ease: 'sine.out' }, UP); tl.to(go, { a: 3, duration: 0.7, ease: 'sine.inOut' }, UP + 0.6)
+  tl.to(go, { a: 16, duration: 0.25, ease: 'power2.out' }, COUGH - 0.05); tl.to(go, { a: -58, duration: 0.55, ease: 'power2.in' }, COUGH + 0.22); tl.to(go, { y: 0.86, duration: 0.25, ease: 'sine.out' }, COUGH); tl.to(go, { y: -0.42, duration: 0.42, ease: 'power2.in' }, COUGH + 0.36)
+  tl.to(go, { power: 0, duration: 0.3 }, COUGH); tl.to(go, { y: -0.72, a: -66, duration: 1.1, ease: 'power2.out' }, WATER); tl.to(go, { a: -63, duration: 0.9, ease: 'sine.inOut' }, WATER + 1.1)
+  tl.fromTo(go, { out: 0 }, { out: 1, duration: 0.42, ease: 'back.out(1.6)' }, RISE)
+  const run = (t) => (t < COUGH ? t * 13 : COUGH * 13 + 13 * (1 - Math.exp(-(t - COUGH) * 5)) / 5)
+  const swim = m.group({ x: POND - 0.95, z: 0.5, y: 0 }); const chestWet = m.turned({ in: swim, profile: [[0, 0.34], [0.09, 0.33], [0.2, 0.22], [0.24, 0], [0.24, -0.3]], sz: 0.75, color: '#4d4a46', stuff: 'cloth', turn: 10 })
+  m.camera({ look: [0, 1.22, 0], fov: 25, up: 9, turn: -14 }, { at: COUGH + 0.3, dur: 2.6 })
+  // The splash: water that was thrown up falls back by its own weight.
+  const drops = Array.from({ length: 70 }, (_, i) => { const a = r() * 6.283; const v = 1.2 + r() * 1.7; return { n: m.bar({ r: 0.03 + r() * 0.035, r2: 0.01, h: 0.1 + r() * 0.16, sides: 8, color: '#ffffff' }), a, v, up: 3 + r() * 3.4, at: WATER + r() * 0.1 } })
+  const crown = Array.from({ length: 21 }, (_, i) => ({ n: m.turned({ profile: [[0.15, 0], [0.085, 0.45], [0.06, 0.8], [0.075, 0.9], [0.05, 0.97], [0, 1]], sides: 12, crease: 80, color: '#ffffff' }), a: (i / 21) * 6.283 + r() * 0.2, h: 0.35 + r() * 0.85 }))
+  const rings = [0, 1, 2].map((i) => m.tube({ points: ring(1, 40, (a) => [Math.cos(a), 0, Math.sin(a) * 0.62]), closed: true, r: 0.012, x: POND + 0.6, y: 0.02, z: -0.15, color: '#ffffff', shadow: false }))
+  // Smoke, puff by puff, left behind where the machine was.
+  const at = (t) => { const e = (a, d) => clamp((t - a) / d); return t < UP ? lerp(X0, LIFT, e(0, UP) ** 2) : lerp(LIFT, FALL, e(UP, COUGH - UP + 0.35)) }
+  const wool = [0, 1, 2].map((q) => { const z = mulberry(q + 5); return skin(`puff ${q}`, sum(Array.from({ length: 7 }, () => { const a = z() * 6.283; const h = z() * 0.24 - 0.1; const l = 0.06 + z() * 0.11; return egg([Math.cos(a) * l, h, Math.sin(a) * l], [0.09 + z() * 0.06, 0.09 + z() * 0.05, 0.09 + z() * 0.05]) }), 0.035), [-0.35, -0.35, -0.35], [0.35, 0.35, 0.35], 0.022) })
+  const puffs = Array.from({ length: 40 }, (_, i) => ({ n: body(wool[i % 3], { turn: i * 77, color: '#f4ecd8', shadow: false }), born: -1.3 + i * 0.112, w: r() }))
+  m.each((t) => {
+    const shake = t < UP ? Math.sin(t * 40) * 0.008 : 0; const wob = t > UP && t < COUGH ? Math.sin(t * 7) * 2.2 : 0
+    Object.assign(fly, { x: go.x, y: go.y + shake, lean: go.a + wob * 0.6, tip: wob }); screw.tip = run(t) * 57.3 * 0.9; flywheel.lean = -run(t) * 57.3 * 0.5; const roll = -((t < UP ? at(t) : at(UP) + (t - UP) * 1.2) - X0) / 0.3 * 57.3; for (const w of fly.wheels) w.lean = roll; small.lean = roll * 2.2
+    // He changes from the seat into the water.
+    const wet = t >= WATER; he.node.show = wet ? 0 : 1; const h = pell.node; pell.base.in = wet ? swim : he.chest; pell.base.y = wet ? 0.53 : 0.7; Object.assign(h, wet ? { turn: -6, tip: -4, lean: 9 * Math.sin((t - RISE) * 7) * Math.exp(-Math.max(0, t - RISE) * 1.6) } : { turn: -46, tip: t > COUGH + 0.2 ? -14 : 2, lean: 0 })
+    swim.y = wet ? lerp(-1.15, 0.0, go.out) + Math.sin(t * 3) * 0.012 : -3
+    // The hat stays on until the dive, flies on alone, and comes down on the cow.
+    const horns = m.where(cowHead, [0.0, 0.16, 0]); const off = COUGH + 0.42
+    if (t < off) { hat.in = pell.node; Object.assign(hat, { x: 0, y: 0.56, z: -0.06, tip: -5, turn: 0, lean: 0, grow: 1 }) } else { hat.in = null; const k = clamp((t - off) / (HAT - off)); const from = [FALL + 0.8, 2.5, 0]; Object.assign(hat, { grow: 0.142 * lerp(1, 1.25, k), x: lerp(from[0], horns[0], k), y: lerp(from[1], horns[1], k) + 4 * 1.05 * k * (1 - k), z: lerp(from[2], horns[2], k), turn: k * 500, tip: Math.sin(k * 9) * 38 * (1 - k), lean: k < 1 ? Math.sin(k * 7) * 30 * (1 - k) : 9 }) }
+    cowHead.turn = chew.look; cowHead.lean = -9 * chew.nod + Math.sin(t * 5.2) * 1.6
+    for (const d of drops) { const q = t - d.at; const y = d.up * q - 4.9 * q * q; d.n.show = q > 0 && y > -0.1 ? 1 : 0; Object.assign(d.n, { x: POND + 0.85 + Math.cos(d.a) * d.v * q, y, z: -0.1 + Math.sin(d.a) * d.v * 0.7 * q, lean: -Math.cos(d.a) * 40, tip: Math.sin(d.a) * 30 }) }
+    const c = clamp((t - WATER) / 0.62); for (const d of crown) { d.n.show = c > 0 && c < 1 ? 1 : 0; const w = 0.35 + c * 0.6; Object.assign(d.n, { x: POND + 0.85 + Math.cos(d.a) * w, z: -0.1 + Math.sin(d.a) * w * 0.7, y: -0.05, sy: Math.max(0.02, d.h * 1.5 * Math.sin(Math.PI * Math.min(1, c * 1.02)) ** 0.8), lean: -Math.cos(d.a) * 26, tip: Math.sin(d.a) * 22 }) }
+    rings.forEach((n, i) => { const q = t - WATER - i * 0.4; const e = q > 0 ? (q * 0.55) % 1 : 0; n.show = q > 0 ? 1 : 0; n.grow = 0.3 + e * 1.6; n.sy = 1.4 * (1 - e) })
+    for (const p of puffs) { const q = t - p.born; const on = q > 0 && p.born < COUGH + 0.1 && q < 2.0; p.n.show = on ? 1 : 0; const b = Math.max(0, p.born); Object.assign(p.n, { x: at(p.born < 0 ? 0 : p.born) + 0.62 - (p.born < 0 ? q * 0.45 : 0.1) - q * 0.12, y: 1.96 + (b > UP ? 0.78 * smooth(clamp((b - UP) / 1.15)) : 0) + q * 0.5, z: (p.w - 0.5) * 0.3 - 0.1, grow: (0.5 + q * 1.05) * (0.8 + 0.4 * p.w) }) }
+    m.cam.lx = t < COUGH ? at(t) - 0.28 : lerp(at(COUGH) - 0.28, POND + 0.05, smooth(clamp((t - COUGH) / 0.85))); m.sun.around = [m.cam.lx, 1, 0]
+  })
+
+  // ---- the sky: nothing but level lines that swell. Where a cloud is, they stop ----
+  const grid = Float32Array.from({ length: 65536 }, () => r()); const noise = (x, y) => { const [i, j] = [Math.floor(x), Math.floor(y)]; const [u, v] = [smooth(x - i), smooth(y - j)]; const g = (a, b) => grid[((b & 255) << 8) | (a & 255)]; return lerp(lerp(g(i, j), g(i + 1, j), u), lerp(g(i, j + 1), g(i + 1, j + 1), u), v) }
+  s.canvas('.sky', (g, t) => {
+    g.fillStyle = INK; const move = t * 26
+    for (let y = T, n = 0; y < 1240; y += 7.2, n++) {
+      const up = []; const down = []; const high = (y - T) / (1240 - T)
+      for (let x = L - 10; x <= R + 10; x += 9) { const c = noise((x + move) * 0.0042, y * 0.0082 + 3) * 0.62 + noise((x + move) * 0.011, y * 0.021) * 0.28 + noise((x + move) * 0.031, y * 0.05) * 0.1; const cloud = clamp((c - 0.5) * 7); const under = clamp((noise((x + move) * 0.0042, (y - 34) * 0.0082 + 3) * 0.62 + noise((x + move) * 0.011, (y - 34) * 0.021) * 0.28 + 0.05 - 0.5) * 6) * (1 - cloud); const w = clamp((1 - cloud) * lerp(3.5, 1.1, high) + under * 0.9 + (noise(x * 0.03, n * 3.7) - 0.5) * 0.5, 0, 5); const yy = y + (noise(x * 0.01, n * 0.7 + 60) - 0.5) * 1.6; up.push([x, yy - w / 2]); down.push([x, yy + w / 2]) }
+      let from = -1; for (let i = 0; i <= up.length; i++) { const thin = i === up.length || down[i][1] - up[i][1] < 0.35; if (!thin && from < 0) from = i; if (thin && from >= 0) { g.beginPath(); for (let k = from; k < i; k++) g.lineTo(...up[k]); for (let k = i - 1; k >= from; k--) g.lineTo(...down[k]); g.fill(); from = -1 } }
+    }
+  })
+
+  // ---- the measure, engraved into the picture while he flies ----
+  s.canvas('.over', (g, t) => {
+    g.strokeStyle = g.fillStyle = INK; g.lineCap = 'butt'
+    if (t > UP && t < WATER + 0.7) {
+      const far = clamp((Math.min(t, COUGH + 0.35) - UP) / (COUGH + 0.35 - UP)) * 4; const p = (x) => m.project([x, 0.02, 0.62]); g.save(); g.beginPath(); g.rect(L, T, R - L, B - T); g.clip(); const [a, b] = [p(LIFT), p(LIFT + far)]
+      g.lineWidth = 12; g.strokeStyle = '#efe0b8'; g.beginPath(); g.moveTo(...a); g.lineTo(...b); g.stroke(); g.strokeStyle = INK; g.lineWidth = 4; g.beginPath(); g.moveTo(...a); g.lineTo(...b); g.stroke()
+      for (let i = 0; i <= 4; i++) if (i <= far + 0.001) { const q = p(LIFT + i); g.lineWidth = 4; g.beginPath(); g.moveTo(q[0], q[1] - 16); g.lineTo(q[0], q[1] + 16); g.stroke(); if (i) { const w = i + (i === 4 ? ' m' : ''); g.font = '400 58px "Reel Serif"'; g.textAlign = 'center'; g.lineWidth = 14; g.lineJoin = 'round'; g.strokeStyle = '#efe0b8'; g.strokeText(w, q[0], q[1] - 30); g.fillText(w, q[0], q[1] - 30); g.strokeStyle = INK } }
+      g.restore()
+    }
+    // The border and the plate's own lines.
+    g.strokeStyle = INK; g.lineWidth = 5; g.strokeRect(L - 1, T - 1, R - L + 2, B - T + 2); g.lineWidth = 1.8; g.strokeRect(L - 11, T - 11, R - L + 22, B - T + 22)
+    g.font = '400 44px "Reel Serif"'; g.textBaseline = 'alphabetic'; const say = (w, x, y, a) => { g.save(); g.translate(x, y); g.transform(1, 0, -0.17, 1, 0, 0); g.textAlign = a; g.fillText(w, 0, 0); g.restore() }
+    say('Curious Machines', L - 4, 142, 'left'); say('Plate XIV.', R + 6, 142, 'right'); say(t < WATER + 0.55 ? 'Fig. 1.' : 'Fig. 2.', 540, 1430, 'center')
+    // The scale is true for everything that happens in the middle of the picture.
+    const one = 960 / Math.tan((m.cam.fov * Math.PI) / 360) / m.cam.far; const n = m.cam.fov > 27.4 ? 4 : 3; const w = one * n; const x0 = 540 - w / 2; g.lineWidth = 3; g.strokeRect(x0, 1712, w, 15); for (let i = 0; i < n; i++) { if (i % 2 === 0) g.fillRect(x0 + i * one, 1712, one, 15) } for (let i = 0; i <= n; i++) g.fillRect(x0 + i * one - 1.5, 1700, 3, 12); g.textAlign = 'center'; for (let i = 0; i <= n; i++) g.fillText(i === n ? `${n} m` : String(i), x0 + i * one, 1690)
+  })
+
+  // ---- the sheet: yellowed, spotted, with the mark that the plate pressed into it ----
+  {
+    const c = s.$('.page'); c.width = 1080; c.height = 1920; const g = c.getContext('2d'); const q = s.$('.sky').cloneNode(); q.width = 360; q.height = 640; const o = q.getContext('2d'); const pic = o.createImageData(360, 640)
+    for (let y = 0; y < 640; y++) for (let x = 0; x < 360; x++) { const [a, b] = [x * 3, y * 3]; const e = Math.max(Math.abs(a - 540) / 540, Math.abs(b - 960) / 960); const big = noise(a * 0.004, b * 0.004 + 9) * 0.6 + noise(a * 0.013, b * 0.013) * 0.4; const v = 1 - 0.2 * smooth(clamp((e - 0.72) / 0.28)) - (big - 0.5) * 0.1 + (noise(a * 0.45, b * 0.4) - 0.5) * 0.045; const i = (y * 360 + x) * 4; pic.data[i] = 234 * v; pic.data[i + 1] = 214 * v - 6 * big; pic.data[i + 2] = 168 * v - 14 * big; pic.data[i + 3] = 255 }
+    o.putImageData(pic, 0, 0); g.imageSmoothingQuality = 'high'; g.drawImage(q, 0, 0, 1080, 1920)
+    for (let i = 0; i < 70; i++) { const [x, y, z] = [r() * 1080, r() * 1920, 2 + r() ** 3 * 22]; const f = g.createRadialGradient(x, y, 0, x, y, z); f.addColorStop(0, `rgba(134,84,30,${0.1 + 0.22 * r()})`); f.addColorStop(1, 'rgba(134,84,30,0)'); g.fillStyle = f; g.fillRect(x - z, y - z, z * 2, z * 2) }
+    // The mark of the plate: a shallow step, light on one side.
+    const path = (d) => { const [x, y, w, h, k] = [20 + d, 70 + d, 1040 - 2 * d, 1772 - 2 * d, 26]; g.beginPath(); g.moveTo(x + k, y); g.arcTo(x + w, y, x + w, y + h, k); g.arcTo(x + w, y + h, x, y + h, k); g.arcTo(x, y + h, x, y, k); g.arcTo(x, y, x + w, y, k); g.closePath() }
+    g.save(); path(0); g.clip(); g.fillStyle = 'rgba(255,246,214,.2)'; g.fillRect(0, 0, 1080, 1920); g.lineWidth = 16; g.strokeStyle = 'rgba(96,66,28,.16)'; path(-2); g.stroke(); g.lineWidth = 5; g.strokeStyle = 'rgba(96,66,28,.3)'; path(0); g.stroke(); g.restore(); g.lineWidth = 3; g.strokeStyle = 'rgba(255,250,226,.6)'; path(-3); g.stroke()
+  }
+  s.hit('a small steam engine puffs and rattles', 0.15); s.hit('wheels leave the grass', UP); s.hit('the engine coughs and stops', COUGH); s.hit('a flying machine falls into a pond', WATER); s.hit('a felt hat lands on a cow', HAT)
+  s.check('the machine is in the air above the measure', 2.6); s.check('its tail stands out of the pond, the man is in the water, the cow wears his hat', 6.2)
+})
+</script>

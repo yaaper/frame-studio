@@ -16,6 +16,7 @@
 | `s.place(parent, 'suitcase', { x, y, width })` | Puts a shared drawing from `parts/` into the scene, see reel:shared-drawings |
 | `s.loud(t)` | How loud the voice is, 0 to 1. Nothing when there is no voice |
 | `s.onFrame((t) => …)` | Runs for every frame with scene time. Draw from `t` alone, never from the last frame |
+| `s.onLate((t) => …)` | The same, but after everything else and after a 3D set is drawn. For a canvas that paints over the picture of another one |
 
 ## Timeline
 
@@ -74,7 +75,7 @@ Use either `words` or `split` on an element, once.
 - `s.flicker('.lamp', { at, dur, low })`.
 - `s.util.jit(a, b)` stable noise from -1 to 1. Also `lerp`, `clamp`, `smooth`.
 
-- `s.step(12)` holds every drawing in the scene for 1/12 s, so it moves like drawings on paper. `s.camera` still moves smoothly. Call it once, first.
+- `s.step(12)` holds every drawing in the scene for 1/12 s, so it moves like drawings on paper. `s.camera` still moves smoothly. Call it once, first. A camera of your own, a plain object moved on the timeline, stays smooth with `s.glide.push(cam)`.
 
 ## Cartoon people
 

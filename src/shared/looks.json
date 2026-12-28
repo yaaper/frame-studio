@@ -464,6 +464,78 @@
       "light": true
     },
     {
+      "id": "wet-neon",
+      "name": "Wet neon",
+      "family": "Retro 3D",
+      "blurb": "A fast ride through a wet street that never ends. Magenta and cyan stretch out in the asphalt, and the one yellow thing is what it is all about.",
+      "goodFor": "Chases, escapes, deliveries against the clock, city legends",
+      "technique": "A coarse picture from behind the rider, signs without words, light drawn long on wet ground, rain that streaks towards the lens",
+      "fonts": [
+        {
+          "family": "Reel Wide",
+          "weight": "800"
+        }
+      ],
+      "captionFont": "Reel Wide",
+      "captionColor": "#ffffff",
+      "captionY": 0.8,
+      "captionLook": "spoken",
+      "captionAccent": "#ffd21f",
+      "captionSize": 62,
+      "captionCaps": false,
+      "narrated": true,
+      "light": true,
+      "prompt": "A courier rides through the rain at night, and a single light follows, street after street. The faster the ride, the closer it comes. When it draws level, it is an old lady on a moped, with the parcel that fell off. Let the courier tell it."
+    },
+    {
+      "id": "wireframe",
+      "name": "Wireframe",
+      "family": "Retro 3D",
+      "blurb": "A world made of nothing but its edges, in amber light on black. It is dark until something measures it, and then it draws itself line by line.",
+      "goodFor": "Caves, space, simulations, the inside of machines, plans that go wrong",
+      "technique": "Thin glowing lines in real depth, each lit by the echo that reaches it and fading like an old tube, one ice blue accent",
+      "fonts": [
+        {
+          "family": "Reel Type",
+          "weight": "400"
+        }
+      ],
+      "captionFont": "Reel Type",
+      "captionColor": "#ffd9a0",
+      "captionY": 0.8,
+      "captionLook": "strip",
+      "captionAccent": "#9fe8ff",
+      "captionSize": 58,
+      "captionCaps": false,
+      "narrated": true,
+      "light": true,
+      "prompt": "A probe is let down into a cave that is on no map. It cannot see, it can only listen for its own echo, and the echo draws the rock. At the bottom the lines become too straight for a cave. Tell it from the winch on top."
+    },
+    {
+      "id": "pixel-diorama",
+      "name": "Pixel diorama",
+      "family": "Retro 3D",
+      "blurb": "One small square of the world, cut out like a slice of cake and hung over a bright, empty ground. Seasons pass over it in crisp, coarse pixels.",
+      "goodFor": "Places through time, small worlds, gardens, a year in a minute, somebody who stays",
+      "technique": "A tiny set from one fixed corner view, real shadows brought down to 180 pixels and a palette of its own, held at twelve pictures a second",
+      "fonts": [
+        {
+          "family": "Reel Text",
+          "weight": "700"
+        }
+      ],
+      "captionFont": "Reel Text",
+      "captionColor": "#2a2430",
+      "captionY": 0.8,
+      "captionLook": "plain",
+      "captionAccent": "#c8352b",
+      "captionSize": 60,
+      "captionCaps": false,
+      "narrated": true,
+      "light": true,
+      "prompt": "A dog is told to wait at the garden gate. Spring, summer, autumn and winter pass over the same small plot, everything on it changes, and the dog does not move. Let him tell it. Then somebody comes back."
+    },
+    {
       "id": "cutaway",
       "name": "Cutaway",
       "family": "Cutaways",
@@ -826,6 +898,29 @@
       "prompt": "One coffee a day costs four dollars. Show with one line what that is after ten years, and what it could have been instead."
     },
     {
+      "id": "swiss-poster",
+      "name": "Swiss poster",
+      "family": "Lines and type",
+      "blurb": "Black bars, one red, and a strict grid. Forms act the story on the beat, until they stand still and are the word.",
+      "goodFor": "Systems, design, music, time, mistakes, manifestos",
+      "technique": "Bars and circles on a grid of 25 modules, lettering built from the same bars, every move exactly on the beat",
+      "fonts": [
+        {
+          "family": "Reel Wide",
+          "weight": "700"
+        }
+      ],
+      "captionFont": "Reel Wide",
+      "captionColor": "#0d0d0d",
+      "captionY": 0.8,
+      "captionLook": "strip",
+      "captionAccent": "#e4120f",
+      "captionSize": 54,
+      "captionCaps": false,
+      "narrated": true,
+      "prompt": "A manifesto for the pause. Black bars play an even beat, one of them stops, and in the silence that follows we hear the music for the first time. End on the word Rest, built out of the bars."
+    },
+    {
       "id": "storybook",
       "name": "Storybook",
       "family": "Illustrated",
@@ -847,6 +942,132 @@
       "captionCaps": false,
       "narrated": true,
       "prompt": "Every evening an old woman lights the only lamp on the road, for a son who is at sea. One night the houses in the hills begin to answer."
+    },
+    {
+      "id": "flat-people",
+      "name": "Flat people",
+      "family": "Illustrated",
+      "blurb": "People cut from flat colour, with small heads, long limbs and one loud pattern. They hardly show a face, and yet we know them.",
+      "goodFor": "Psychology, work, love, city life, habits, the things we all do",
+      "technique": "Large shapes without outlines, one printed shadow over every colour, patterns that lie flat, slanted rooms, light as a hard shape",
+      "fonts": [
+        {
+          "family": "Reel Text",
+          "weight": "700"
+        },
+        {
+          "family": "Reel Wide",
+          "weight": "900"
+        }
+      ],
+      "captionFont": "Reel Text",
+      "captionColor": "#20183c",
+      "captionY": 0.8,
+      "captionLook": "strip",
+      "captionAccent": "#f2502f",
+      "captionSize": 56,
+      "captionCaps": false,
+      "narrated": true,
+      "prompt": "Two people have taken the same lift every morning for eleven years and have never looked up from their phones. One morning it stops between two floors. Tell why we avoid the eyes of strangers in a small room, and what one sentence can change."
+    },
+    {
+      "id": "comic-ink",
+      "name": "Comic ink",
+      "family": "Illustrated",
+      "blurb": "A page of a comic that will not keep still. Black brush ink, one red, one yellow, and panels that slam in, break and let people fall out.",
+      "goodFor": "Heists, escapes, action, heroes and rogues, humour, short violent turns without blood",
+      "technique": "Heavy blacks with a line of light, brush lines that swell, panels that move over a sheet, sounds lettered by hand, twelve drawings a second",
+      "fonts": [
+        {
+          "family": "Reel Hand",
+          "weight": "600"
+        }
+      ],
+      "captionFont": "Reel Hand",
+      "captionColor": "#120f14",
+      "captionY": 0.8,
+      "captionLook": "strip",
+      "captionAccent": "#e5281c",
+      "captionSize": 60,
+      "captionCaps": false,
+      "narrated": true,
+      "prompt": "A thief knows every roof in town. Tonight one tile is loose. Tell the shortest career in crime as one page of a comic, and let the thief tell it, all the way down."
+    },
+    {
+      "id": "blob-folk",
+      "name": "Blob folk",
+      "family": "Illustrated",
+      "blurb": "Soft round creatures with large eyes and nothing else to say it with. They hop, squeeze, tremble and lean on each other, and we understand every one of them.",
+      "goodFor": "Psychology, groups, feelings, belonging, rules of living together, simple explanations",
+      "technique": "Jelly bodies that are squeezed and bent, eyes with heavy lids, one bright ground, two colours, one creature that is different",
+      "fonts": [
+        {
+          "family": "Reel Text",
+          "weight": "700"
+        }
+      ],
+      "captionFont": "Reel Text",
+      "captionColor": "#fffaf0",
+      "captionY": 0.75,
+      "captionLook": "words",
+      "captionAccent": "#ff9a3c",
+      "captionSize": 70,
+      "captionCaps": false,
+      "narrated": true,
+      "light": true,
+      "prompt": "A crowd looks one way. One turns around, and forty pairs of eyes turn to it. Tell why it is so hard to be the only one, and what changes when a single other person stands beside you."
+    },
+    {
+      "id": "ink-portrait",
+      "name": "Ink portrait",
+      "family": "Illustrated",
+      "blurb": "One face, as large as the page, in black ink on warm paper. It thinks, looks up and decides, and one drop of colour gives it away.",
+      "goodFor": "Confessions, letters, biographies, witnesses, one person against everything",
+      "technique": "A modelled face put down again as wet brush strokes, washes that creep, open white paper, one spot of colour, twelve drawings a second",
+      "fonts": [
+        {
+          "family": "Reel Serif",
+          "weight": "400"
+        }
+      ],
+      "captionFont": "Reel Serif",
+      "captionColor": "#1c1816",
+      "captionY": 0.79,
+      "captionLook": "strip",
+      "captionAccent": "#d6321e",
+      "captionSize": 62,
+      "captionCaps": false,
+      "narrated": true,
+      "light": true,
+      "prompt": "An invented witness says one sentence in court: I never saw that man. Then he looks away. Show only his face, and let his ear remember what he will not say."
+    },
+    {
+      "id": "poster-portrait",
+      "name": "Poster portrait",
+      "family": "Illustrated",
+      "blurb": "A face like a printed poster, in four flat inks, larger than the picture. When the story turns, the whole poster is printed again in other colours.",
+      "goodFor": "People who changed something, sport, music, courage, scandals",
+      "technique": "A lit face in four flat inks, hard shadows, blocks, rays and a turning record, lettering as wide as the poster",
+      "fonts": [
+        {
+          "family": "Reel Poster",
+          "weight": "400"
+        },
+        {
+          "family": "Reel Wide",
+          "weight": "500"
+        }
+      ],
+      "captionFont": "Reel Wide",
+      "captionColor": "#ffe9cc",
+      "captionY": 0.8,
+      "captionLook": "strip",
+      "captionAccent": "#ffb02e",
+      "captionSize": 56,
+      "captionCaps": false,
+      "narrated": true,
+      "light": true,
+      "prompt": "An invented singer is told to smile, to sing softer, to sing this and not that. She says no. Show what the no sets in motion: the letter O becomes her record."
     },
     {
       "id": "collage-desk",
@@ -873,6 +1094,121 @@
       "light": true
     },
     {
+      "id": "case-board",
+      "name": "Case board",
+      "family": "Print and collage",
+      "blurb": "An investigator's wall at night, under one lamp. The camera follows a red string from pin to pin, and pulls back when the pattern closes.",
+      "goodFor": "True crime, conspiracies, unsolved cases, how things are connected",
+      "technique": "A real wall of cork, paper and string, one wandering lamp, black and white photographs of our own sets with one thing coloured by hand",
+      "fonts": [
+        {
+          "family": "Reel Hand",
+          "weight": "600"
+        },
+        {
+          "family": "Reel Type",
+          "weight": "400"
+        },
+        {
+          "family": "Reel Wide",
+          "weight": "700"
+        },
+        {
+          "family": "Reel Text",
+          "weight": "600"
+        }
+      ],
+      "captionFont": "Reel Text",
+      "captionColor": "#fff3dc",
+      "captionY": 0.79,
+      "captionLook": "words",
+      "captionAccent": "#ffb300",
+      "captionSize": 60,
+      "captionCaps": false,
+      "narrated": true,
+      "light": true,
+      "prompt": "An invented case. A night porter finds the same umbrella in three different hotels, eleven years apart. Follow the string from hotel to hotel, and let the last photograph show who carried it."
+    },
+    {
+      "id": "torn-paper",
+      "name": "Torn paper",
+      "family": "Print and collage",
+      "blurb": "Large sheets of coloured paper with ragged white edges. The picture is torn open, and another one lies underneath.",
+      "goodFor": "Secrets, two sides of a story, feelings, breaks, memories",
+      "technique": "Few big torn pieces with a white core and real shadows, letters torn by hand, one long tear that opens the picture",
+      "fonts": [
+        {
+          "family": "Reel Serif",
+          "weight": "400"
+        }
+      ],
+      "captionFont": "Reel Serif",
+      "captionColor": "#1c2430",
+      "captionY": 0.8,
+      "captionLook": "strip",
+      "captionAccent": "#d8322a",
+      "captionSize": 60,
+      "captionCaps": false,
+      "narrated": true,
+      "prompt": "Two sisters tell the same summer. In one it is a white house by a lake. Tear that picture open, and show what the other one remembers under it."
+    },
+    {
+      "id": "engraving",
+      "name": "Engraving",
+      "family": "Print and collage",
+      "blurb": "A plate from an old book of wonders, and it moves. Machines, beasts and weather made of nothing but fine dark lines.",
+      "goodFor": "Inventions, old science, voyages, strange creatures, tales from the 19th century",
+      "technique": "Lit sets cut into engraved lines that swell in the shade, a ruled sky, yellowed paper with the mark of the plate, a printed legend",
+      "fonts": [
+        {
+          "family": "Reel Serif",
+          "weight": "400"
+        }
+      ],
+      "captionFont": "Reel Serif",
+      "captionColor": "#2a1c10",
+      "captionY": 0.8,
+      "captionLook": "plain",
+      "captionAccent": "#8a3a1c",
+      "captionSize": 60,
+      "captionCaps": false,
+      "narrated": true,
+      "light": true,
+      "prompt": "In an invented book of curious machines, Mr. Pell starts his steam flying machine in 1880. It flies four metres. Figure 1 shows the flight, figure 2 the same, a moment later, with a pond and a cow."
+    },
+    {
+      "id": "old-newspaper",
+      "name": "Old newspaper",
+      "family": "Print and collage",
+      "blurb": "A front page fills the picture. The photograph on it begins to move, and by the next morning the headline has to be set again.",
+      "goodFor": "Scandals, disasters, sensations, elections, true crime",
+      "technique": "A set page with rules and columns, a photograph in printed dots that is alive, headlines made of single lead letters, folds, ink that shines through",
+      "fonts": [
+        {
+          "family": "Reel Poster",
+          "weight": "400"
+        },
+        {
+          "family": "Reel Serif",
+          "weight": "400"
+        },
+        {
+          "family": "Reel Wide",
+          "weight": "700"
+        }
+      ],
+      "captionFont": "Reel Serif",
+      "captionColor": "#f1ead9",
+      "captionY": 0.8,
+      "captionLook": "strip",
+      "captionAccent": "#d8b25a",
+      "captionSize": 60,
+      "captionCaps": false,
+      "narrated": true,
+      "light": true,
+      "prompt": "An invented front page: BRIDGE IS SAFE. If it falls, says the engineer, I will eat my hat. In the photograph behind him the bridge falls. Print the next morning's edition."
+    },
+    {
       "id": "deep-space",
       "name": "Deep space",
       "family": "Space and nature",
@@ -897,6 +1233,80 @@
       "light": true
     },
     {
+      "id": "flat-planets",
+      "name": "Flat planets",
+      "family": "Space and nature",
+      "blurb": "The solar system as a warm printed chart. Flat discs with grainy shadows, the Sun's light in rings, fine orbits, and one small traveller in a hat.",
+      "goodFor": "Space facts, scale, time, seasons, simple science",
+      "technique": "Six printed inks, shadows of sprayed dots that always point away from the Sun, orbits and turns at their true speed",
+      "fonts": [
+        {
+          "family": "Reel Poster",
+          "weight": "400"
+        },
+        {
+          "family": "Reel Text",
+          "weight": "700"
+        }
+      ],
+      "captionFont": "Reel Text",
+      "captionColor": "#3a1626",
+      "captionY": 0.78,
+      "captionLook": "strip",
+      "captionAccent": "#d14b31",
+      "captionSize": 58,
+      "captionCaps": false,
+      "narrated": true,
+      "prompt": "Why does Venus take longer for one turn than for a whole year? Send a small traveller there who wants to wait for one full turn. He celebrates his first birthday before the day is over."
+    },
+    {
+      "id": "horizon",
+      "name": "Horizon",
+      "family": "Space and nature",
+      "blurb": "One wide painted landscape that never moves, and the time that passes over it. Mornings, storms, snow and stars, and something small on the ridge that stays.",
+      "goodFor": "Nature, climate, generations, waiting, silence",
+      "technique": "Thousands of brush strokes that stay in place and change their colour, a sky in perspective, hills in haze, tiny things in a very large picture",
+      "fonts": [
+        {
+          "family": "Reel Serif",
+          "weight": "400"
+        }
+      ],
+      "captionFont": "Reel Serif",
+      "captionColor": "#fff6e2",
+      "captionY": 0.8,
+      "captionLook": "plain",
+      "captionAccent": "#ffd38a",
+      "captionSize": 66,
+      "captionCaps": false,
+      "narrated": true,
+      "prompt": "A house and a tree on a hill. They plant the tree on the day they move in. Show the same place for a hundred years: the children, the storms, the winters, the last light in the window, and who comes back to the tree."
+    },
+    {
+      "id": "light-and-smoke",
+      "name": "Light and smoke",
+      "family": "Space and nature",
+      "blurb": "Black, and in it only what gives light or catches it. A flame, sparks, dust in a beam, and smoke that folds itself into the shape of what was lost.",
+      "goodFor": "Loss, mystery, music, fire, beginnings and endings, poems",
+      "technique": "Smoke as hundreds of fine threads carried by one flow, a hand lit by a real lamp, one warm light against one cold one",
+      "fonts": [
+        {
+          "family": "Reel Serif",
+          "weight": "400"
+        }
+      ],
+      "captionFont": "Reel Serif",
+      "captionColor": "#f6ead8",
+      "captionY": 0.77,
+      "captionLook": "plain",
+      "captionAccent": "#ffa65a",
+      "captionSize": 68,
+      "captionCaps": false,
+      "narrated": true,
+      "light": true,
+      "prompt": "Every night at ten somebody on the shore lights one match for a ship that never came back. One night the smoke takes its shape. Tell it as a poem, with nothing in the picture but the light."
+    },
+    {
       "id": "product-table",
       "name": "Product table",
       "family": "App launch",
@@ -919,6 +1329,81 @@
       "narrated": false,
       "prompt": "A calendar app that sorts a full week by itself. Show the mess first as ten coloured blocks, then let them find their place on the phone.",
       "light": true
+    },
+    {
+      "id": "terminal",
+      "name": "Terminal",
+      "family": "App launch",
+      "blurb": "A quiet text screen with a warm glow. Somebody types, a cursor hesitates, and the machine answers with a picture made of letters.",
+      "goodFor": "Developer tools, launches, hackers, artificial minds, mysteries on a screen",
+      "technique": "Our own screen lettering drawn as lines, bent a little by the glass, pictures out of signs that move, one warm light",
+      "fonts": [
+        {
+          "family": "Reel Text",
+          "weight": "600"
+        }
+      ],
+      "captionFont": "Reel Text",
+      "captionColor": "#f3e6cf",
+      "captionY": 0.8,
+      "captionLook": "plain",
+      "captionAccent": "#ffcf7d",
+      "captionSize": 58,
+      "captionCaps": false,
+      "narrated": false,
+      "prompt": "A small command line tool finds the one photo you were looking for. Somebody types half a memory, the machine asks one question back, and the picture appears, letter by letter."
+    },
+    {
+      "id": "glass",
+      "name": "Glass",
+      "family": "App launch",
+      "blurb": "Thick polished glass on a pale coloured table in real light. It bends what lies under it, throws coloured light beside itself, and what one sees through it is in order.",
+      "goodFor": "Launches, design, clarity, premium products, a new version",
+      "technique": "Solid glass with bright rims, a second picture that lives inside it, soft tinted shadows with a bright line of light in them, one slow camera",
+      "fonts": [
+        {
+          "family": "Reel Wide",
+          "weight": "500"
+        }
+      ],
+      "captionFont": "Reel Wide",
+      "captionColor": "#17444a",
+      "captionY": 0.8,
+      "captionLook": "plain",
+      "captionAccent": "#e2553b",
+      "captionSize": 54,
+      "captionCaps": false,
+      "narrated": false,
+      "light": true,
+      "prompt": "A launch film for a small app that sorts your notes. A table full of coloured notes, a sheet of glass slides over them, and everything one sees through it is in order."
+    },
+    {
+      "id": "floating-phone",
+      "name": "Floating phone",
+      "family": "App launch",
+      "blurb": "A phone hangs in the air at dawn. What the app is about comes out of its screen as a real thing with a shadow, stays for a moment and goes back in.",
+      "goodFor": "App launches, one feature, short adverts, showing what an app is for",
+      "technique": "One modelled object that breaks through a living, painted screen, soft key light in front of a deep colour, a few words in a large serif",
+      "fonts": [
+        {
+          "family": "Reel Serif",
+          "weight": "400"
+        },
+        {
+          "family": "Reel Text",
+          "weight": "700"
+        }
+      ],
+      "captionFont": "Reel Serif",
+      "captionColor": "#fff3e2",
+      "captionY": 0.8,
+      "captionLook": "plain",
+      "captionAccent": "#ff8a3c",
+      "captionSize": 66,
+      "captionCaps": false,
+      "narrated": false,
+      "light": true,
+      "prompt": "An app that tells you which bird is singing. It listens, the bird comes out of the screen, sits down on a twig and sings, and flies back in. Its name stays on the phone. No voice, two lines of text."
     },
     {
       "id": "data-skyline",

@@ -769,7 +769,7 @@
     if (def[2]) el.querySelectorAll('.rm-mask').forEach((m) => { m.style.overflow = 'hidden'; m.style.padding = '0.08em 0.04em 0.16em'; m.style.margin = '-0.08em -0.04em -0.16em' })
     parts.forEach((p, i) => ctx.tl.fromTo(p, def[0], Object.assign({}, def[1], dur ? { duration: dur } : {}), at + i * each))
     if (outAt != null) {
-      const o = { up: { yPercent: -115 }, down: { yPercent: 115 }, fade: { opacity: 0 }, blur: { opacity: 0, filter: 'blur(14px)' } }[out || 'fade']
+      const o = { up: { yPercent: -145 }, down: { yPercent: 115 }, fade: { opacity: 0 }, blur: { opacity: 0, filter: 'blur(14px)' } }[out || 'fade']
       if (out === 'up' || out === 'down') el.querySelectorAll('.rm-mask').forEach((m) => (m.style.overflow = 'hidden'))
       parts.forEach((p, i) => ctx.tl.to(p, Object.assign({ duration: 0.32, ease: 'power3.in' }, o), outAt + i * each * 0.4))
     }
@@ -835,7 +835,9 @@
         if (!text) continue
         const parts = el.querySelectorAll('.rm-mask > *')
         const first = parts.length ? Array.from(parts) : [el]
-        if (Math.max(...first.map(shown)) < 0.3) continue
+        // A word that has slid out of its mask cannot be read any more.
+        const inside = (p) => { const k = p.parentNode; if (!parts.length || k.style.overflow !== 'hidden') return true; const [a, c] = [p.getBoundingClientRect(), k.getBoundingClientRect()]; return Math.min(a.bottom, c.bottom) - Math.max(a.top, c.top) > a.height * 0.3 }
+        if (Math.max(...first.map((p) => (inside(p) ? shown(p) : 0))) < 0.3) continue
         const range = document.createRange(); range.selectNodeContents(el)
         const b = el.namespaceURI === NS ? el.getBoundingClientRect() : range.getBoundingClientRect()
         out.push({ id, face: false, text: text.slice(0, 60), x: b.x, y: b.y, w: b.width, h: b.height })

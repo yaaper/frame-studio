@@ -1,0 +1,226 @@
+<style>
+.frame{background:#a9b9c9}
+.year{position:absolute;left:0;right:0;top:196px;margin:0;text-align:center;font:400 92px/1 "Reel Serif";color:#fff8e6;text-shadow:0 2px 26px rgba(30,40,70,.45)}
+</style>
+<div class="frame" data-scene="scene-001">
+  <canvas class="wx sky" data-el="sky"></canvas>
+  <canvas class="wx land" data-el="land"></canvas>
+  <canvas class="wx tale" data-el="ridge"></canvas>
+  <canvas class="wx air"></canvas>
+  <canvas class="wx linen"></canvas>
+  <p class="year" data-el="year" data-plain>Year 1</p>
+</div>
+<script>
+RM.scene('scene-001', (s) => {
+  const { tl, D } = s
+  const { lerp, clamp, mulberry } = s.util
+  const TAU = Math.PI * 2
+  const ease = (a, b, t) => { const q = clamp((t - a) / (b - a), 0, 1); return q * q * (3 - 2 * q) }
+
+  // ---- the weather and the light of every time ----------------------------------------------------------------------
+  // sky from the top to the horizon, the clouds in light and in shade, four grounds from far to near.
+  const rgb = (c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16))
+  const time = (o) => { const p = {}; for (const k in o) p[k] = typeof o[k] === 'string' ? rgb(o[k]) : o[k]; return p }
+  const MORNING = time({ top: '#4f83bb', mid: '#a5bccd', low: '#ffd9a6', lit: '#ffe9cc', shade: '#a98fa6', far: '#b3a9bb', hill: '#8a9a9c', near: '#8fa05a', ground: '#5f7b3a', leaf: '#8fae45', sun: '#fff0c0', cover: 0.53, glow: 0.8, rain: 0, snow: 0, star: 0, dark: 0, leaves: 1 })
+  const SUMMER = time({ top: '#2273bd', mid: '#69aede', low: '#d3e8ea', lit: '#ffffff', shade: '#8ba8c8', far: '#91b2ca', hill: '#7ea588', near: '#93b750', ground: '#6b9a38', leaf: '#6fa03a', sun: '#fffbe6', cover: 0.5, glow: 0.45, rain: 0, snow: 0, star: 0, dark: 0, leaves: 1 })
+  const STORM = time({ top: '#26323f', mid: '#46555f', low: '#a9ab93', lit: '#8d979b', shade: '#202a35', far: '#5d6b72', hill: '#46564f', near: '#4d5b36', ground: '#2f3e26', leaf: '#43522c', sun: '#c9c9ac', cover: 0.24, glow: 0.1, rain: 1, snow: 0, star: 0, dark: 0.55, leaves: 0.85 })
+  const WINTER = time({ top: '#7490ba', mid: '#c6c0d2', low: '#fbccae', lit: '#fbe3d8', shade: '#9092b2', far: '#a6abc8', hill: '#c0c6dc', near: '#eceaf1', ground: '#cfd8ec', leaf: '#8a6a4a', sun: '#ffe9cf', cover: 0.44, glow: 0.7, rain: 0, snow: 1, star: 0, dark: 0.1, leaves: 0 })
+  const NIGHT = time({ top: '#070f2e', mid: '#172a5b', low: '#44598c', lit: '#31447a', shade: '#131f48', far: '#2b3c69', hill: '#1f2f54', near: '#223454', ground: '#121f38', leaf: '#1b2c44', sun: '#7f94c8', cover: 0.72, glow: 0, rain: 0, snow: 0, star: 1, dark: 1, leaves: 0.6 })
+  const GOLD = time({ top: '#2f74b8', mid: '#dcb79c', low: '#ffdf96', lit: '#ffe0a0', shade: '#b0707e', far: '#d3a99d', hill: '#a89c76', near: '#b3a544', ground: '#6e7f30', leaf: '#8da035', sun: '#fff3c4', cover: 0.47, glow: 1, rain: 0, snow: 0, star: 0, dark: 0, leaves: 1 })
+  const DAYS = [[0, MORNING], [0.75, MORNING], [1.25, SUMMER], [2.05, SUMMER], [2.5, STORM], [3.05, STORM], [3.45, WINTER], [3.95, WINTER], [4.4, NIGHT], [5.0, NIGHT], [5.55, GOLD], [9, GOLD]]
+  // Where the light stands. It sinks at the right and comes back at the left.
+  const SUNS = [[0, 150, 1010], [0.7, 330, 780], [1.6, 760, 420], [2.5, 900, 640], [3.3, 930, 960], [3.95, 990, 1130], [4.5, 1040, 1330], [4.51, 150, 1420], [5.2, 190, 1180], [6, 222, 1030], [7, 244, 975]]
+  const YEARS = [[0, 1], [0.7, 1], [1.4, 9], [2.0, 14], [2.7, 23], [3.6, 46], [4.4, 63], [5.0, 74], [5.7, 100], [9, 100]]
+  const key = (list, t) => { let i = 0; while (i < list.length - 2 && t >= list[i + 1][0]) i++; const [a, b] = [list[i], list[i + 1]]; return [a, b, clamp((t - a[0]) / (b[0] - a[0]), 0, 1)] }
+  const now = (t) => { const [a, b, q] = key(DAYS, t); const w = q * q * (3 - 2 * q); const p = {}; for (const k in a[1]) p[k] = Array.isArray(a[1][k]) ? a[1][k].map((v, i) => lerp(v, b[1][k][i], w)) : lerp(a[1][k], b[1][k], w); const [c, d, z] = key(SUNS, t); p.at = [lerp(c[1], d[1], z), lerp(c[2], d[2], z)]; return p }
+  const mix = (a, b, w) => [a[0] + (b[0] - a[0]) * w, a[1] + (b[1] - a[1]) * w, a[2] + (b[2] - a[2]) * w]
+  const css = (c, k = 1, a = 1) => `rgba(${Math.min(255, c[0] * k) | 0},${Math.min(255, c[1] * k) | 0},${Math.min(255, c[2] * k) | 0},${a})`
+
+  // ---- noise ------------------------------------------------------------------------------------------------------------
+  const N = 128; const rn = mulberry(21); const G = Float32Array.from({ length: N * N }, () => rn())
+  const noise = (x, y) => { const [i, j] = [Math.floor(x), Math.floor(y)]; let [f, g] = [x - i, y - j]; f = f * f * (3 - 2 * f); g = g * g * (3 - 2 * g); const [a, b, c, d] = [i & 127, (i + 1) & 127, (j & 127) * N, ((j + 1) & 127) * N]; return (G[c + a] * (1 - f) + G[c + b] * f) * (1 - g) + (G[d + a] * (1 - f) + G[d + b] * f) * g }
+  const cloud = (x, y) => noise(x, y) * 0.5 + noise(x * 2.1 + 9, y * 2.1 + 4) * 0.27 + noise(x * 4.3 + 3, y * 4.3 + 7) * 0.15 + noise(x * 8.9, y * 8.9 + 5) * 0.08
+
+  /** Paints a slow layer fifteen times a second and shows the same picture in between: thousands of strokes cost time. */
+  const slow = (q, draw) => { const c = s.$(q); c.width = 1080; c.height = 1920; const g = c.getContext('2d'); let was = -1; s.onFrame((t) => { const n = Math.floor(t * 15 + 0.001); if (n === was) return; was = n; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, 1080, 1920); draw(g, n / 15) }) }
+
+  // ---- the sky: strokes that stay where they are. Only their colour changes ------------------------------------------------
+  const HOR = 1210
+  const rs = mulberry(5)
+  const strokes = Array.from({ length: 5600 }, (_, i) => {
+    const y = -40 + (HOR + 60) * (rs() ** 0.86); const h = clamp((HOR - y) / HOR, 0, 1); const big = i < 1300 ? 1.7 : i < 3400 ? 1 : 0.62
+    const len = lerp(34, 104, h) * big * (0.7 + rs() * 0.6); const wide = lerp(9, 30, h) * big * (0.7 + rs() * 0.6)
+    const x = rs() * 1160 - 40; const a = (noise(x / 240, y / 170) - 0.5) * lerp(0.35, 1.7, h) + (rs() - 0.5) * 0.25
+    return { x, y, h, wide, dx: Math.cos(a) * len / 2, dy: Math.sin(a) * len / 2, bow: (rs() - 0.5) * wide * 0.9, k: 0.955 + rs() * 0.09, u: ((x - 540) / 1080) * 1.25 / (h * 0.55 + 0.3) + 20, v: 2.1 * (1 - h) / (h * 0.55 + 0.32) + 8 }
+  })
+  const flash = (t) => Math.max(0, 1 - Math.abs(t - 2.67) / 0.07) + 0.7 * Math.max(0, 1 - Math.abs(t - 2.8) / 0.07)
+  slow('.sky', (g, t) => {
+    const p = now(t); const [sx, sy] = p.at; const f = flash(t); const drift = t * 0.34
+    g.lineCap = 'round'; g.fillStyle = css(p.mid); g.fillRect(0, 0, 1080, 1920)
+    for (const q of strokes) {
+      const { h } = q
+      let c = h > 0.42 ? mix(p.mid, p.top, clamp((h - 0.42) / 0.52, 0, 1)) : mix(p.low, p.mid, (h / 0.42) ** 0.8)
+      const [dx, dy] = [q.x - sx, (q.y - sy) * 1.25]; const far = Math.hypot(dx, dy); const near = Math.exp(-far / 330) * p.glow
+      c = mix(c, p.sun, near * 0.85)
+      // Clouds lie on a ceiling that runs away to the horizon. Where they thin out towards the light they are bright.
+      const [u, v] = [q.u + drift, q.v + drift * 0.35]; const n = cloud(u, v); const cover = p.cover - 0.05 * (1 - h)
+      const d = clamp((n - cover) / 0.1, 0, 1)
+      if (d > 0.01) { const l = 0.13; const m = Math.hypot(dx, dy) || 1; const thin = cloud(u - (dx / m) * l, v + (dy / m) * l * 0.9); const lit = clamp(0.58 + (n - thin) * 5.5 - (n - cover - 0.06) * 2.6 + near * 0.6, 0, 1); let k = mix(p.shade, p.lit, lit); k = mix(k, p.sun, near * 0.5); if (f) k = mix(k, [226, 232, 255], f * 0.6 * lit); c = mix(c, k, d * lerp(0.55, 0.95, Math.min(1, h * 3))) }
+      const z = q.k + (f ? f * 0.12 : 0)
+      g.strokeStyle = css(c, z); g.lineWidth = q.wide; g.beginPath(); g.moveTo(q.x - q.dx, q.y - q.dy); g.quadraticCurveTo(q.x + q.bow * 0.4, q.y + q.bow, q.x + q.dx, q.y + q.dy); g.stroke()
+    }
+    // The stars draw their circles: that is how one sees that nights go by.
+    if (p.star > 0.02) { const turn = (t - 4.2) * 0.42; g.lineCap = 'round'; for (const q of stars) { const a = q.a - turn; const x = 560 + Math.cos(a) * q.r; const y = 470 + Math.sin(a) * q.r; if (y > HOR - 30 && Math.sin(a - 0.3) > 0.9) continue; g.strokeStyle = `rgba(${q.c},${q.k * p.star})`; g.lineWidth = q.w; g.beginPath(); g.arc(560, 470, q.r, a, a + clamp((t - 4.2) * 0.42, 0.004, 0.3)); g.stroke() } }
+    // The sun itself.
+    if (sy < HOR + 60 && p.glow > 0.22) { const r = 34 + 14 * ease(700, 1100, sy); const k = g.createRadialGradient(sx, sy, 0, sx, sy, 300); k.addColorStop(0, css(p.sun, 1, 0.9 * p.glow)); k.addColorStop(0.25, css(p.sun, 1, 0.3 * p.glow)); k.addColorStop(1, css(p.sun, 1, 0)); g.fillStyle = k; g.fillRect(sx - 300, sy - 300, 600, 600); g.fillStyle = css([255, 252, 236], 1, clamp((p.glow - 0.22) * 6, 0, 1) * (1 - p.rain) ** 2); g.beginPath(); g.arc(sx, sy, r, 0, TAU); g.fill() }
+    const bolt = Math.max(0, 1 - Math.abs(t - 2.68) / 0.1); if (bolt > 0) { g.strokeStyle = `rgba(244,246,255,${bolt})`; g.lineJoin = 'round'; for (const [w, l] of [[26, [[250, 560], [236, 660], [278, 730], [240, 820], [262, 905], [214, 1000], [232, 1090]]], [8, [[250, 560], [236, 660], [278, 730], [240, 820], [262, 905], [214, 1000], [232, 1130]]], [3.5, [[278, 730], [340, 800], [330, 870], [382, 940]]]]) { g.lineWidth = w; g.globalAlpha = w > 20 ? 0.18 : 1; g.beginPath(); l.forEach((c) => g.lineTo(...c)); g.stroke(); g.globalAlpha = 1 } }
+  })
+  const rt = mulberry(17); const stars = Array.from({ length: 420 }, () => ({ a: rt() * TAU, r: 30 + rt() ** 0.7 * 1050, k: 0.25 + rt() ** 2 * 0.75, w: 1.6 + rt() ** 3 * 3.4, c: rt() < 0.2 ? '255,214,170' : rt() < 0.4 ? '176,204,255' : '240,244,255' }))
+
+  // ---- the land in three layers, each standing in the haze of the one behind ------------------------------------------------
+  const ridge = [(x) => 1165 - 150 * noise(x / 300 + 3.4, 1) - 42 * noise(x / 85 + 8, 2) - 10 * noise(x / 24, 9), (x) => 1186 - 60 * noise(x / 260 + 11, 5) - 10 * noise(x / 60, 6) + 26, (x) => 1262 - 46 * Math.exp(-(((x - 540) / 430) ** 2)) + 7 * Math.sin(x / 90)]
+  const outline = (g, f) => { g.beginPath(); g.moveTo(-10, 1930); for (let x = -10; x <= 1090; x += 10) g.lineTo(x, f(x)); g.lineTo(1090, 1930); g.closePath() }
+  const rl = mulberry(8)
+  const tufts = [[0, 420, 150], [1, 420, 110], [2, 2400, 720]].map(([i, n, deep]) => Array.from({ length: n }, () => { const x = rl() * 1140 - 30; const q = i === 2 ? rl() ** 0.72 : rl(); const y = ridge[i](x) + 6 + q * deep; const k = i === 2 ? 0.35 + q * 1.35 : 0.55; const up = i === 2 && rl() < 0.3 + q * 0.4; const a = up ? -Math.PI / 2 + (rl() - 0.5) * 0.9 : (ridge[i](x + 20) - ridge[i](x - 20)) / 40 * (1 - q) + (rl() - 0.5) * 0.35; const l = (up ? 26 : 62) * k * (0.6 + rl() * 0.8); return { x, y, q, a, l, w: (up ? 5 : 15) * k * (0.6 + rl() * 0.8), k: 0.86 + rl() * 0.28, up, z: rl() } }).sort((a, b) => a.y - b.y))
+  const path = (q) => 330 + 190 * Math.sin(q * 3.1) * q + 150 * q * q
+  slow('.land', (g, t) => {
+    const p = now(t); const [sx, sy] = p.at; const f = flash(t); const gone = ease(4.3, 5.6, t)
+    const cols = [p.far, p.hill, p.near]
+    g.lineCap = 'round'
+    for (let i = 0; i < 3; i++) {
+      outline(g, ridge[i]); g.fillStyle = css(cols[i]); g.fill(); g.save(); g.clip()
+      for (const q of tufts[i]) {
+        const shade = noise(q.x / 330 - t * 1.7 + i * 5, q.y / 260 + i) // shadows of clouds run over the ground
+        let c = i === 2 ? mix(p.near, p.ground, clamp(q.q * 1.25, 0, 1)) : cols[i]
+        const glow = Math.exp(-Math.hypot(q.x - sx, (q.y - Math.min(sy, 1230)) * 1.6) / 330) * p.glow
+        let k = q.k * lerp(1, 0.72 + shade * 0.5, i === 2 ? 0.9 : 0.4); if (q.up) k *= 1.1
+        c = mix(c, p.sun, glow * (i === 2 ? 0.55 : 0.4)); if (f) k += f * 0.35
+        g.strokeStyle = css(c, k, 0.9); g.lineWidth = q.w; const wind = q.up ? Math.sin(t * 5 + q.x / 60) * q.l * (0.12 + p.rain * 0.4) : 0
+        g.beginPath(); g.moveTo(q.x, q.y); g.lineTo(q.x + Math.cos(q.a) * q.l + wind, q.y + Math.sin(q.a) * q.l); g.stroke()
+      }
+      // The path from the door down to us. Nobody walks it in the end, and the grass takes it.
+      if (i === 2) for (let n = 0; n < 420; n++) { const z = tufts[2][n * 5]; const q = ((n * 0.618) % 1) ** 0.8; const o = z.z * 2 - 1; const y = (v) => ridge[2](330) + 8 + 660 * v ** 1.25; const w = lerp(8, 66, q); const q2 = q + lerp(0.02, 0.05, q); const c = mix(mix(p.near, [222, 194, 146], 0.7 - 0.55 * p.star), p.near, p.snow * 0.6); g.strokeStyle = css(c, z.k * 0.98, (1 - gone) * (1 - Math.abs(o) ** 4 * 0.6) * 0.8); g.lineWidth = lerp(3, 17, q) * (0.6 + z.k * 0.4); g.beginPath(); g.moveTo(path(q) + o * w, y(q)); g.lineTo(path(q2) + o * w * 1.03, y(q2)); g.stroke() }
+      g.restore()
+      // Haze lies in the valley in front of each layer.
+      if (i < 2) { const y = ridge[i + 1](540); const h = g.createLinearGradient(0, y - 90, 0, y + 30); h.addColorStop(0, css(p.low, 1, 0)); h.addColorStop(1, css(p.low, 1, 0.62)); g.fillStyle = h; g.fillRect(0, y - 90, 1080, 130) }
+    }
+  })
+
+  // ---- the tree: one skeleton, seen at every age -------------------------------------------------------------------------------
+  const TX = 724; const limbs = []; const dabs = []; const rb = mulberry(46)
+  // The crown is an uneven egg. No twig reaches out of it.
+  const crown = (x, y) => { const [u, v] = [x / 292, (y + 405) / 236]; return Math.hypot(u, v) / (0.86 + 0.24 * noise(Math.atan2(v, u) * 2.2 + 9, 3)) }
+  const grow = (x, y, a, l, w, depth) => {
+    let b = a + (rb() - 0.5) * 0.3; b += (-Math.PI / 2 - b) * 0.1; const [x2, y2] = [x + Math.cos(b) * l, y + Math.sin(b) * l]
+    if (depth > 3 && crown(x2, y2) > 0.98) return
+    limbs.push({ x, y, x2, y2, cx: (x + x2) / 2 + Math.cos(a + 1.57) * l * (rb() - 0.5) * 0.3, cy: (y + y2) / 2 + Math.sin(a + 1.57) * l * (rb() - 0.5) * 0.3, w, depth })
+    // Leaves stand around the ends of the twigs, in balls that are light on one side.
+    if (depth >= 3) for (let i = 0; i < [0, 0, 0, 9, 10, 10, 10][depth]; i++) { const [q, r] = [rb() * TAU, rb() ** 0.5]; const d = { x: x2 + Math.cos(q) * r * 56, y: y2 + Math.sin(q) * r * 42, nx: Math.cos(q) * r, ny: Math.sin(q) * r, r: 8 + rb() * 11, a: rb() * 3, k: 0.86 + rb() * 0.28, z: rb() }; if (d.y < -226 && crown(d.x, d.y) < 1) dabs.push(d) }
+    if (depth < 6) { const n = depth < 2 ? 3 : 2; for (let i = 0; i < n; i++) grow(x2, y2, b + (i - (n - 1) / 2) * (0.6 + rb() * 0.35) + (rb() - 0.5) * 0.2, l * (0.68 + rb() * 0.16), w * 0.62, depth + 1) }
+  }
+  limbs.push({ x: 0, y: -20, x2: -6, y2: -186, cx: 10, cy: -90, w: 50, depth: 0 })
+  grow(-6, -186, -1.98, 116, 28, 1); grow(-6, -186, -1.2, 118, 28, 1); grow(-4, -160, -0.52, 124, 20, 2)
+  const BOUGH = { x: -6, y: -150, x2: -184, y2: -196, cx: -96, cy: -158, w: 23, depth: 1 }; limbs.push(BOUGH); grow(-184, -196, -2.3, 66, 13, 3)
+  dabs.sort((a, b) => a.y * 0.3 - b.y * 0.3 + (a.z - b.z) * 170)
+  const age = (t) => { const [a, b, q] = key([[0, 0.1], [0.75, 0.11], [1.4, 0.24], [2.2, 0.34], [3.4, 0.55], [4.4, 0.74], [5.6, 1], [9, 1]], t); return lerp(a[1], b[1], q) }
+
+  // ---- everything small on the ridge ----------------------------------------------------------------------------------------------
+  /** A tiny painted person, h tall, feet at x, y. step swings the legs, up lifts the arms. */
+  const soul = (g, x, y, h, { coat, skin = '#d9a27c', hair = '#3c2a24', step = 0, up = 0, lean = 0, dim = 1, sit = 0 }) => {
+    g.save(); g.translate(x, y); g.rotate(lean); g.lineCap = 'round'; const c = (v) => css(rgb(v), dim)
+    g.strokeStyle = c('#33303a'); g.lineWidth = h * 0.1; for (const q of [-1, 1]) { g.beginPath(); g.moveTo(q * h * 0.05, -h * 0.4); if (sit) { g.lineTo(h * (0.25 + q * 0.03), -h * 0.38); g.lineTo(h * (0.33 + q * 0.05), -h * 0.14) } else g.lineTo(q * h * 0.05 + Math.sin(step + (q > 0 ? 0 : Math.PI)) * h * 0.15, 0); g.stroke() }
+    g.fillStyle = c(coat); g.beginPath(); g.moveTo(-h * 0.1, -h * 0.78); g.lineTo(h * 0.1, -h * 0.78); g.lineTo(h * 0.17, -h * 0.32); g.lineTo(-h * 0.17, -h * 0.32); g.fill()
+    g.strokeStyle = c(coat); g.lineWidth = h * 0.09; for (const q of [-1, 1]) { g.beginPath(); g.moveTo(q * h * 0.09, -h * 0.72); g.lineTo(q * h * lerp(0.17, 0.2, up), -h * lerp(0.45, 1, up)); g.stroke() }
+    g.fillStyle = c(skin); g.beginPath(); g.arc(0, -h * 0.89, h * 0.105, 0, TAU); g.fill(); g.fillStyle = c(hair); g.beginPath(); g.arc(0, -h * 0.92, h * 0.11, Math.PI, TAU); g.fill(); g.restore()
+  }
+  const HX = 300
+  s.canvas('.tale', (g, t) => {
+    const p = now(t); const [sx, sy] = p.at; const f = flash(t); const dim = lerp(1, 0.32, p.dark) + f * 0.5; const day = mix([255, 255, 255], p.sun, 0.5)
+    const tint = (c, k = 1) => css(mix(rgb(c), p.low, 0.1 + 0.12 * p.glow), k * dim)
+    g.lineCap = g.lineJoin = 'round'; void day
+    // Long shadows, away from the light and towards us, as loose strokes in the grass.
+    const low = clamp((sy - 300) / 800, 0, 1) * p.glow * (sy < HOR ? 1 : 0)
+    const cast = (x, wide, tall, thin = 1) => { if (low < 0.05) return; const way = clamp((x - sx) / 420, -1, 1); const l = tall * (0.35 + low * 0.75); const r = mulberry(Math.round(x)); const n = Math.round(12 + wide * tall / 420); for (let i = 0; i < n; i++) { const q = r(); const o = (r() - 0.5) * wide * (q < 0.3 ? thin : 1); const y = ridge[2](x) + 7 + q * l * 0.5; g.strokeStyle = css(mix(p.ground, p.shade, 0.25 + 0.6 * p.snow), 0.62 + 0.3 * p.snow, 0.42 * low); g.lineWidth = 4 + q * 9 + r() * 3; const w = 12 + q * 22; const c = x + o + way * q * l; g.beginPath(); g.moveTo(c - w, y - 1); g.lineTo(c + w, y + 1); g.stroke() } }
+    cast(HX, 190, 150 * (1 - ease(4.75, 5.45, t) * 0.7)); cast(TX, 40 + 420 * age(t) ** 1.2, 90 + 420 * age(t), 0.12)
+    // The house. In the end two low walls and the chimney.
+    const HY = ridge[2](HX) + 6; const fall = ease(4.75, 5.45, t); const left = sx < HX
+    g.save(); g.translate(HX, HY); g.scale(1.22, 1.22)
+    const wall = (x0, x1, top, col, k, seed) => { g.fillStyle = tint(col, k); g.beginPath(); g.moveTo(x0, 4); for (let i = 0; i <= 8; i++) { const x = lerp(x0, x1, i / 8); const stump = -14 - 34 * noise(i * 0.9 + seed, seed); g.lineTo(x, lerp(top(x), stump, clamp(fall * 1.6 - 0.35, 0, 1))) } g.lineTo(x1, 4); g.fill() }
+    const old = ease(1, 4.2, t); const white = css(mix(rgb('#f4e6cc'), rgb('#b9a88e'), old)).match(/\d+/g).slice(0, 3).map((v) => (+v).toString(16).padStart(2, '0')).join('')
+    // Chimney first, it stands behind the roof.
+    g.fillStyle = tint('#9a5a48', left ? 0.8 : 1); g.fillRect(44, -168, 26, 170); g.fillStyle = tint('#6f4038'); g.fillRect(40, -174, 34, 9)
+    wall(-24, 88, () => -92, `#${white}`, left ? 0.72 : 1.02, 3); wall(-88, -22, (x) => -92 - 62 * (1 - Math.abs((x + 55) / 33)), `#${white}`, left ? 1.04 : 0.76, 7)
+    const roof = 1 - ease(0.05, 0.62, fall)
+    if (roof > 0) { const sag = fall * 60; g.globalAlpha = Math.min(1, roof * 1.6); g.fillStyle = tint('#b5523a', left ? 0.86 : 1.08); g.beginPath(); g.moveTo(-55, -162 + sag); g.lineTo(62, -162 + sag * 1.5); g.lineTo(100, -86 + sag * 0.5); g.lineTo(-18, -86 + sag * 0.3); g.fill(); g.strokeStyle = tint('#8a3c2c'); g.lineWidth = 9; g.beginPath(); g.moveTo(-96, -84); g.lineTo(-55, -162 + sag); g.lineTo(-16, -84 + sag * 0.3); g.stroke(); if (p.snow > 0.02) { g.fillStyle = css([244, 246, 255], dim, p.snow); g.beginPath(); g.moveTo(-57, -167); g.lineTo(63, -167); g.lineTo(98, -92); g.lineTo(-20, -92); g.fill() } g.globalAlpha = 1 }
+    // The brush in the walls and on the roof.
+    if (fall < 0.05) { const r = mulberry(12); for (let i = 0; i < 90; i++) { const q = r(); if (i < 46) { const v = r(); const x = lerp(-48, 56, q) + v * 36; const y = -154 + v * 64; g.strokeStyle = p.snow > 0.3 ? css([225, 230, 248], dim * (0.9 + r() * 0.2), 0.7) : tint('#b5523a', 0.78 + r() * 0.5); g.lineWidth = 5 + r() * 4; g.beginPath(); g.moveTo(x - 8, y - 5); g.lineTo(x + 5, y + 5); g.stroke() } else { const x = lerp(-80, 82, q); const y = -8 - r() * 74; g.strokeStyle = tint(`#${white}`, (x < -23 === left ? 1 : 0.76) * (0.93 + r() * 0.12)); g.lineWidth = 4 + r() * 5; g.beginPath(); g.moveTo(x - 7, y); g.lineTo(x + 7, y - 2); g.stroke() } } }
+    const open = 1 - ease(0.1, 0.45, fall); if (open > 0) {
+      g.globalAlpha = open; const lamp = clamp(p.dark * 1.7, 0, 1) * (1 - ease(4.86, 4.9, t)); const pane = lamp > 0.03 ? css(mix(rgb('#3a4a5a'), [255, 206, 112], lamp)) : tint('#4a5a68')
+      for (const x of [8, 48]) { g.fillStyle = tint('#fff4dc'); g.fillRect(x - 4, -70, 28, 34); g.fillStyle = pane; g.fillRect(x, -66, 20, 26); g.fillStyle = tint('#fff4dc'); g.fillRect(x + 9, -66, 2.5, 26) }
+      g.fillStyle = tint('#3f6d70'); g.fillRect(-66, -52, 22, 56)
+      if (lamp > 0.03) { const k = g.createRadialGradient(38, -52, 0, 38, -52, 130); k.addColorStop(0, `rgba(255,196,100,${0.5 * lamp})`); k.addColorStop(1, 'rgba(255,170,80,0)'); g.fillStyle = k; g.fillRect(-92, -182, 260, 260) } g.globalAlpha = 1
+    }
+    // Smoke in winter.
+    if (p.snow > 0.05) for (let i = 0; i < 16; i++) { const q = ((t * 0.55 + i / 16) % 1); g.fillStyle = css([236, 232, 240], 1, 0.34 * (1 - q) * p.snow); g.beginPath(); g.arc(57 + q * 130 + Math.sin(q * 7 + i) * 9, -182 - q * 150, 7 + q * 26, 0, TAU); g.fill() }
+    // What grows over it.
+    if (fall > 0.3) { const r = mulberry(4); for (let i = 0; i < 60; i++) { const k = ease(0.3 + r() * 0.5, 1, fall); const x = r() * 200 - 100; const y = 6 - r() * 26 * (1 - Math.abs(x) / 130); g.fillStyle = css(mix(p.leaf, p.sun, 0.25 * p.glow * r()), 0.72 + r() * 0.5); g.beginPath(); g.ellipse(x, y, (8 + r() * 9) * k, (5 + r() * 6) * k, r() * 3, 0, TAU); g.fill() } }
+    g.restore()
+
+    // The tree.
+    const TY = ridge[2](TX) + 4; const S = age(t); const bend = (y) => (Math.sin(t * 2.2 + y * 0.01) * 3 + p.rain * (26 + Math.sin(t * 13) * 9)) * (-y / 520) ** 1.5; const show = 2.2 + S * 5; const thick = lerp(2.4, 1, S ** 0.5)
+    const slim = S * lerp(0.5, 1, S ** 0.5); const X = (x, y) => TX + x * slim + bend(Math.min(0, y)) * S ** 0.6; const Y = (y) => TY + y * S ** 0.86
+    for (const l of limbs) { if (l.depth > show) continue; const w = l.w * S * thick; const lit = clamp((sx < TX ? -1 : 1) * (l.x2 - l.x) / 60, -1, 1) * 0.12; g.strokeStyle = css(mix(rgb('#5a4336'), p.low, 0.08), (0.95 + lit) * dim); g.lineWidth = Math.max(1.6, w); g.beginPath(); g.moveTo(X(l.x, l.y), Y(l.y)); g.quadraticCurveTo(X(l.cx, l.cy), Y(l.cy), X(l.x2, l.y2), Y(l.y2)); g.stroke(); if (p.snow > 0.1 && Math.abs(l.x2 - l.x) > Math.abs(l.y2 - l.y) * 0.6) { g.strokeStyle = css([246, 247, 255], 1, p.snow * 0.9); g.lineWidth = Math.max(1.2, w * 0.45); g.beginPath(); g.moveTo(X(l.x, l.y), Y(l.y) - w * 0.4); g.quadraticCurveTo(X(l.cx, l.cy), Y(l.cy) - w * 0.4, X(l.x2, l.y2), Y(l.y2) - w * 0.4); g.stroke() } }
+    if (p.leaves > 0.02) { const mid = [TX, TY - 400 * S]; const [ax, ay] = [sx - mid[0], sy - mid[1] - 160]; const m = Math.hypot(ax, ay) || 1; const [ux, uy] = [ax / m, ay / m]; const gold = mix(p.sun, [255, 205, 96], 0.6 * p.glow); const few = 0.035 + S * 1.15
+      for (const q of dabs) {
+        if (q.z > p.leaves || q.z > few) continue
+        const [x, y] = [X(q.x, q.y), Y(q.y)]; const side = clamp((q.x * ux + (q.y + 400) * uy) / 270, -1, 1); const face = q.nx * ux + q.ny * uy
+        const l = clamp(0.5 + side * 0.34 + face * 0.42 - q.ny * 0.16, 0, 1); let c = mix(mix(p.leaf, p.shade, 0.18), p.leaf, l); c = mix(c, gold, l ** 1.8 * (0.16 + 0.62 * p.glow))
+        g.fillStyle = css(c, q.k * lerp(0.5, 1.08, l) * lerp(1, 0.86, p.dark) + f * 0.4 * l, 0.96); const r = q.r * S ** 0.66 * lerp(1.7, 1, S); g.beginPath(); g.ellipse(x + Math.sin(t * 6 + q.z * 40) * 1.4, y, r, r * 0.6, q.a, 0, TAU); g.fill()
+      } }
+
+    { const r = mulberry(9); const w = 12 + 34 * S; for (let i = 0; i < 26; i++) { const x = TX + (r() - 0.5) * 2.4 * w; g.strokeStyle = css(p.near, 0.78 + r() * 0.34); g.lineWidth = 3 + r() * 5; g.beginPath(); g.moveTo(x, TY + 12); g.lineTo(x + (r() - 0.5) * 14, TY + 4 - r() * 20 * (0.4 + S)); g.stroke() } }
+
+    // Year 1: two people and a tree that reaches to their knees.
+    const move = 1 - ease(0.8, 1.05, t); const on = (x) => ridge[2](x) + 5
+    if (move > 0) { g.globalAlpha = move; soul(g, TX - 62, on(TX - 62), 92, { coat: '#3f5f86', lean: 0.1 + 0.05 * Math.sin(t * 3), dim }); g.strokeStyle = tint('#7a5236'); g.lineWidth = 4; g.beginPath(); g.moveTo(TX - 40, on(TX) - 74); g.lineTo(TX - 32, on(TX) + 2); g.stroke(); soul(g, TX + 60, on(TX + 60), 84, { coat: '#c8553d', hair: '#7a3b22', dim, lean: -0.05 }); g.fillStyle = tint('#8a5a34'); g.fillRect(HX + 150, on(HX + 150) - 30, 44, 30); g.fillStyle = tint('#5f3c22'); g.fillRect(HX + 150, on(HX + 150) - 18, 44, 4); g.globalAlpha = 1 }
+    // Year 9 to 14: washing in the wind, and a kite.
+    const play = ease(1.05, 1.25, t) * (1 - ease(2.15, 2.4, t))
+    if (play > 0) {
+      g.globalAlpha = play; const [a, b] = [HX + 112, TX - 96]; g.strokeStyle = tint('#6a5040'); g.lineWidth = 6; g.beginPath(); g.moveTo(b, on(b)); g.lineTo(b, on(b) - 92); g.stroke(); g.strokeStyle = tint('#f4efe2'); g.lineWidth = 2.5; g.beginPath(); g.moveTo(a, on(a) - 88); g.quadraticCurveTo((a + b) / 2, on(b) - 70, b, on(b) - 88); g.stroke()
+      ;['#ffffff', '#f4c9b0', '#ffffff', '#9cc3dd'].forEach((c, i) => { const x = lerp(a, b, 0.14 + i * 0.2); const y = on(b) - 82 + 7 * Math.sin((0.2 + i * 0.2) * 3); const w = 38; const u = (k) => Math.sin(t * 9 + i * 1.7 + k * 2) * 6 * k; g.fillStyle = tint(c, 1.04); g.beginPath(); g.moveTo(x, y); g.lineTo(x + w, y + 1); g.quadraticCurveTo(x + w + 8 + u(0.6), y + 24, x + w + 13 + u(1), y + 48); g.lineTo(x + 12 + u(1.1), y + 50); g.quadraticCurveTo(x + 6 + u(0.7), y + 24, x, y); g.fill() })
+      const kid = lerp(880, 950, ease(1.1, 2.4, t)); const [kx, ky] = [800 + Math.sin(t * 2.1) * 60, 640 - 60 * Math.sin(t * 1.4)]; soul(g, kid, on(kid), 66, { coat: '#e8b23a', step: t * 15, up: 0.9, dim, lean: 0.12 })
+      g.strokeStyle = 'rgba(255,255,255,.75)'; g.lineWidth = 2; g.beginPath(); g.moveTo(kid - 10, on(kid) - 66); g.quadraticCurveTo(kid + 30, (ky + on(kid)) / 2 + 80, kx, ky); g.stroke()
+      g.save(); g.translate(kx, ky); g.rotate(0.35 + Math.sin(t * 5) * 0.15); g.fillStyle = '#e2452f'; g.beginPath(); g.moveTo(0, -46); g.lineTo(30, -6); g.lineTo(0, 48); g.lineTo(-30, -6); g.fill(); g.fillStyle = '#ffd25a'; g.beginPath(); g.moveTo(0, -46); g.lineTo(30, -6); g.lineTo(0, -6); g.fill(); g.beginPath(); g.moveTo(0, 48); g.lineTo(-30, -6); g.lineTo(0, -6); g.fill(); g.strokeStyle = '#e2452f'; g.lineWidth = 3; g.beginPath(); g.moveTo(0, 48); for (let i = 1; i <= 8; i++) g.lineTo(Math.sin(t * 9 - i * 0.9) * 9, 48 + i * 13); g.stroke(); g.restore(); g.globalAlpha = 1
+    }
+    // Year 46: one of them, on the bench under the bare tree.
+    const alone = ease(3.35, 3.6, t) * (1 - ease(4.25, 4.5, t))
+    if (alone > 0) { const x = TX - 150; const y = on(x); g.globalAlpha = alone; g.strokeStyle = tint('#5a4336'); g.lineWidth = 6; g.beginPath(); g.moveTo(x - 34, y - 24); g.lineTo(x + 34, y - 24); g.moveTo(x - 26, y - 24); g.lineTo(x - 26, y); g.moveTo(x + 26, y - 24); g.lineTo(x + 26, y); g.stroke(); soul(g, x - 4, y + 5, 82, { coat: '#c8553d', hair: '#e9e6ec', sit: 1, dim, lean: 0.06 }); g.globalAlpha = 1 }
+    // Year 100: somebody small hangs a swing on the largest bough.
+    const back = ease(5.45, 5.8, t)
+    if (back > 0) {
+      const [bx, by] = [X(BOUGH.x2 + 34, BOUGH.y2), Y(BOUGH.y2) + 14]; const a = Math.sin((t - 5.55) * 3.1) * 0.5; const l = on(bx) - by - 36; const [px, py] = [bx - Math.sin(a) * l, by + Math.cos(a) * l]
+      g.globalAlpha = back; g.strokeStyle = tint('#4a382e'); g.lineWidth = 3; for (const o of [-12, 12]) { g.beginPath(); g.moveTo(bx + o, by); g.lineTo(px + o * Math.cos(a), py + o * Math.sin(a)); g.stroke() }
+      g.save(); g.translate(px, py); g.rotate(a); g.fillStyle = tint('#4a382e'); g.fillRect(-23, -2, 46, 7); g.restore(); soul(g, px, py + 31, 86, { coat: '#d8402c', hair: '#4a2c1c', sit: 1, up: 0.55, lean: a * 1.1, dim }); g.globalAlpha = 1
+      for (let i = 0; i < 7; i++) { const q = t - 5.6 - i * 0.05; const [x, y] = [90 + q * (190 + i * 9) + i * 36, 700 - q * 60 - Math.sin(i * 2.3) * 44]; const w = Math.sin(t * 13 + i) * 9; g.strokeStyle = css(rgb('#4a4252'), 1, back); g.lineWidth = 3.4; g.beginPath(); g.moveTo(x - 15, y - w); g.quadraticCurveTo(x - 5, y - 4, x, y); g.quadraticCurveTo(x + 5, y - 4, x + 15, y - w); g.stroke() }
+    }
+  })
+
+  // ---- the air in front: rain, snow, and rays in the end -----------------------------------------------------------------------------
+  const ra = mulberry(77); const drops = Array.from({ length: 420 }, () => [ra(), ra(), 0.4 + ra() * 0.6, ra() * 6])
+  s.canvas('.air', (g, t) => {
+    const p = now(t); const [sx, sy] = p.at; g.lineCap = 'round'
+    if (p.rain > 0.02) for (const [a, b, z, c] of drops) { const y = ((b * 2100 + t * 2600 * z) % 2100) - 100; const x = ((a * 1500 + y * -0.32 + c * 40) % 1500 + 1500) % 1500 - 200; g.strokeStyle = `rgba(214,226,232,${0.6 * z * p.rain})`; g.lineWidth = 3.4 * z; g.beginPath(); g.moveTo(x, y); g.lineTo(x - 30 * z, y + 92 * z); g.stroke() }
+    if (p.snow > 0.02) { for (const [a, b, z, c] of drops) { const y = (b * 2000 + t * 210 * z) % 2000 - 40; const x = ((a * 1200 + t * 70 * z + Math.sin(t * 1.7 + c) * 24) % 1200) - 60; g.fillStyle = `rgba(255,255,255,${0.85 * z * p.snow})`; g.beginPath(); g.arc(x, y, 5.4 * z * z + 1, 0, TAU); g.fill() } }
+    const ray = ease(5.35, 6, t); if (ray > 0) { g.globalCompositeOperation = 'lighter'; for (let i = 0; i < 13; i++) { const a = -2.9 + i * 0.235 + Math.sin(i * 7.3) * 0.08; const w = 0.022 + 0.03 * noise(i * 1.7, t * 0.5); const k = g.createRadialGradient(sx, sy, 40, sx, sy, 1150); k.addColorStop(0, `rgba(255,226,150,${0.17 * ray})`); k.addColorStop(1, 'rgba(255,210,130,0)'); g.fillStyle = k; g.beginPath(); g.moveTo(sx, sy); g.lineTo(sx + Math.cos(a - w) * 1300, sy + Math.sin(a - w) * 1300); g.lineTo(sx + Math.cos(a + w) * 1300, sy + Math.sin(a + w) * 1300); g.fill() } g.globalCompositeOperation = 'source-over' }
+  })
+
+  // ---- the relief of the paint, once ----------------------------------------------------------------------------------------------------
+  { const c = s.$('.linen'); c.width = 1080; c.height = 1920; const g = c.getContext('2d'); const r = mulberry(3); g.lineCap = 'round'; for (let i = 0; i < 26000; i++) { const [x, y] = [r() * 1100 - 10, r() * 1920]; const a = y < HOR ? (noise(x / 240, y / 170) - 0.5) * 1.7 * clamp((HOR - y) / HOR + 0.15, 0, 1) : (r() - 0.5) * 0.5; const l = 10 + r() * 38; g.strokeStyle = r() < 0.5 ? 'rgba(255,255,255,.06)' : 'rgba(20,20,45,.055)'; g.lineWidth = 0.8 + r() * 1.6; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); g.stroke() } }
+
+  const label = s.$('.year'); s.onFrame((t) => { const [a, b, q] = key(YEARS, t); label.textContent = `Year ${Math.round(lerp(a[1], b[1], q))}` })
+  s.camera({ zoom: 1.035 }, { at: 0, dur: D, ease: 'none' })
+  s.hit('a spade in the ground, birds', 0.3); s.hit('washing flaps in the wind', 1.3); s.hit('thunder over the hill', 2.66); s.hit('a light switch, the last window goes dark', 4.88); s.hit('the ropes of a swing creak', 5.9)
+  s.check('the last window is lit in the night, under turning stars', 4.7)
+  s.check('a child swings on the great tree, the house is two low walls and a chimney', 6.4)
+})
+</script>

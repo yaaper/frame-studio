@@ -1,0 +1,110 @@
+<style>
+.frame{background:#2b2723}
+.sheet{position:absolute;inset:0}
+.paper,.type,.photo,.wear{position:absolute;left:0;top:0;width:1080px;height:1920px}
+.photo{left:40px;top:712px;width:1000px;height:722px}
+.type,.photo,.wear{mix-blend-mode:multiply}
+</style>
+<div class="frame" data-scene="scene-001">
+  <div class="sheet" data-depth="1"><canvas class="paper" data-el="paper"></canvas><canvas class="paper late"></canvas><canvas class="photo" data-el="photograph"></canvas><canvas class="type" data-el="headline"></canvas><canvas class="wear"></canvas></div>
+</div>
+<script>
+RM.scene('scene-001', (s) => {
+  const { tl, D } = s
+  const { lerp, clamp, smooth, mulberry } = s.util
+  s.step(12)
+  const INK = '#1d1a18'; const CRACK = 2.35; const DOWN = 3.0; const NEXT = 4.0; const BITE = 5.65
+  // ---- the photograph: printed dots, and it is alive ----
+  const m = s.model('.photo', { light: 'studio', blur: 0, sun: { from: [-5, 5.5, 5], power: 2.7, soft: 0.03, reach: 5, around: [-1, -0.5, 0] }, camera: { look: [0.02, -0.4, 0], far: 17, turn: 0, up: 1, fov: 12.4 }, world: { fill: 0.5, glow: 0, edges: 0.25, grain: 0, corners: 0.9, print: 7, whole: true, hard: 1.25, paper: '#ffffff', dark: INK, back: ['#b4b0a8', '#efece4'], horizon: [0.25, 0.7] } })
+  const { limb, egg, sum, skin, body } = m
+  const man = { id: 'crull', x: -1.12, y: -0.12, age: 54, width: 1.05, jaw: 0.75, chin: 0.6, cheeks: 0.8, nose: 0.65, brows: 0.8, lips: 0.4, eyes: 1.1, bend: 0.5, hair: 'short', hairColor: '#2e2620', beard: 'handlebar', collar: 'suit', coat: '#3a3a3e', shirt: '#fbf7ee', tie: '#2a2622', skin: '#ecd3b8', cell: 0.026 }
+  const proud = m.head({ ...man, name: 'engineer', hat: 'bowler', hatColor: '#2b2927', bandColor: '#6b655c', recede: 0.3, mouths: [[0, 0.8], [0, 0], [0.3, 0]] })
+  const sorry = m.head({ ...man, hat: 'none', recede: 0.7, mouths: [[0, 0], [0.22, 0], [0, -0.5]] })
+  // He is very sure of himself.
+  Object.assign(proud.node, { turn: 16, tip: -2 }); Object.assign(proud.state, { lids: 0.85, brow: 0.15, lookX: -0.35 })
+  proud.blink(0.55); tl.to(proud.node, { tip: -8, turn: 10, duration: 0.45, ease: 'power2.inOut' }, 0.75); tl.to(proud.node, { lean: 3, duration: 0.5, ease: 'sine.inOut' }, 1.3); proud.to({ brow: 0.6, lids: 0.6 }, { at: 1.0, dur: 0.3 }); proud.to({ brow: 0.2, lids: 0.9 }, { at: 1.8, dur: 0.3 })
+  // He hears it. First the eyes, then the smile, then the head.
+  proud.to({ lookX: 0.95, lids: 1.15 }, { at: CRACK + 0.22, dur: 0.09 }); proud.say([[CRACK + 0.42, 0, 0], [DOWN + 0.35, 0.3]]); tl.to(proud.node, { turn: 60, tip: 0, lean: 0, duration: 0.38, ease: 'power2.inOut' }, CRACK + 0.5); proud.to({ brow: 1, sad: 0.4 }, { at: CRACK + 0.45, dur: 0.2 }); tl.to(proud.base, { x: -1.18, duration: 0.3 }, CRACK + 0.5)
+  // ---- the bridge: three spans of iron on two stone piers ----
+  const far = m.group({ x: 4.2, y: -2.1, z: -26, turn: -16, grow: 1 }); const iron = { color: '#4b4a48', stuff: 'plain', shadow: false }
+  const bar = (g, a, b, r = 0.055) => m.tube({ ...iron, in: g, points: [[...a, 0], [...b, 0]], r, bend: false, sides: 6 })
+  const span = (g, from, to, whole = 9) => { const n = 9; const y = (i) => 1.15 + 0.95 * Math.sin((i / n) * Math.PI); for (const z of [-0.5, 0.5]) { const q = m.group({ in: g, z }); for (let i = from; i < to; i++) { bar(q, [i, 0.1], [i + 1, 0.1], 0.09); if (i > 0 && i < n - 1) bar(q, [i, y(i)], [i + 1, y(i + 1)], 0.085); if (i > 0) { bar(q, [i, 0.1], [i, y(i)]); if (i < n - 1) bar(q, i < n / 2 ? [i, y(i)] : [i, 0.1], i < n / 2 ? [i + 1, 0.1] : [i + 1, y(i + 1)]) } if (i === 0) bar(q, [0, 0.1], [1, y(1)], 0.085); if (i === n - 1) bar(q, [n - 1, y(n - 1)], [n, 0.1], 0.085) } } m.box({ ...iron, in: g, w: to - from, h: 0.12, d: 1.15, x: (from + to) / 2, y: 0.12, color: '#6b6a66' }); void whole }
+  const [left, right] = [m.group({ in: far, x: -13.5, y: 3.4 }), m.group({ in: far, x: 4.5, y: 3.4 })]; span(left, 0, 9); span(right, 0, 9)
+  const [a1, a2] = [m.group({ in: far, x: -4.5, y: 3.4, pivot: [0, 0.1, 0] }), m.group({ in: far, x: -4.5, y: 3.4, pivot: [9, 0.1, 0] })]; span(a1, 0, 5); span(a2, 5, 9)
+  for (const x of [-4.5, 4.5]) { m.turned({ in: far, sides: 4, crease: 10, turn: 45, x, y: -1.2, profile: [[1.15, 0], [0.8, 4.4], [0.95, 4.42], [0.95, 4.65], [0, 4.65]], color: '#9a958a', shadow: false }) }
+  m.box({ w: 90, h: 0.2, d: 40, x: 0, y: -3.4, z: -28, color: '#4a4844', rough: 0.5, shadow: false, wide: true }); for (const [x, z, w, h] of [[-12, -52, 24, 3.4], [20, -56, 32, 2.6]]) m.ball({ r: 1, x, y: -3.4, z, sx: w, sy: h, sz: 4, color: '#77746c', shadow: false, wide: true })
+  const fall = { sag: 0, a: 0, b: 0, y1: 0, y2: 0 }
+  tl.to(fall, { sag: 1, duration: 0.45, ease: 'power2.in' }, CRACK - 0.45); tl.to(fall, { a: -58, duration: 0.62, ease: 'power2.in' }, CRACK); tl.to(fall, { b: 66, duration: 0.55, ease: 'power2.in' }, CRACK + 0.08); tl.to(fall, { y1: -1.6, duration: 0.3, ease: 'power2.in' }, DOWN - 0.1); tl.to(fall, { y2: -2.2, duration: 0.35, ease: 'power2.in' }, DOWN - 0.12)
+  // Water that is thrown up falls back by its own weight. Everything here is measured in the bridge's own size.
+  const r = mulberry(4117); const jets = Array.from({ length: 26 }, (_, i) => ({ n: m.turned({ in: far, profile: [[0.42, 0], [0.24, 0.4], [0.15, 0.75], [0.17, 0.9], [0.1, 0.97], [0, 1]], sides: 12, crease: 80, color: '#f6f3ec', shadow: false }), x: (i / 25 - 0.5) * 7.4 + (r() - 0.5) * 0.5, z: (r() - 0.5) * 1.6 + 0.9, h: (1.2 + r() * 2.6) * Math.cos((i / 25 - 0.5) * 2.7) + 0.5, late: r() * 0.12 }))
+  const drops = Array.from({ length: 80 }, () => { const a = (r() - 0.5) * 1.9; const v = 5 + r() * 5.5; return { n: m.ball({ in: far, r: 0.07 + r() ** 2 * 0.17, sides: 8, color: '#f6f3ec', shadow: false }), x: (r() - 0.5) * 6, vx: Math.sin(a) * v * 0.5, vy: Math.cos(a) * v, z: 1 + r() * 1.5, late: r() * 0.15 } })
+
+  // ---- the hat, and what is left of it ----
+  const hatShape = (bites) => skin(`hat ${bites}`, (x, y, z) => { const q = Math.hypot(x, z / 1.14); let v = Math.max(egg([0, 0.24, 0], [0.8, 0.6, 0.92])(x, y, z), -y); v = m.melt(v, Math.max(Math.abs(y - 0.02 - 0.1 * Math.max(0, q - 0.86) * 4) - 0.026, (q - 1.12) * 0.9), 0.05); const teeth = [[-1.1, 0.12, 0.2], [-1.12, -0.2, 0.19], ...(bites > 1 ? [[-0.92, 0.0, 0.21], [-1.0, 0.4, 0.23], [-1.04, -0.5, 0.22], [-0.8, 0.26, 0.2], [-0.76, -0.2, 0.2], [-0.86, -0.42, 0.18]] : [])]; for (const [a, b, c] of teeth) v = Math.max(v, c - Math.hypot(x - a, z - b)); return v }, [-1.25, -0.1, -1.4], [1.25, 0.95, 1.4], 0.032, (x, y, z) => (y > 0.03 && y < 0.24 && Math.hypot(x, z / 1.14) > 0.7 && Math.hypot(x, z / 1.14) < 0.85 ? [0.25, 0.23, 0.2] : [1, 1, 1]))
+  const meal = m.group({ in: sorry.base, x: 1.02, y: -1.0, z: 1.05, turn: 12, tip: 62, lean: -10, grow: 0.86 }); const hats = [1, 2].map((n) => body(hatShape(n), { in: meal, color: '#5d5850', stuff: 'cloth' }))
+  // His hand on the far side of the brim.
+  const hand = m.group({ in: meal, x: 1.02, y: 0.02, z: 0.42, turn: -24 }); body(skin('eating hand', sum([egg([0.3, -0.12, 0], [0.27, 0.13, 0.26]), ...[-0.19, -0.065, 0.06, 0.18].flatMap((z, i) => [limb([0.18, 0.02, z], [0.06, 0.22, z * 1.05], 0.075, 0.07), limb([0.06, 0.22, z * 1.05], [-0.22 - (i % 3 ? 0.08 : 0), 0.17, z * 1.05], 0.07, 0.058)]), limb([0.5, -0.2, 0], [1.3, -0.9, 0.1], 0.2, 0.24)], 0.05), [-0.4, -1.3, -0.5], [1.7, 0.3, 0.5], 0.03), { in: hand, color: man.skin, stuff: 'skin' }); body(skin('cuff', limb([0.86, -0.52, 0.04], [1.7, -1.3, 0.16], 0.3, 0.36), [0.4, -1.8, -0.4], [2.2, 0, 0.7], 0.05), { in: hand, color: man.coat, stuff: 'cloth' })
+  Object.assign(sorry.node, { turn: 8, tip: 3 }); Object.assign(sorry.state, { lids: 0.95, sad: 0.9, brow: 0.5, lookX: -0.15 })
+  const jaw = []; for (let t = NEXT + 0.35; t < BITE - 0.25; t += 0.17) jaw.push([t, jaw.length % 2 ? 0 : 0.22]); jaw.push([BITE - 0.14, 0.22], [BITE, 0]); for (let t = BITE + 0.25; t < D; t += 0.17) jaw.push([t, jaw.length % 2 ? 0 : 0.22]); sorry.say(jaw, 0.05)
+  sorry.blink(4.85); tl.to(meal, { x: 0.86, y: -0.86, duration: 0.14, ease: 'power2.in' }, BITE - 0.14); tl.to(meal, { x: 1.06, y: -1.04, duration: 0.2, ease: 'power2.out' }, BITE + 0.06); tl.to(sorry.node, { tip: 7, duration: 0.12, ease: 'power2.in' }, BITE - 0.12); tl.to(sorry.node, { tip: 1, turn: 3, duration: 0.3, ease: 'power2.out' }, BITE + 0.06); sorry.to({ lookX: 0.8, lookY: -0.6 }, { at: BITE - 0.5, dur: 0.12 }); sorry.to({ lookX: -0.2, lookY: 0, sad: 1 }, { at: BITE + 0.3, dur: 0.14 })
+  m.each((t) => {
+    const later = t >= NEXT + 0.12; proud.base.show = later ? 0 : 1; sorry.base.show = later ? 1 : 0; hats[0].show = t < BITE ? 1 : 0; hats[1].show = t < BITE ? 0 : 1
+    const e = t > CRACK - 0.45 && t < CRACK ? Math.sin(t * 60) * 0.03 : 0
+    Object.assign(a1, { lean: -4 * fall.sag + fall.a + e * 20, y: 3.4 + fall.y1 }); Object.assign(a2, { lean: 5 * fall.sag + fall.b - e * 20, y: 3.4 + fall.y2 })
+    for (const p of jets) { const c = (t - DOWN + 0.1 - p.late) / 0.95; p.n.show = c > 0 && c < 1 && !later ? 1 : 0; Object.assign(p.n, { x: p.x * (1 + 0.25 * Math.max(0, c)), y: -1.35, z: p.z, sy: Math.max(0.02, p.h * Math.sin(Math.PI * clamp(c)) ** 0.7), lean: -p.x * 5 }) }
+    for (const p of drops) { const c = t - DOWN + 0.08 - p.late; const y = p.vy * c - 8 * c * c; p.n.show = c > 0 && y > -0.2 && !later ? 1 : 0; Object.assign(p.n, { x: p.x + p.vx * c, y: -1.3 + y, z: p.z }) }
+  })
+
+  // ---- the sheet: paper, rules, columns, and the other side that shines through ----
+  const Z = 1.25; const seeds = mulberry(8); const grid = Float32Array.from({ length: 65536 }, () => seeds()); const noise = (x, y) => { const [i, j] = [Math.floor(x), Math.floor(y)]; const [u, v] = [smooth(x - i), smooth(y - j)]; const g = (a, b) => grid[((b & 255) << 8) | (a & 255)]; return lerp(lerp(g(i, j), g(i + 1, j), u), lerp(g(i, j + 1), g(i + 1, j + 1), u), v) }
+  const own = (q, w, h) => { const c = typeof q === 'string' ? s.$(q) : q; c.width = w; c.height = h; return c.getContext('2d') }; const spare = (w, h) => { const c = s.$('.wear').cloneNode(); return [c, own(c, w, h)] }
+  const STORY = 'The new bridge over the Salt was opened to the public yesterday at noon in fine weather and with a brass band. The chief engineer, Mr. Crull, crossed it twice on foot, once in each direction, and told those present that it would stand for a hundred years. Asked by a fisherman what the humming was, he replied that iron likes to sing. The mayor spoke for forty minutes. A goat was the first animal to use the bridge and turned back halfway. The iron was brought from the north on eleven barges, of which ten arrived. The painters will return on Friday to finish the side that cannot be seen from the town. The toll is one penny for persons, two for a cart, and nothing for the clergy. The old ferry has been sold to a gentleman who wishes to keep hens in it. The ferryman was not present. He told our reporter that he would wait. '
+  const AFTER = 'The new bridge over the Salt fell into the Salt yesterday afternoon, in fine weather and without a brass band. Nobody was on it. The chief engineer, Mr. Crull, was being photographed at the time and heard it before he saw it. He has kept his word, and began with the brim. It may take him until Sunday. The mayor will not speak. The painters have been told to stay at home. Of the iron, a part can be seen at low water. The goat is in good health and was not surprised. The old ferry goes again from this morning, every half hour, one penny for persons. The hens have been asked to leave. The ferryman says that he had left the engine warm. '
+  const MORE = 'A grey glove, left hand, was found on the pier and may be fetched at the harbour office by anybody who can show the right one. High water at four minutes past six and again at half past six in the evening. The wind will blow from the west and later from everywhere. The choir has a cold. Mr. Dunning sells umbrellas, also mended ones. The clock of the town hall is right again, twice a day. Wanted: a quiet lodger who does not play the horn. Lost: one horn. The museum is closed until the whale has been moved. Eggs are dearer. The lamp on the north quay is lit once more and moths are asked to keep away. '
+  const column = (g, words, x, y, w, to, size, from = 0) => { g.font = `400 ${size}px "Reel Serif"`; g.textAlign = 'left'; const l = words.trim().split(' '); let i = from; const gap = g.measureText(' ').width; while (y < to) { const row = []; let wide = 0; while (true) { const q = l[i % l.length]; const b = g.measureText(q).width; if (row.length && wide + b + gap * row.length > w) break; row.push([q, b]); wide += b; i++ } const space = (w - wide) / Math.max(1, row.length - 1); let u = x; for (const [q, b] of row) { g.fillText(q, u, y); u += b + space } y += size * 1.2 } return i }
+  {
+    const [low, l] = spare(360, 640); const pic = l.createImageData(360, 640)
+    for (let y = 0; y < 640; y++) for (let x = 0; x < 360; x++) { const [a, b] = [x * 3, y * 3]; const e = Math.max(Math.abs(a - 540) / 540, Math.abs(b - 960) / 960); const v = 1 - 0.13 * smooth(clamp((e - 0.8) / 0.2)) + (noise(a * 0.007, b * 0.006) - 0.5) * 0.07 + (noise(a * 0.5, b * 0.35) - 0.5) * 0.06; const i = (y * 360 + x) * 4; pic.data[i] = 224 * v; pic.data[i + 1] = 214 * v; pic.data[i + 2] = 193 * v; pic.data[i + 3] = 255 }
+    l.putImageData(pic, 0, 0)
+    for (const [sheet, heads, story] of [['.paper', ['THE OPENING', 'A FINE DAY'], STORY], ['.late', ['HOW IT FELL', 'THE FERRY'], AFTER]]) {
+    const g = own(sheet, 1080 * Z, 1920 * Z); g.imageSmoothingQuality = 'high'; g.drawImage(low, 0, 0, 1080 * Z, 1920 * Z); g.scale(Z, Z); g.translate(0, 30)
+    // The other side of the sheet.
+    g.save(); g.translate(1080, 0); g.scale(-1, 1); g.fillStyle = 'rgba(50,44,38,.075)'; let i = 0; for (let c = 0; c < 4; c++) i = column(g, MORE, 60 + c * 246, 330, 222, 1880, 26, i); g.font = '400 210px "Reel Poster"'; g.fillStyle = 'rgba(50,44,38,.05)'; g.fillText('HERRING', 70, 1850, 940); g.restore()
+    // Rules and small type.
+    g.fillStyle = g.strokeStyle = INK; const rule = (y, h, x = 40, w = 1000) => g.fillRect(x, y, w, h); rule(206, 5); rule(215, 1.6); rule(266, 1.6); rule(273, 1.6)
+    const cols = [40, 294, 548, 802]; let n = 0; const y0 = 1486
+    const title = (w, c) => { g.font = '700 30px "Reel Wide"'; g.fontStretch = 'condensed'; g.textAlign = 'center'; g.fillText(w, cols[c] + 119, y0 + 6, 226) }
+    title(heads[0], 0); title(heads[1], 1); title('TIDE & WIND', 2); title('LOST & FOUND', 3); for (let c = 0; c < 4; c++) rule(y0 + 20, 1.6, cols[c] + 78, 82)
+    n = column(g, story, cols[0], y0 + 54, 238, 1878, 25); column(g, story, cols[1], y0 + 54, 238, 1878, 25, n); column(g, MORE, cols[2], y0 + 54, 238, 1878, 25, 28); column(g, MORE, cols[3], y0 + 54, 238, 1878, 25, 0); for (let c = 1; c < 4; c++) rule(1456, 464, cols[c] - 9, 1.4)
+    g.lineWidth = 2.4; g.strokeRect(38, 680, 1004, 726)
+    }
+    tl.set('.late', { opacity: 0 }, 0); tl.set('.late', { opacity: 1 }, NEXT + 0.12)
+    // Folds: once across, once down.
+    const o = own('.wear', 1080, 1920); o.fillStyle = '#fff'; o.fillRect(0, 0, 1080, 1920); const fold = (x0, y0f, w, h, down) => { const f = down ? o.createLinearGradient(x0 - 46, 0, x0 + 46, 0) : o.createLinearGradient(0, y0f - 60, 0, y0f + 60); f.addColorStop(0, 'rgba(70,58,44,0)'); f.addColorStop(0.47, 'rgba(70,58,44,.1)'); f.addColorStop(0.5, 'rgba(70,58,44,.34)'); f.addColorStop(0.52, 'rgba(255,255,255,0)'); f.addColorStop(1, 'rgba(255,255,255,0)'); o.fillStyle = f; if (down) o.fillRect(x0 - 46, 0, 92, 1920); else o.fillRect(0, y0f - 60, 1080, 120) }
+    fold(0, 698, 0, 0, false); fold(556, 0, 0, 0, true); const w = o.createLinearGradient(0, 698, 0, 1270); w.addColorStop(0, 'rgba(90,76,56,.17)'); w.addColorStop(1, 'rgba(90,76,56,0)'); o.fillStyle = w; o.fillRect(0, 698, 1080, 600)
+  }
+
+  // ---- the type: every letter is a block of lead that is taken out and set anew ----
+  const [holes, hg] = spare(270, 480); { const p = hg.createImageData(270, 480); for (let i = 0; i < 129600; i++) { const [x, y] = [i % 270, Math.floor(i / 270)]; p.data[i * 4 + 3] = 255 * clamp((noise(x * 0.9, y * 0.9) * 0.6 + noise(x * 0.16, y * 0.16) * 0.55 - 0.78) * 3.2) } hg.putImageData(p, 0, 0) }
+  const glyph = (g, c, x, y, w, h) => { g.save(); g.font = '400 400px "Reel Poster"'; g.textAlign = 'left'; g.textBaseline = 'alphabetic'; const q = g.measureText(c); g.translate(x, y); g.scale(w / (q.actualBoundingBoxLeft + q.actualBoundingBoxRight), h / (q.actualBoundingBoxAscent + q.actualBoundingBoxDescent)); g.fillText(c, q.actualBoundingBoxLeft, q.actualBoundingBoxAscent); g.restore() }
+  const row = (g, word, x, w) => { g.font = '400 400px "Reel Poster"'; const l = Array.from(word).map((c) => { if (c === ' ') return 0.16; const q = g.measureText(c); return (q.actualBoundingBoxLeft + q.actualBoundingBoxRight) / 400 }); const gap = 0.024; const k = w / (l.reduce((a, b) => a + b, 0) + gap * (l.length - 1)); let u = x; return l.map((v) => { const o = [u, v * k]; u += (v + gap) * k; return o }) }
+  const SET = [4.28, 4.43, 4.58, 4.73]; const NEWS = NEXT + 1.0
+  s.canvas('.type', (g, t) => {
+    g.save(); g.translate(0, 30); g.fillStyle = INK; const late = t >= NEXT + 0.12
+    g.font = '400 136px "Reel Serif"'; g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.save(); g.translate(540, 188); g.scale(1000 / g.measureText('The Saltmere Courier').width, 1); g.fillText('The Saltmere Courier', 0, 0); g.restore()
+    g.font = '600 27px "Reel Wide"'; g.textAlign = 'left'; g.fillText(late ? 'Wednesday, October 9' : 'Tuesday, October 8', 42, 251); g.textAlign = 'center'; g.fillText(late ? 'No. 4118' : 'No. 4117', 540, 251); g.textAlign = 'right'; g.fillText('One Penny', 1038, 251)
+    const [y1, y2, h] = [294, 438, 128]; const first = row(g, 'BRIDGE', 42, 996); Array.from('BRIDGE').forEach((c, i) => glyph(g, c, first[i][0], y1 + (i % 2), first[i][1], h))
+    const [a, b] = [row(g, 'IS SAFE.', 42, 996), row(g, 'IS GONE.', 42, 996)]; const at = late ? b : a
+    Array.from('IS').forEach((c, i) => glyph(g, c, at[i][0], y2, at[i][1], h)); glyph(g, '.', at[7][0], y2 + h - at[7][1], at[7][1], at[7][1])
+    Array.from('SAFE').forEach((c, i) => { const out = NEXT - 0.06 + i * 0.06; const k = clamp((t - out) / 0.16); if (k < 1) { g.save(); g.translate(a[i + 3][0] + a[i + 3][1] / 2, y2 + h / 2 + k * k * 420); g.rotate(k * (i % 2 ? 0.7 : -0.5)); g.globalAlpha = 1 - k * k; glyph(g, c, -a[i + 3][1] / 2, -h / 2, a[i + 3][1], h); g.restore() } })
+    Array.from('GONE').forEach((c, i) => { const k = clamp((t - SET[i] + 0.12) / 0.12); if (k <= 0) return; const e = 1 + (1 - k) * 0.7; g.save(); g.translate(b[i + 3][0] + b[i + 3][1] / 2, y2 + h / 2 + [2, -2, 3, 0][i]); g.rotate([-0.012, 0.01, -0.006, 0.014][i]); g.scale(e, e); g.globalAlpha = 0.35 + 0.65 * k; glyph(g, c, -b[i + 3][1] / 2, -h / 2, b[i + 3][1], h); g.restore() })
+    const line = t >= NEWS ? ['NOBODY HURT.', 'ENGINEER ASKS FOR SALT.'] : t < NEXT ? ['“IF IT FALLS, I WILL EAT MY HAT,”', 'SAYS ENGINEER.'] : null
+    if (line) { g.save(); g.textAlign = 'center'; line.forEach((w, i) => { g.font = '700 44px "Reel Wide"'; const q = g.measureText(w).width; g.save(); g.translate(540, i ? 658 : 611); g.scale(Math.min(1, 940 / q) * 0.96, 1); g.fillText(w, 0, 0); g.restore() }); g.restore() }
+    g.font = '400 32px "Reel Serif"'; g.textAlign = 'left'; g.save(); g.translate(42, 1433); g.transform(1, 0, -0.16, 1, 0, 0); g.fillText(late ? 'Mr. Crull at breakfast this morning.' : 'Mr. Crull, who built it.', 0, 0); g.restore()
+    g.globalCompositeOperation = 'destination-out'; g.globalAlpha = 0.6; g.drawImage(holes, 0, -30, 1080, 1920); g.restore()
+  })
+  s.camera({ zoom: 1.05, x: 0, y: 20 }, { at: 0.5, dur: 2.2, ease: 'sine.inOut' }); s.camera({ zoom: 1, x: 0, y: 0 }, { at: 3.62, dur: 0.42, ease: 'power3.inOut' }); s.camera({ zoom: 1.01, x: 0, y: 0 }, { at: 5.0, dur: D - 5, ease: 'sine.inOut' })
+  s.hit('iron creaks', CRACK - 0.4); s.hit('a bridge breaks and falls into the water', DOWN - 0.1); s.hit('four lead letters drop out', NEXT); SET.forEach((t, i) => i % 3 === 0 && s.hit('a lead letter is set with a clack', t)); s.hit('a bite into a felt hat', BITE)
+  s.check('he looks round at the bridge, which has just fallen', 3.45); s.check('the headline says GONE and he eats his hat', 6.2)
+})
+</script>

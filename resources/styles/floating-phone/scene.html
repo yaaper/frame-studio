@@ -1,0 +1,116 @@
+<style>
+.frame{background:#1c2a5c}
+.big{position:absolute;left:0;right:0;top:158px;margin:0;text-align:center;font:400 156px/1 "Reel Serif";letter-spacing:-.02em;color:#fff3e2}
+</style>
+<div class="frame" data-scene="scene-001">
+  <canvas class="wx set"></canvas>
+  <h1 class="big one" data-el="title">Who sings there?</h1>
+  <h1 class="big two" data-el="title-2">A robin.</h1>
+</div>
+<script>
+RM.scene('scene-001', (s) => {
+  const { tl, D } = s
+  const { clamp, lerp, smooth, mulberry } = s.util
+  const m = s.model('.set', {
+    light: 'studio', blur: 0.16, camera: { look: [0, 1.98, 0], far: 11.6, turn: 3, up: 4, fov: 27, focus: 10.9 },
+    sun: { from: [-4.5, 6, 8], color: '#fff0dc', power: 1.7, soft: 0.09, reach: 3.2, around: [0, 1.4, 0.3] },
+    world: { back: ['#17306e', '#5f86cc'], horizon: [0.06, 0.92], sky: '#b4c6f5', soil: '#f0b79c', fill: 0.5, fog: 0, glow: 0.35, corners: 0.8, edges: 0.2, contrast: 0.18, colour: 1.08, grain: 0.02 }
+  })
+  const lin = (h) => [1, 3, 5].map((i) => (parseInt(h.slice(i, i + 2), 16) / 255) ** 2.2)
+
+  // ---- a robin: round, no neck, orange up to the eyes. One unit is its length ----------------------------------------------
+  /** robin({ x, y, z, turn, in, name }) gives the group, with head, beak, wings and legs. fold: 1 closed wings, 0 open. */
+  const robin = (o) => {
+    const n = m.group(o); const body = m.group({ in: n }); const { egg, limb, sum } = m
+    const [OLIVE, ORANGE, WHITE, GREY] = ['#86684a', '#ee641a', '#f4ecde', '#8d959c'].map(lin); const mix = (a, b, k) => a.map((v, i) => lerp(v, b[i], clamp(k)))
+    const trunk = m.skin('robin body', sum([egg([0, 0, 0], [0.2, 0.2, 0.27]), egg([0, 0.05, 0.1], [0.185, 0.19, 0.17]), egg([0, 0.14, 0.12], [0.135, 0.12, 0.13]), limb([0, 0, -0.18], [0, 0.03, -0.36], 0.1, 0.035)], 0.12), [-0.26, -0.26, -0.46], [0.26, 0.3, 0.34], 0.011, (x, y, z) => { const up = z * 0.9 + Math.min(0.02, y) * 0.35 - Math.max(0, y) * 0.1 - Math.abs(x) * 0.35; const chest = smooth(clamp((up - 0.02) / 0.03)); const low = smooth(clamp((-0.02 - y - z * 0.35) / 0.07)); return mix(mix(mix(OLIVE, GREY, clamp((up + 0.03) / 0.04) * (1 - chest)), ORANGE, chest * (1 - low)), WHITE, low) })
+    m.body(trunk, { in: body, stuff: 'plaster', color: '#ffffff' })
+    n.head = m.group({ in: body, y: 0.21, z: 0.17 })
+    const skull = m.skin('robin head', sum([egg([0, 0.03, 0], [0.148, 0.145, 0.155]), egg([0, -0.06, -0.02], [0.14, 0.12, 0.13])], 0.08), [-0.2, -0.22, -0.2], [0.2, 0.22, 0.2], 0.0095, (x, y, z) => { const f = z * 1.1 - y * 0.62 - Math.abs(x) * 0.12; const k = smooth(clamp((f + 0.035) / 0.022)); return mix(mix(OLIVE, GREY, clamp((f + 0.062) / 0.03) * (1 - k)), ORANGE, k) })
+    m.body(skull, { in: n.head, stuff: 'plaster', color: '#ffffff' })
+    for (const i of [-1, 1]) { m.ball({ in: n.head, r: 0.031, x: i * 0.117, y: 0.05, z: 0.088, sides: 20, color: '#120d0c', rough: 0.06 }); m.ball({ in: n.head, r: 0.0085, x: i * 0.136, y: 0.066, z: 0.108, sides: 8, color: '#ffffff', glow: 1.5, shadow: false }) }
+    const bill = (o2) => m.cyl({ in: n.head, r: 0.03, r2: 0.004, h: 0.12, sides: 12, color: '#2c211d', rough: 0.35, z: 0.138, ...o2 }); bill({ y: 0.022, tip: 86, sx: 0.85, sz: 0.62 }); n.beak = bill({ y: 0.012, tip: 90, h: 0.105, sx: 0.8, sz: 0.4 })
+    // Tail, closed wings, open wings.
+    const leaf = (l, w, d = 0.012) => Array.from({ length: 16 }, (_, i) => { const a = (i / 16) * 6.2832; const y = (1 - Math.cos(a)) / 2; return [Math.sin(a) * w * 0.5 * (0.55 + 0.45 * Math.sin(y * 2.2)), y * l] })
+    n.tail = m.group({ in: body, y: 0.03, z: -0.3 }); for (const i of [-2, 2, -1, 1, 0]) m.slab({ in: n.tail, points: leaf(0.34, 0.085), d: 0.012, round: 0.004, tip: -88, y: 0.012 - Math.abs(i) * 0.005, turn: 0, lean: i * 5, color: i % 2 ? '#6f5438' : '#7d6042', stuff: 'plaster' })
+    n.shut = m.group({ in: body }); for (const i of [-1, 1]) { const w = m.group({ in: n.shut, x: i * 0.182, y: 0.07, z: 0.09, turn: i * 9, lean: i * 12 }); const f = (l, wd, y, x, c, tip = -104) => m.slab({ in: w, points: leaf(l, wd), d: 0.03, round: 0.012, turn: 0, tip, lean: 0, y, x: i * x, color: c, stuff: 'plaster' }); void f; m.body(m.skin('robin wing', sum([egg([0, 0, -0.06], [0.035, 0.1, 0.15]), limb([0, -0.01, -0.14], [0, -0.05, -0.36], 0.05, 0.016)], 0.08), [-0.12, -0.2, -0.46], [0.12, 0.18, 0.16], 0.011, (x, y, z) => mix(OLIVE, lin('#54402c'), clamp((-z - 0.13) / 0.12))), { in: w, stuff: 'plaster', color: '#ffffff' }) }
+    n.wings = [-1, 1].map((i) => { const w = m.group({ in: body, x: i * 0.13, y: 0.11, z: 0.07 }); for (let k = 0; k < 9; k++) { const a = lerp(-68, 12, k / 8); m.slab({ in: w, points: leaf(lerp(0.62, 0.3, (k / 8) ** 0.8), 0.125), d: 0.02, round: 0.006, tip: -90, lean: 0, turn: i * a, x: i * (0.2 * (1 - k / 8)), y: -0.004 * k, color: k % 2 ? '#5f4932' : '#6d543a', stuff: 'plaster' }) } m.body(m.skin('robin arm', sum([limb([0, 0, 0], [0.3, 0, 0], 0.055, 0.03), limb([0.05, 0, -0.07], [0.27, 0, -0.08], 0.06, 0.04)], 0.06), [-0.1, -0.09, -0.2], [0.4, 0.09, 0.1], 0.011), { in: w, sx: i, sy: 0.6, color: '#8a6a48', stuff: 'plaster' }); return w })
+    n.legs = m.group({ in: n }); for (const i of [-1, 1]) { m.tube({ in: n.legs, points: [[i * 0.065, -0.17, 0], [i * 0.07, -0.25, 0.02], [i * 0.07, -0.335, -0.01]], r: 0.0095, sides: 8, color: '#5b3a2c' }); for (const [x, z] of [[-0.03, 0.06], [0, 0.07], [0.03, 0.06], [0, -0.06]]) m.tube({ in: n.legs, points: [[i * 0.07, -0.335, -0.01], [i * 0.07 + x, -0.345, -0.01 + z * 0.7], [i * 0.07 + x * 1.2, -0.365, -0.01 + z]], r: 0.0085, sides: 6, color: '#5b3a2c' }) }
+    n.fly = 0; /* call draw(t) after its numbers are set */ n.draw = (t) => { const open = n.fly > 0.5; n.shut.show = open ? 0 : 1; for (const [k, w] of n.wings.entries()) { w.show = open ? 1 : 0; w.lean = (k ? 1 : -1) * (Math.sin(t * 46) * 46 + 14) } n.legs.tip = open ? 40 : 0; n.legs.z = open ? -0.06 : 0; body.tip = open ? 6 : -24; n.head.tip = (open ? 0 : 22) + (n.nod || 0) }; n.body = body
+    return n
+  }
+
+  // ---- the sky before sunrise, out of focus ----------------------------------------------------------------------------------
+  const r = mulberry(8)
+  m.card({ w: 13, h: 20, x: 0, y: -8, z: -9, stuff: 'plain', rough: 1, shadow: false, wide: true, glow: 0.35, sharp: 0.7, color: '#b9b7bd', paint: (g, w, h) => {
+    const q = g.createLinearGradient(0, h * 0.2, 0, h * 0.86); q.addColorStop(0, '#0e1d44'); q.addColorStop(0.36, '#1c3a70'); q.addColorStop(0.58, '#4f74a8'); q.addColorStop(0.74, '#cf9490'); q.addColorStop(0.87, '#e58f6c'); q.addColorStop(1, '#cf6a4c'); g.fillStyle = q; g.fillRect(0, 0, w, h)
+    for (let i = 0; i < 26; i++) { const [x, y, e] = [r() * w, h * (0.6 + r() * 0.2), w * (0.1 + r() * 0.16)]; const c = g.createRadialGradient(0, 0, 0, 0, 0, e); c.addColorStop(0, i % 3 ? 'rgba(255,190,160,.3)' : 'rgba(80,110,170,.3)'); c.addColorStop(1, 'rgba(255,214,196,0)'); g.save(); g.translate(x, y); g.scale(1.6, 0.42); g.fillStyle = c; g.fillRect(-e, -e, e * 2, e * 2); g.restore() }
+  } })
+
+  // ---- the phone. Its screen is painted for every frame -----------------------------------------------------------------------
+  const phone = m.group({ x: 0.07, y: 0.2, turn: -17, lean: 3, name: 'phone' })
+  const round = (w, h, q) => { const l = []; for (const [x, y, a] of [[w / 2 - q, q, -90], [w / 2 - q, h - q, 0], [-w / 2 + q, h - q, 90], [-w / 2 + q, q, 180]]) for (let i = 0; i <= 9; i++) { const e = ((a + i * 10) * Math.PI) / 180; l.push([+(x + Math.cos(e) * q).toFixed(4), +(y + Math.sin(e) * q).toFixed(4)]) } return l }
+  m.slab({ in: phone, points: round(1.5, 3.04, 0.27), d: 0.17, round: 0.05, color: '#f3e7d2', stuff: 'plastic', rough: 0.35 })
+  m.slab({ in: phone, points: round(1.4, 2.94, 0.225), d: 0.012, y: 0.05, z: 0.083, color: '#142c33', stuff: 'plastic', rough: 0.1 })
+  for (const [y, h] of [[2.1, 0.34], [1.72, 0.34]]) m.box({ in: phone, w: 0.03, h, d: 0.07, x: 0.76, y, round: 0.012, color: '#dccbb0', stuff: 'plastic' })
+  const INK = '#17413f'; const app = { heard: 0, named: 0, kept: 0, out: -9, home: -9 }
+  const small = (g, k) => { // the robin as the app draws it: flat, from the side
+    const f = (c, d) => { g.fillStyle = c; g.beginPath(); d(); g.fill() }; const P = (l) => { l.forEach(([a, b], i) => (i ? g.lineTo(a * k, b * k) : g.moveTo(a * k, b * k))) }
+    g.strokeStyle = '#5b3a2c'; g.lineWidth = 0.024 * k; g.lineCap = g.lineJoin = 'round'; for (const x of [0, 0.13]) { g.beginPath(); P([[x, 0.28], [x + 0.03, 0.5], [x + 0.12, 0.5]]); g.moveTo((x + 0.03) * k, 0.5 * k); g.lineTo((x - 0.04) * k, 0.5 * k); g.stroke() }
+    f('#5f4830', () => P([[-0.26, 0.06], [-0.74, 0.27], [-0.7, 0.35], [-0.2, 0.24]])); f('#86684a', () => g.ellipse(-0.02 * k, 0.04 * k, 0.4 * k, 0.3 * k, 0.3, 0, 7)); f('#86684a', () => g.arc(0.2 * k, -0.27 * k, 0.225 * k, 0, 7)); f('#f7efe2', () => g.ellipse(0.06 * k, 0.17 * k, 0.32 * k, 0.17 * k, 0.12, 0, 7)); f('#ee641a', () => g.ellipse(0.235 * k, -0.02 * k, 0.2 * k, 0.23 * k, 0.1, 0, 7)); f('#ee641a', () => g.ellipse(0.285 * k, -0.22 * k, 0.145 * k, 0.17 * k, 0.1, 0, 7)); f('#5f4830', () => g.ellipse(-0.13 * k, 0.07 * k, 0.27 * k, 0.125 * k, 0.42, 0, 7))
+    f('#2c211d', () => P([[0.41, -0.3], [0.56, -0.25], [0.41, -0.22]])); f('#120d0c', () => g.arc(0.3 * k, -0.3 * k, 0.034 * k, 0, 7)); f('#ffffff', () => g.arc(0.31 * k, -0.312 * k, 0.01 * k, 0, 7))
+  }
+  const HOLE = [0.5, 0.45]
+  m.card({ in: phone, w: 1.32, h: 2.86, y: 0.09, z: 0.0905, stuff: 'plain', rough: 0.55, glow: 0.1, color: '#a9adab', live: true, sharp: 1.15, paint: (g, w, h, t) => {
+    g.beginPath(); g.roundRect(0, 0, w, h, w * 0.14); g.clip(); g.fillStyle = '#c4e4d2'; g.fillRect(0, 0, w, h)
+    g.fillStyle = INK; g.textAlign = 'left'; g.font = `700 ${w * 0.066}px "Reel Text"`; g.fillText('5:12', w * 0.1, h * 0.062)
+    g.textAlign = 'center'
+    const word = (text, y, size, a, font = '"Reel Serif"') => { if (a <= 0) return; g.globalAlpha = a; g.fillStyle = INK; g.font = `400 ${w * size}px ${font}`; g.fillText(text, w / 2, y); g.globalAlpha = 1 }
+    word('Listening', h * 0.17, 0.17, 1 - app.named); word('Robin', h * 0.17, 0.2, app.named)
+    // The song as bars. They move only while something is heard.
+    const loud = t < 1.75 ? 0.35 + 0.65 * Math.abs(Math.sin(t * 7.3) * Math.sin(t * 2.9 + 1)) : app.heard; const n = 23
+    g.fillStyle = app.heard > 0.02 ? '#e25f1c' : INK; const big = 1 - smooth(clamp((t - 1.5) / 0.4)); const Y = h * lerp(0.265, 0.45, big)
+    for (let i = 0; i < n; i++) { const u = i / (n - 1); const e = Math.sin(u * Math.PI) ** 0.7; const v = h * (0.007 + lerp(0.05, 0.13, big) * e * loud * Math.abs(Math.sin(i * 1.9 + t * 13) * Math.cos(i * 0.7 - t * 8.1))) * (1 - app.kept); const x = w * (0.12 + 0.76 * u); if (v > 0.4) { g.beginPath(); const b = w * lerp(0.009, 0.0125, big); g.roundRect(x - b, Y - v, b * 2, v * 2, b); g.fill() } }
+    // The glass is water for a moment where something goes through it.
+    for (const at of [app.out, app.home]) { const u = t - at; if (u > 0 && u < 1.3) for (let j = 0; j < 4; j++) { const q = u - j * 0.13; if (q <= 0) continue; g.strokeStyle = `rgba(23,65,63,${(0.5 * (1 - q / 1.3)).toFixed(3)})`; g.lineWidth = w * 0.016 * (1 - q / 1.4); g.beginPath(); g.ellipse(w * HOLE[0], h * HOLE[1], w * 0.62 * Math.sqrt(q), w * 0.62 * Math.sqrt(q), 0, 0, 7); g.stroke() } }
+    if (t > 1.45 && t < 6.2) { const a = clamp((t - 1.45) / 0.3) * clamp((6.2 - t) / 0.25); const [x, y] = [w * 0.803, h * 0.744]; g.fillStyle = `rgba(23,65,63,${0.3 * a})`; g.beginPath(); g.arc(x, y, w * 0.045, 0, 7); g.fill(); for (let j = 0; j < 3; j++) { const q = (t * 0.7 + j / 3) % 1; g.strokeStyle = `rgba(23,65,63,${(0.42 * a * (1 - q)).toFixed(3)})`; g.lineWidth = w * 0.01; g.beginPath(); g.arc(x, y, w * (0.045 + 0.13 * q), 0, 7); g.stroke() } }
+    if (app.kept > 0) { const e = app.kept; g.save(); g.translate(w / 2, h * 0.45); g.scale(e, e); g.fillStyle = '#f4f8ef'; g.beginPath(); g.roundRect(-w * 0.4, -h * 0.17, w * 0.8, h * 0.34, w * 0.08); g.fill(); g.translate(w * 0.02, 0); small(g, w * 0.44); g.restore(); word('today, 5:12', h * 0.7, 0.085, clamp(e * 2 - 1), '"Reel Text"') }
+    // One button.
+    g.fillStyle = INK; g.beginPath(); g.arc(w / 2, h * 0.875, w * 0.125, 0, 7); g.fill(); g.fillStyle = '#cfe6d8'; if (app.kept > 0.5) { g.strokeStyle = '#cfe6d8'; g.lineWidth = w * 0.022; g.lineCap = g.lineJoin = 'round'; g.beginPath(); g.moveTo(w * 0.45, h * 0.876); g.lineTo(w * 0.487, h * 0.892); g.lineTo(w * 0.555, h * 0.858); g.stroke() } else { g.beginPath(); g.roundRect(w * 0.473, h * 0.848, w * 0.054, h * 0.036, w * 0.027); g.fill(); g.strokeStyle = '#cfe6d8'; g.lineWidth = w * 0.013; g.beginPath(); g.arc(w / 2, h * 0.872, w * 0.05, 0, Math.PI); g.moveTo(w / 2, h * 0.895); g.lineTo(w / 2, h * 0.906); g.stroke() }
+  } })
+
+  // ---- a twig grows out of the glass, and the bird comes after it ----------------------------------------------------------------
+  const WAY = [[0.4, 0.82, 0.0], [0.4, 0.83, 0.24], [0.1, 0.98, 0.58], [-0.4, 1.1, 0.74], [-0.8, 1.27, 0.8], [-0.97, 1.46, 0.78]]
+  const twig = m.group({ in: phone, name: 'twig' }); const wood = [m.tube({ in: twig, points: WAY, r: 0.03, sides: 12, color: '#6b4632', stuff: 'wood', upto: 0 }), m.tube({ in: twig, points: [WAY[3], [-0.55, 1.02, 0.95], [-0.78, 1.0, 1.08]], r: 0.017, sides: 10, color: '#6b4632', stuff: 'wood', upto: 0 })]
+  const grow = 1.45; const back = 6.0; tl.to(wood[0], { upto: 1, duration: 0.7, ease: 'power2.out' }, grow); tl.to(wood[1], { upto: 1, duration: 0.35, ease: 'power2.out' }, grow + 0.4)
+  const blade = [[0, 0], [0.05, 0.04], [0.078, 0.12], [0.066, 0.2], [0.03, 0.27], [0, 0.31], [-0.03, 0.27], [-0.066, 0.2], [-0.078, 0.12], [-0.05, 0.04]]
+  const leaves = [[-0.2, 1.06, 0.66, 40, 70], [-0.62, 1.2, 0.78, -60, 60], [-0.8, 1.27, 0.8, 30, 40], [-0.89, 1.36, 0.79, -50, 20], [-0.97, 1.46, 0.78, 10, -10], [-0.7, 1.01, 1.03, -80, 75], [-0.79, 1.0, 1.08, -20, 100], [0.24, 0.9, 0.42, 60, 95]].map(([x, y, z, lean, tip], i) => { const n = m.slab({ in: twig, points: blade, d: 0.012, round: 0.004, x, y, z, lean, tip: tip - 50, turn: i * 40, color: ['#4f8a4a', '#6aa552', '#3f7a48'][i % 3], stuff: 'plaster', rough: 0.6, grow: 0.001 }); tl.to(n, { grow: 1.1, duration: 0.35, ease: 'back.out(1.8)' }, grow + 0.25 + i * 0.06); return n })
+  const bird = robin({ in: phone, name: 'robin', grow: 1.34 })
+  const T0 = 1.85; const SIT = 3.0; const GO = 5.0; const IN = 5.72; const PERCH = [-0.13, 1.51, 0.655]
+  const keys = [[T0 - 0.2, [0.0, 1.55, -0.9]], [T0, [0.0, 1.62, -0.25]], [T0 + 0.3, [0.12, 1.95, 0.95]], [T0 + 0.65, [-0.12, 2.22, 1.3]], [T0 + 0.95, [-0.22, 1.8, 0.95]], [SIT, PERCH], [GO, PERCH], [GO + 0.3, [0.34, 1.75, 1.35]], [GO + 0.52, [0.22, 1.95, 1.0]], [IN, [0, 1.75, 0.1]], [IN + 0.25, [0, 1.65, -0.9]]]
+  const fly = (t) => { if (t <= keys[0][0]) return keys[0][1]; const i = keys.findIndex(([a]) => t < a); if (i < 0) return keys[keys.length - 1][1]; const P = (j) => keys[clamp(j, 0, keys.length - 1)]; const [a, b] = [P(i - 1), P(i)]; if (a[1] === b[1]) return a[1]; const u = (t - a[0]) / (b[0] - a[0]); const still = (p) => p[1] === PERCH; const v = (p, l, n) => p[1].map((q, k) => (still(p) ? 0 : ((n[1][k] - l[1][k]) / (n[0] - l[0])) * (b[0] - a[0]))); const [d0, d1] = [v(a, P(i - 2), b), v(b, a, P(i + 1))]; const [u2, u3] = [u * u, u * u * u]; return a[1].map((q, k) => q * (2 * u3 - 3 * u2 + 1) + d0[k] * (u3 - 2 * u2 + u) + b[1][k] * (-2 * u3 + 3 * u2) + d1[k] * (u3 - u2)) }
+  const look = { v: 0, tip: 0, tilt: 0, jaw: 0 }
+  m.each((t) => {
+    const p = fly(t); const q = fly(t + 0.04); const sitting = t >= SIT - 0.02 && t < GO; bird.x = p[0]; bird.y = p[1]; bird.z = p[2]; bird.show = t > T0 - 0.15 && t < IN + 0.2 ? 1 : 0; bird.fly = sitting || t < T0 + 0.1 || t > IN - 0.06 ? 0 : 1
+    const way = (Math.atan2(q[0] - p[0], q[2] - p[2]) * 180) / Math.PI; const e = smooth(clamp((t - (SIT - 0.4)) / 0.4)); bird.turn = t < GO ? (t < SIT ? lerp(way, -34, e) : -34) : lerp(-34, way > 0 ? way : way + 360, smooth(clamp((t - GO) / 0.18))) ; bird.tip = sitting ? 0 : t < SIT ? lerp(-6, -34, e) : -6
+    bird.head.turn = look.v; bird.nod = look.tip; bird.head.lean = look.tilt; bird.beak.tip = 90 + look.jaw * 30; bird.draw(t)
+    // The twig gives way when it lands, and springs up when it leaves.
+    const spring = (a, s0) => (t > a ? Math.exp(-(t - a) * 4.5) * Math.sin((t - a) * 17) * s0 : 0); twig.lean = spring(SIT - 0.05, 3.2) - spring(GO, 2.6); twig.pivot = [0.4, 0.82, 0]; if (sitting) bird.y -= spring(SIT - 0.05, 3.2) * 0.011
+    phone.y = 0.2 + Math.sin(t * 1.15) * 0.035 - (t > SIT ? Math.exp(-(t - SIT) * 3) * Math.sin((t - SIT) * 8) * 0.05 : 0); phone.tip = Math.sin(t * 0.9 + 1) * 1.2 + (t > T0 ? Math.exp(-(t - T0) * 3) * Math.sin((t - T0) * 9) * -5 : 0) + (t > IN ? Math.exp(-(t - IN) * 3) * Math.sin((t - IN) * 9) * 5 : 0)
+  })
+  // It sings: short phrases, the beak open, the head up.
+  const phrases = [[3.3, 0.5], [3.95, 0.28], [4.35, 0.5]]
+  for (const [a, l] of phrases) { tl.to(look, { tip: -16, duration: 0.1 }, a - 0.08); for (let i = 0; i < Math.round(l / 0.1); i++) tl.fromTo(look, { jaw: 0.25 }, { jaw: 1, duration: 0.05, yoyo: true, repeat: 1 }, a + i * 0.1); tl.to(look, { tip: 0, jaw: 0, duration: 0.1 }, a + l); tl.to(app, { heard: 1, duration: 0.06 }, a); tl.to(app, { heard: 0.12, duration: 0.14 }, a + l) }
+  tl.to(look, { v: 26, tilt: 12, duration: 0.14 }, 3.82); tl.to(look, { v: -8, tilt: 0, duration: 0.14 }, 4.24); tl.to(app, { heard: 0, duration: 0.2 }, 4.95)
+  tl.set(app, { out: T0 + 0.02 }, T0); tl.set(app, { home: IN + 0.02 }, IN); tl.to(app, { named: 1, duration: 0.25 }, 3.1)
+  // Back into the glass, the twig too, and one feather stays behind.
+  leaves.forEach((n, i) => tl.to(n, { grow: 0.001, duration: 0.2, ease: 'power2.in' }, 5.55 + (7 - i) * 0.025)); tl.to(wood[1], { upto: 0, duration: 0.2, ease: 'power2.in' }, 5.6); tl.to(wood[0], { upto: 0, duration: 0.45, ease: 'power2.in' }, 5.68); tl.to(app, { kept: 1, duration: 0.42, ease: 'back.out(1.5)' }, back + 0.02)
+  const down = m.group({ in: phone, name: 'feather' }); m.slab({ in: down, points: blade.map(([x, y]) => [x * 0.75, y]), d: 0.008, round: 0.003, color: '#ee7428', stuff: 'plaster' }); m.tube({ in: down, points: [[0, -0.06, 0.006], [0, 0.1, 0.008], [0, 0.29, 0.006]], r: 0.004, sides: 6, color: '#fbe6cf' })
+  m.each((t) => { const u = t - (IN + 0.08); down.show = u > 0 ? 1 : 0; down.x = -0.28 + Math.sin(u * 3.4) * 0.24; down.y = 1.95 - u * 0.62 + Math.cos(u * 6.8) * 0.03; down.z = 0.75 + u * 0.2; down.lean = 62 + Math.cos(u * 3.4) * 34; down.tip = 24; down.turn = u * 60 })
+
+  tl.to('.one', { opacity: 0, y: -26, duration: 0.35, ease: 'power2.in' }, 2.5); tl.set('.two', { opacity: 0 }, 0); tl.set('.two', { opacity: 1 }, 3.15); s.words('.two', { at: 3.2, from: 'rise', each: 0.12 })
+  s.hit('a robin sings outside, far away', 0.2); s.hit('a bird breaks through water', T0); s.hit('small claws grip a twig', SIT); s.hit('a robin sings, close', 3.3); s.hit('wings, then a soft drop', IN)
+  s.check('the robin sits on the twig in front of the phone and sings', 4.45); s.check('its picture and name are on the phone', 6.7)
+  m.camera({ far: 10.2, turn: -5, up: 3, look: [-0.06, 1.9, 0.2], focus: 9.5 }, { at: 1.4, dur: 2.2 }); m.camera({ far: 10.7, turn: 5, up: 3, look: [0, 1.96, 0], focus: 10.2 }, { at: 4.9, dur: D - 4.9 })
+})
+</script>

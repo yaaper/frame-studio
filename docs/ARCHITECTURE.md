@@ -46,7 +46,7 @@ A scene can hold its drawings, `s.step(12)`, so that they move like drawings on 
 - `resources/lib/scrap.js`: the evidence page with its route and camera, brush ink, printed dots, close-up portraits, hands and comic figures
 - `resources/lib/paper.js`: the paper theatre, cut layers, jointed puppets, lamp light
 - `resources/lib/paint.js`: storybook paint, sprayed shadows and people in big coats. Only loaded for films that use it
-- `resources/lib/model.js` and `things.js`: sets with real light, and the rooms, furniture, vehicles and people that stand in them. Only loaded for films that have such a set
+- `resources/lib/model.js` and `things.js`: sets with real light, and the rooms, furniture, vehicles and people that stand in them. Only loaded for films that have such a set. `head.js`: invented faces from close up, only for films that call `m.head`
 - `resources/lib/atlas.js` and `earth.js`: real maps, and the coasts, lakes, rivers and places of the world. Only loaded for films that have a map
 - `resources/lib/drawn.js`: drawings that scenes share, and people drawn in parts who get a skeleton. Only loaded for films that have such drawings
 - `resources/lib/score.js`: what music and sounds are written with

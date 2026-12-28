@@ -1,0 +1,70 @@
+<style>
+.frame{background:#f6f5f1;color:#0d0d0d;font-family:"Reel Wide"}
+.n{position:absolute;margin:0;white-space:nowrap;font-weight:700;font-stretch:92%;letter-spacing:-.045em;line-height:1;font-size:150px}
+.k{fill:#0d0d0d}.r{fill:#e4120f}.c{fill:none;stroke:#0d0d0d;stroke-linecap:butt}
+</style>
+<div class="frame" data-scene="scene-001">
+  <svg class="wx" viewBox="0 0 1080 1920">
+    <g class="stubs" data-el="line"></g>
+    <g class="curves"></g>
+    <g class="bars"></g>
+    <g class="clock" data-el="clock"><circle class="r face" cx="806" cy="306" r="318"/><rect class="hand" fill="#f6f5f1"/></g>
+  </svg>
+  <p class="n time" data-el="time" style="left:54px;top:150px">06:59</p>
+  <p class="n plan" data-el="plan" style="left:670px;top:136px;font-size:130px">07:00</p>
+  <p class="n late" data-el="late" style="left:670px;top:606px;font-size:130px;color:#e4120f">+3 min</p>
+</div>
+<script>
+RM.scene('scene-001', (s) => {
+  const { tl, D, util } = s
+  // The grid: 25 modules between two margins of 60 px. A bar is 2 wide, the next one begins 4 further on. Everything stands on it.
+  const G = 960 / 25; const X = (n) => 60 + n * G; const beat = 0.5
+  const BASE = [702, 1366]; const LOW = 11 * G          // two lines of lettering, and the height of a small letter
+  const TOP = 690                                        // the bars in line reach from here out of the picture
+
+  // ---- the line: twelve bars, one is missing ----
+  const bars = s.$('.bars'); const step = { n: 0 }
+  const line = []
+  for (let j = 0; j < 12; j++) { const late = j === 3; const o = { j, late, x: X(0.5 + 4 * j) - G, y: TOP, h: 1400, up: j % 2, own: 0, dx: 0, lean: 0, hop: 0 }; o.el = s.svg('rect', { class: late ? 'r' : 'k', width: 2 * G, 'data-el': late ? 'late-bar' : null }, bars); line.push(o) }
+  bars.appendChild(line[3].el)
+  s.onFrame(() => { for (const o of line) { const x = o.own ? o.x : o.x - (5 - step.n) * 4 * G; const y = o.y - o.hop - (o.late ? 0 : o.up * G * 1.5); o.el.setAttribute('x', (x + o.dx).toFixed(2)); o.el.setAttribute('y', y.toFixed(2)); o.el.setAttribute('height', Math.max(0, o.h + (o.own ? 0 : 200)).toFixed(2)); o.el.setAttribute('transform', o.lean ? `rotate(${o.lean.toFixed(2)} ${(x + o.dx + G).toFixed(1)} 1500)` : '') } })
+  for (let b = 1; b <= 5; b++) { tl.to(step, { n: b, duration: 0.17, ease: 'power4.out' }, b * beat); line.forEach((o) => tl.to(o, { up: (o.j + b) % 2, duration: 0.17, ease: 'power4.out' }, b * beat)); s.hit(b === 5 ? 'a row of steel bars locks and stops' : 'a row of steel bars moves on by one', b * beat) }
+  // The clock keeps the same beat, and arrives at seven.
+  const hand = { a: -150, l: 256, o: 1 }; for (let b = 1; b <= 5; b++) tl.to(hand, { a: -150 + b * 30, duration: 0.17, ease: 'power4.out' }, b * beat)
+  const disc = { x: 806, y: 306, r: 318 }; const face = s.$('.face'); const arm = s.$('.hand')
+  s.onFrame(() => { for (const [k, v] of [['cx', disc.x], ['cy', disc.y], ['r', disc.r]]) face.setAttribute(k, v.toFixed(2)); const k = disc.r / 318; for (const [q, v] of [['x', disc.x - G * k * 0.5], ['y', disc.y - hand.l * k], ['width', G * k], ['height', (hand.l + G * 0.5) * k * hand.o]]) arm.setAttribute(q, v.toFixed(2)); arm.setAttribute('transform', `rotate(${hand.a.toFixed(2)} ${disc.x.toFixed(1)} ${disc.y.toFixed(1)})`) })
+  for (const [i, t] of ['07:00', '07:01', '07:02', '07:03'].entries()) { tl.set('.time', { textContent: t }, (5 + i) * beat); if (i) tl.to(hand, { a: i * 6, duration: 0.12, ease: 'power4.out' }, (5 + i) * beat) }
+
+  // ---- they wait, foot by foot ----
+  const six = line.filter((o) => o.j < 7 && !o.late)
+  six.forEach((o, i) => { tl.to(o, { hop: G, duration: 0.09, ease: 'power3.out' }, 2.98 + i * 0.05); tl.to(o, { hop: 0, duration: 0.09, ease: 'power3.in' }, 3.07 + i * 0.05) })
+  // ---- the late one runs: the only thing here that is neither upright nor on the beat ----
+  const l = line[3]; l.dx = -1100; l.own = 1; l.h = 1600; l.y = TOP
+  tl.fromTo(l, { dx: -1100 }, { dx: 46, duration: 0.78, ease: 'power1.out' }, 3.12); tl.fromTo(l, { lean: 27 }, { lean: 21, duration: 0.6, ease: 'none' }, 3.12)
+  for (let i = 0; i < 3; i++) { tl.to(l, { hop: 80 - i * 14, duration: 0.11, ease: 'power2.out' }, 3.16 + i * 0.23); tl.to(l, { hop: 0, duration: 0.12, ease: 'power2.in' }, 3.27 + i * 0.23) }
+  tl.to(l, { lean: -7, duration: 0.14, ease: 'power2.out' }, 3.76); tl.to(l, { lean: 0, dx: 0, duration: 0.14, ease: 'power3.in' }, 3.9)
+  s.hit('one lighter steel bar hurries in', 3.3); s.hit('the last bar locks into the row', 4.03); s.check('the red bar stands in the gap, and the clock shows 07:03', 4.2)
+
+  // ---- and the seven of them are the word ----
+  const go = 4.5; const to = [[2, 1, LOW + 4 * G, 3 * G], [9, 0, LOW, 0], [13, 0, LOW - 3 * G, 0], [6, 1, LOW, 0], [9, 1, LOW, 0], [13, 1, LOW - 3 * G, 0], [17, 1, LOW - 3 * G, 0]]
+  tl.set(line.filter((o) => o.j < 7), { own: 1 }, go - 0.02)
+  line.forEach((o) => { if (o.j > 6) return; const [c, row, h, cut] = to[o.j]; tl.to(o, { y: BASE[row] - h, h: h - cut, up: 0, duration: 0.3, ease: 'power4.inOut' }, go); tl.to(o, { x: X(c) - G, duration: 0.3, ease: 'power4.inOut' }, go + 0.24) })
+  const curves = s.$('.curves'); const R = 2 * G
+  const curve = (d, at, dur) => { const p = s.svg('path', { class: 'c', d, 'stroke-width': 2 * G }, curves); const n = p.getTotalLength() + 2; p.style.strokeDasharray = `${n} ${n}`; tl.fromTo(p, { strokeDashoffset: n }, { strokeDashoffset: 0, duration: dur, ease: 'power3.inOut' }, at) }
+  const arch = (c, row, soft) => { const y = BASE[row] - LOW + G; return `${soft ? `M${X(c)} ${y + R}` : `M${X(c)} ${y}H${X(c + 2)}`}A${R} ${R} 0 0 1 ${soft ? `${X(c + 2)} ${y}A${R} ${R} 0 0 1 ` : ''}${X(c + 4)} ${y + R}V${y + R + 2}` }
+  const B = BASE[1]; const T = B - LOW; const O = [BASE[0] - 14 * G + G, BASE[0] - G]; const q = 2.5 * G
+  curve(arch(9, 0), go + 0.5, 0.25); curve(arch(9, 1), go + 0.5, 0.25); curve(arch(13, 1, true), go + 0.6, 0.25)
+  curve(`M${X(0)} ${T + G}H${X(4)}`, go + 0.5, 0.2); curve(`M${X(2)} ${B - 3 * G - 2}V${B - 3 * G}A${R} ${R} 0 0 0 ${X(4)} ${B - G}`, go + 0.55, 0.22)
+  curve(`M${X(3.5)} ${O[0]}A${q} ${q} 0 0 0 ${X(1)} ${O[0] + q}V${O[1] - q}A${q} ${q} 0 0 0 ${X(6)} ${O[1] - q}V${O[0] + q}A${q} ${q} 0 0 0 ${X(3.5) - 1} ${O[0]}`, go + 0.45, 0.45)
+  curve(`M${X(19)} ${T + 5 * G}H${X(24)}V${T + 3 * G}A${R} ${R} 0 0 0 ${X(20)} ${T + 3 * G}V${B - 3 * G}A${R} ${R} 0 0 0 ${X(24)} ${B - 3 * G}V${B - 3.6 * G}`, go + 0.5, 0.45)
+  tl.to('.time', { opacity: 0, duration: 0.08 }, go)
+  tl.to(hand, { o: 0, duration: 0.2 }, go + 0.1); tl.to(disc, { r: 1.75 * G, duration: 0.4, ease: 'power4.inOut' }, go + 0.05); tl.to(disc, { x: X(6), duration: 0.35, ease: 'power4.inOut' }, go + 0.3); tl.to(disc, { y: T - 2.75 * G, duration: 0.4, ease: 'power3.in' }, go + 0.5)
+  s.hit('seven bars slide into place', go + 0.3); s.hit('a round weight lands on the red bar', go + 0.9)
+  // Below, the line goes on: what is left of the bars keeps the beat, now with seven.
+  const stubs = s.$('.stubs'); for (let k = 0; k < 7; k++) { const e = s.svg('rect', { class: k === 3 ? 'r' : 'k', x: X(0.5 + 4 * k) - G, y: 1500, width: 2 * G, height: 600 }, stubs); for (let b = 10; b * beat < D; b++) tl.to(e, { attr: { y: 1500 - ((k + b) % 2) * G * 1.5 }, duration: 0.17, ease: 'power4.out' }, b * beat) }
+  tl.fromTo('.stubs', { opacity: 0 }, { opacity: 1, duration: 0.01 }, go - 0.02); for (let b = 11; b * beat < D - 0.3; b++) s.hit('a row of steel bars moves on by one', b * beat)
+  tl.fromTo('.plan', { opacity: 0 }, { opacity: 1, duration: 0.05 }, go + 0.9); tl.fromTo('.late', { opacity: 0 }, { opacity: 1, duration: 0.05 }, go + 1.25)
+  s.check('the seven bars are the stems of the words On time, the late one is the red i', 6.2)
+  void D; void util
+})
+</script>

@@ -155,8 +155,9 @@ pub fn page(p: &Project, sources: &IndexMap<String, String>, quality: f64) -> St
     let parts: Map<String, Value> = p.parts.iter().filter(|x| drawn.iter().any(|(_, _, t)| shares(p, t, &x.id))).filter_map(|x| std::fs::read_to_string(crate::store::at(&p.id, &x.file)).ok().map(|t| (x.id.clone(), Value::from(t)))).collect();
     let map = drawn.iter().any(|(_, _, t)| maps(t));
     let set = drawn.iter().any(|(_, _, t)| models(t));
+    let head = drawn.iter().any(|(_, _, t)| models(t) && t.contains(".head("));
     let paint = drawn.iter().any(|(_, _, t)| t.contains("gouache")) || p.direction.as_ref().and_then(|d| d.get("cast")).and_then(Value::as_object).is_some_and(|c| c.values().any(|x| x.get("look").and_then(Value::as_str) == Some("gouache")));
-    let extra: String = [(paint, "paint"), (!parts.is_empty(), "drawn"), (map, "earth"), (map, "atlas"), (set, "model"), (set, "things")].iter().filter(|x| x.0).map(|x| format!("\n<script src=\"assets/lib/{}.js\"></script>", x.1)).collect();
+    let extra: String = [(paint, "paint"), (!parts.is_empty(), "drawn"), (map, "earth"), (map, "atlas"), (set, "model"), (set, "things"), (head, "head")].iter().filter(|x| x.0).map(|x| format!("\n<script src=\"assets/lib/{}.js\"></script>", x.1)).collect();
     let mut film = json!({
         "width": p.width, "height": p.height, "fps": p.fps, "quality": quality, "duration": four(end), "order": order, "cast": p.direction.as_ref().and_then(|d| d.get("cast").cloned()).unwrap_or(json!({})), "fonts": used, "scenes": scenes, "layers": shown,
         "captionLook": cs.look, "captionAccent": cs.accent, "captionColor": cs.color, "captions": captions, "audio": mix_list(p)
@@ -263,6 +264,7 @@ mod tests {
         let page = |script: &str| page(&p, &p.scenes.iter().map(|s| (s.id.clone(), format!("<div class=\"frame\"></div><script>{script}</script>"))).collect(), 1.0);
         let with = page("RM.scene('x',(s)=>{ const m = s.model('.set', { light: 'day' }); m.earth({ r: 1 }) })");
         assert!(with.find("lib/atlas.js").unwrap() < with.find("lib/model.js").unwrap() && with.find("lib/model.js").unwrap() < with.find("lib/things.js").unwrap());
+        assert!(!with.contains("lib/head.js") && page("const m = s.model('.set', {}); m.head({ age: 60 })").contains("lib/things.js\"></script>\n<script src=\"assets/lib/head.js"));
         for none in ["const model = 3", "remodel(2)"] { assert!(!page(none).contains("lib/model.js"), "{none}") }
         assert!(page("s.gouache('.sky')").contains("lib/paint.js") && !page("s.cut('.sky')").contains("lib/paint.js"));
     }

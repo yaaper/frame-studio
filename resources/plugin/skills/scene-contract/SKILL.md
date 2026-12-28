@@ -33,7 +33,7 @@ Read `reference/kit.md` for the whole kit API and `reference/example.html` for a
 
 1. Call `RM.scene(id, build)` exactly once, with this scene's id. Everything moves through `s.tl` and the kit. There is no other animation library.
 2. Every visible change is a function of time. No `Date.now`, `Math.random`, timers, `requestAnimationFrame`, CSS animations or transitions. Use `s.rand()` for variety.
-3. No network, no imports, no `fetch`, no external URLs, no `eval`, no `window` or `document` tricks. Use `s.$`. Everything is drawn in the file. Fonts available by name: Reel Hand, Reel Serif, Reel Wide (width axis 62 to 125, weight 100 to 900), Reel Poster, Reel Text.
+3. No network, no imports, no `fetch`, no external URLs, no `eval`, no `window` or `document` tricks. Use `s.$`. Everything is drawn in the file. Fonts available by name: Reel Hand, Reel Serif, Reel Wide (width axis 62 to 125, weight 100 to 900), Reel Poster, Reel Text, Reel Type (a typewriter).
 4. The story's motion ends by `D`. `repeat: -1` is allowed for weather, wheels and clocks.
 5. Do not animate `display` or `visibility`. Use opacity.
 6. Do not put a CSS `transform` on an element the timeline moves. Start states go in `fromTo`.

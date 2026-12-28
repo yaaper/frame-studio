@@ -1,0 +1,166 @@
+<style>
+.frame{background:#bfe8d4}
+</style>
+<div class="frame" data-scene="scene-001">
+  <canvas class="wx set"></canvas>
+</div>
+<script>
+RM.scene('scene-001', (s) => {
+  const { tl, D } = s
+  const { clamp, mulberry } = s.util
+  s.step(12)
+  const m = s.model('.set', {
+    light: 'day', blur: 0, camera: { look: [0, -0.62, 0], far: 107, turn: 45, up: 32, fov: 8 },
+    sun: { from: [-3, 7, 5], color: '#fff4dc', power: 1.9, soft: 0.01, reach: 6.2, around: [0, 0.5, 0] },
+    world: { pixels: 180, fill: 0.72, sky: '#d6e4ff', soil: '#b09a90', glow: 0, gloss: 0, edges: 0, grain: 0, corners: 0.6, reach: 0.25, contrast: 0.12, colour: 1.12, cut: [1, 0, 0, 2.5], cutColor: '#22407f' }
+  })
+
+  // ---- the look: the finished picture is brought down to 180 pixels and to one small box of paints -------------------
+  /** crisp(['#…', …], { dither }) every pixel takes the nearest of these colours. Call it after s.model. */
+  const crisp = (paints, { across = 180, dither = 0 } = {}) => {
+    const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)); const list = paints.map(rgb)
+    const lab = ([r, g, b]) => { const [x, y, z] = [r, g, b].map((v) => (v / 255) ** 2.2); const [l, q, w] = [0.4122 * x + 0.5363 * y + 0.0515 * z, 0.2119 * x + 0.6807 * y + 0.1074 * z, 0.0883 * x + 0.2817 * y + 0.63 * z].map(Math.cbrt); return [0.2105 * l + 0.7936 * q - 0.0041 * w, 1.978 * l - 2.4286 * q + 0.4506 * w, 0.026 * l + 0.7828 * q - 0.8087 * w] }
+    const labs = list.map(lab); const near = new Uint8Array(32768)
+    for (let i = 0; i < 32768; i++) { const p = lab([(i >> 10) * 8 + 4, ((i >> 5) & 31) * 8 + 4, (i & 31) * 8 + 4]); let best = 9; labs.forEach((q, k) => { const d = (p[0] - q[0]) ** 2 + ((p[1] - q[1]) * 1.5) ** 2 + ((p[2] - q[2]) * 1.5) ** 2; if (d < best) { best = d; near[i] = k } }) }
+    const face = s.$('.set'); const down = Math.round((across * s.H) / s.W); const small = m.paint(0, across, down, () => {}).canvas; const g = small.getContext('2d'); const big = face.getContext('2d')
+    s.onLate(() => {
+      g.imageSmoothingEnabled = false; g.drawImage(face, 0, 0, across, down); const p = g.getImageData(0, 0, across, down); const d = p.data
+      for (let i = 0, k = 0; i < d.length; i += 4, k++) { const e = dither * ((((k % across) + Math.floor(k / across)) & 1) - 0.5); const c = list[near[(clamp((d[i] + e) >> 3, 0, 31) << 10) | (clamp((d[i + 1] + e) >> 3, 0, 31) << 5) | clamp((d[i + 2] + e) >> 3, 0, 31)]]; d[i] = c[0]; d[i + 1] = c[1]; d[i + 2] = c[2]; d[i + 3] = 255 }
+      g.putImageData(p, 0, 0); big.imageSmoothingEnabled = false; big.drawImage(small, 0, 0, face.width, face.height)
+    })
+  }
+  const SKY = ['#aee3cf', '#ffd46a', '#f3b479', '#b5cdef']; /* the same four before the light falls on them */ const LIT = ['#76b899', '#ffb347', '#e07b50', '#7a97d8']; const DIM = ['#86c9b8', '#dfa83f', '#c8704a', '#6c94da']
+  crisp([...SKY, ...DIM, '#241b2a', '#3b2430', '#5e3a35', '#74453a', '#8a5440', '#a5643f', '#b87a50', '#cf8d58', '#dba672', '#5b5468', '#8d8698', '#c6c0c9', '#9a2f3c', '#c8453a', '#ea7a4e', '#f5e6c4', '#d9bb92', '#22407f', '#3f72c4', '#66aee6', '#a8dcf2', '#2c6349', '#4a9150', '#74bb53', '#abd968', '#cdbb58', '#a08c3c', '#e77fa0', '#fac3d0', '#f7c53b', '#ee8b34', '#f7cfae', '#ffffff', '#d9e6f7'])
+
+  // ---- one square of the world: 5 by 5, three deep -------------------------------------------------------------------
+  const r = mulberry(12); const H = 2.5; const DEEP = 3
+  const T = { summer: 1.45, autumn: 2.5, winter: 3.5, spring: 4.9 }
+  /** A season comes over the plot like a wave, from the back to the corner in front. */
+  const wave = (x, z, t) => t + clamp((x + z) / 10 + 0.5) * 0.34
+  const P = { flat: { stuff: 'plain', round: 0, rough: 1 } }
+  const box = (o) => m.box({ ...P.flat, ...o })
+  const year = (n, x, z, colours) => ['summer', 'autumn', 'winter', 'spring'].forEach((k, i) => colours[i] && tl.to(n, { color: colours[i], duration: 0.08 }, wave(x, z, T[k])))
+
+  const ground = m.ground({ y: -DEEP - 1.15, w: 200, d: 200, color: LIT[0], rough: 1, name: 'ground' })
+  ;['summer', 'autumn', 'winter', 'spring'].forEach((k, i) => tl.set(ground, { color: LIT[(i + 1) % 4] }, T[k]))
+
+  const pond = (i, j) => i < 3 && j > 6; const path = (i, j) => (j === 5 && i > 2) || (j === 4 && i > 6); const bed = (i, j) => i > 3 && i < 8 && j === 9
+  for (let i = 0; i < 10; i++) for (let j = 0; j < 10; j++) {
+    if (pond(i, j)) continue
+    const [x, z] = [-H + 0.25 + i * 0.5, -H + 0.25 + j * 0.5]; const q = (i * 7 + j * 3) % 5 < 2; const way = path(i, j); const earth = bed(i, j)
+    const n = box({ w: 0.5, d: 0.5, h: 0.2, y: -0.2 - (way ? 0.03 : 0), x, z, color: earth ? '#7a4a38' : way ? '#e0b482' : q ? '#7cc455' : '#8ccf5c' })
+    year(n, x, z, earth ? [null, null, '#f2f7ff', '#7a4a38'] : way ? [null, '#cf9a68', '#e6eefb', '#e0b482'] : q ? ['#4f9a4c', '#8a8436', '#f7faff', '#7cc455'] : ['#5aa650', '#99903c', '#ffffff', '#8ccf5c'])
+    tl.to(n, { sy: 1.55 + (way ? 0 : r() * 0.12), duration: 0.5, ease: 'none' }, wave(x, z, T.winter) + 0.1); tl.to(n, { sy: 1, duration: 0.25 }, wave(x, z, T.spring))
+  }
+  // What lies under the grass, painted on the two cut faces. The layers run on around the corner.
+  const line = (u, d) => d + Math.sin(u * 1.7 + d * 5) * 0.09 + Math.sin(u * 3.9 + d) * 0.05
+  const layers = [[0.2, '#5e3a35'], [0.62, '#8a5440'], [1.35, '#b87a50'], [2.15, '#8d8698'], [2.62, '#5b5468']]
+  const cutFace = (from, more) => (g, w, h, t) => {
+    const k = w / 5; const y = (d) => (d / DEEP) * h; g.fillStyle = '#5e3a35'; g.fillRect(0, 0, w, h)
+    for (const [d, c] of layers) { g.fillStyle = c; g.beginPath(); g.moveTo(0, h); for (let u = 0; u <= 5.01; u += 0.1) g.lineTo(u * k, y(line(u + from, d))); g.lineTo(w, h); g.fill() }
+    const q = mulberry(from + 5); for (let i = 0; i < 26; i++) { const [u, d, e] = [q() * 5, 0.7 + q() * 2.1, 0.05 + q() * 0.13]; g.fillStyle = d > 2.1 ? (q() < 0.5 ? '#5b5468' : '#c6c0c9') : d > 1.3 ? (q() < 0.5 ? '#8a5440' : '#dba672') : q() < 0.6 ? '#b87a50' : '#5e3a35'; g.beginPath(); g.ellipse(u * k, y(d), e * k * 1.3, e * k * 0.8, q() - 0.5, 0, 7); g.fill() }
+    more(g, k, y, t)
+  }
+  const bone = (g, k, x, y) => { g.save(); g.translate(x, y); g.rotate(-0.35); g.fillStyle = '#f5e6c4'; g.fillRect(-0.2 * k, -0.045 * k, 0.4 * k, 0.09 * k); for (const [a, b] of [[-1, -1], [-1, 1], [1, -1], [1, 1]]) { g.beginPath(); g.arc(a * 0.21 * k, b * 0.06 * k, 0.085 * k, 0, 7); g.fill() } g.restore() }
+  m.box({ ...P.flat, w: 4.99, d: 4.99, h: DEEP - 1, y: -DEEP, color: '#5e3a35' }); box({ w: 3.48, d: 4.99, h: 1, x: 0.755, y: -1.02, color: '#5e3a35' }); box({ w: 4.99, d: 3.48, h: 1, z: -0.755, y: -1.02, color: '#5e3a35' })
+  m.card({ w: 5, h: DEEP - 0.19, y: -DEEP, z: H, stuff: 'plain', rough: 1, sharp: 0.5, live: true, color: '#ffffff', paint: cutFace(0, (g, k, y, t) => {
+    // The pond is cut through as well, so one sees the fish.
+    const cold = t > T.winter + 0.3 && t < T.spring + 0.2; g.fillStyle = '#b87a50'; g.beginPath(); g.moveTo(0, 0); g.lineTo(1.62 * k, 0); g.quadraticCurveTo(1.5 * k, y(1.2), 0.5 * k, y(1.18)); g.lineTo(0, y(1.2)); g.fill()
+    g.fillStyle = '#3f72c4'; g.beginPath(); g.moveTo(0, 0); g.lineTo(1.5 * k, 0); g.quadraticCurveTo(1.35 * k, y(1.02), 0.5 * k, y(1.02)); g.lineTo(0, y(1.05)); g.fill()
+    g.fillStyle = cold ? '#d9e6f7' : '#66aee6'; g.fillRect(0, 0, 1.49 * k, y(cold ? 0.36 : 0.26))
+    const f = 0.72 + Math.sin(t * 1.9) * 0.36; const d = Math.cos(t * 1.9) > 0 ? 1 : -1; g.fillStyle = '#ee8b34'; g.beginPath(); g.ellipse(f * k, y(0.66), 0.15 * k, 0.085 * k, 0, 0, 7); g.fill(); g.beginPath(); g.moveTo((f - d * 0.1) * k, y(0.66)); g.lineTo((f - d * 0.27) * k, y(0.55)); g.lineTo((f - d * 0.27) * k, y(0.77)); g.fill()
+    bone(g, k, 3.75 * k, y(0.98))
+    // A mole digs under the garden all year, and sleeps in winter.
+    const go = 1.95 + 1.9 * clamp((Math.min(t, T.winter + 0.3) + Math.max(0, t - T.spring)) / 6); const deep = (u) => 1.72 + Math.sin(u * 2.4) * 0.14; g.strokeStyle = '#3b2430'; g.lineWidth = 0.26 * k; g.lineCap = 'round'; g.beginPath(); for (let u = 1.95; u <= go; u += 0.05) g.lineTo(u * k, y(deep(u))); g.stroke()
+    g.fillStyle = '#8d8698'; g.beginPath(); g.ellipse((go - 0.03) * k, y(deep(go)), 0.17 * k, 0.12 * k, 0, 0, 7); g.fill(); g.fillStyle = '#e77fa0'; g.fillRect((go + 0.1) * k, y(deep(go)) - 0.03 * k, 0.07 * k, 0.07 * k)
+  }) })
+  m.card({ w: 5, h: DEEP - 0.19, y: -DEEP, x: H, turn: 90, stuff: 'plain', rough: 1, sharp: 0.5, paint: cutFace(5, (g, k, y) => {
+    g.strokeStyle = '#3b2430'; g.lineCap = 'round'; const R = (l, w) => { g.lineWidth = w * k; g.beginPath(); l.forEach(([a, b], i) => (i ? g.lineTo(a * k, y(b)) : g.moveTo(a * k, y(b)))); g.stroke() }
+    R([[3.95, 0.1], [3.9, 0.7], [3.65, 1.1], [3.7, 1.6]], 0.13); R([[3.95, 0.4], [4.3, 0.8], [4.35, 1.25]], 0.1); R([[3.9, 0.5], [3.4, 0.75], [3.1, 1.15]], 0.09)
+  }) })
+  const water = box({ w: 1.5, d: 1.5, h: 0.1, y: -0.27, x: -1.75, z: 1.75, color: '#5aa8e4', name: 'pond' }); year(water, -1.75, 1.75, ['#4a9be0', '#4488cf', '#cfe2f6', '#5aa8e4'])
+  for (let i = 0; i < 4; i++) { const n = box({ w: 0.34, d: 0.05, h: 0.02, y: -0.17, x: -2.2 + (i % 2) * 0.6, z: 1.3 + i * 0.3, color: '#a8dcf2', shadow: false }); m.each((t) => { n.x = -2.15 + (i % 2) * 0.55 + (Math.floor(t * 3 + i) % 3) * 0.11 }); tl.set(n, { show: 0 }, T.winter + 0.2); tl.set(n, { show: 1 }, T.spring + 0.2) }
+  for (const [x, z] of [[-0.92, 1.12], [-0.9, 1.7], [-1.5, 0.98], [-2.1, 0.95]]) { const n = m.ball({ ...P.flat, r: 0.17, sides: 7, sy: 0.7, x, z, turn: x * 90, color: '#a9a3b0' }); year(n, x, z, [null, null, '#f2f6ff', '#a9a3b0']) }
+
+  // The house. Nobody is at home for a year: no smoke, dark windows.
+  const house = m.group({ x: -1.15, z: -1.12, name: 'house' }); const at = (o) => box({ in: house, ...o })
+  at({ w: 2.06, d: 1.76, h: 0.16, color: '#8d8698' }); at({ w: 1.96, d: 1.66, h: 1.34, color: '#f6e3bb' })
+  const gable = [[-1.16, 0], [1.16, 0], [0, 1.02]]; m.slab({ ...P.flat, in: house, points: [[-0.97, 0], [0.97, 0], [0, 0.84]], d: 1.64, y: 1.33, color: '#f6e3bb' })
+  const slope = (o, d, grow = 1) => [-1, 1].map((i) => m.slab({ ...P.flat, in: house, points: [[0, 0.94 + d], [i * 1.2 * grow, -0.12 + d], [i * 1.2 * grow, 0.04 + d], [0, 1.1 + d]], d: 2.02, y: 1.32, ...o }))
+  slope({ color: '#cc4a3c' }, 0); const cap = slope({ color: '#ffffff', sz: 0.97 }, 0.13, 0.97)
+  for (const n of cap) { tl.set(n, { show: 0 }, 0); tl.set(n, { show: 1 }, T.winter + 0.25); tl.set(n, { show: 0 }, T.spring + 0.1) }
+  at({ w: 0.34, d: 0.34, h: 0.8, x: 0.5, z: -0.4, y: 1.75, color: '#8d8698' })
+  const door = at({ w: 0.44, d: 0.08, h: 0.86, z: 0.84, x: -0.1, y: 0.12, color: '#3f72c4' }); void door
+  const panes = [at({ w: 0.36, d: 0.06, h: 0.42, z: 0.84, x: 0.55, y: 0.56, color: '#3b3a5c' }), at({ w: 0.06, d: 0.5, h: 0.46, x: 0.99, y: 0.56, z: 0.1, color: '#3b3a5c' })]
+  at({ w: 0.48, d: 0.12, h: 0.07, z: 0.85, x: 0.55, y: 0.48, color: '#ffffff' }); at({ w: 0.12, d: 0.62, h: 0.07, x: 0.99, y: 0.48, z: 0.1, color: '#ffffff' })
+  const home = 6.05; for (const n of panes) { tl.set(n, { color: '#ffd45c', glow: 0.9 }, 0); tl.set(n, { color: '#3b3a5c', glow: 0 }, 0.95) }
+  // Smoke only while somebody lives here.
+  for (let i = 0; i < 7; i++) { const n = m.ball({ ...P.flat, r: 0.17, sides: 7, color: '#ffffff', shadow: false }); m.each((t) => { const u = (t * 0.55 + i / 7) % 1; const born = t - u / 0.55; n.show = born < 0.7 ? 1 : 0; n.x = -0.65 + u * 0.5; n.z = -1.52 - u * 0.5; n.y = 2.7 + u * 1.5; n.grow = 0.5 + u * 1.3 }) }
+
+  // The tree wears every season once.
+  const tree = m.group({ x: 1.35, z: -1.4, name: 'tree' }); m.cyl({ ...P.flat, in: tree, r: 0.15, r2: 0.09, h: 1.5, sides: 6, color: '#6b3f36' })
+  for (let i = 0; i < 6; i++) m.bar({ ...P.flat, in: tree, r: 0.06, r2: 0.03, h: 0.95, sides: 6, y: 1.05 + i * 0.08, turn: i * 74, tip: 38 - i * 5, color: '#6b3f36' })
+  const crown = [[0, 2.1, 0, 0.62], [0.5, 1.8, 0.2, 0.46], [-0.45, 1.85, 0.3, 0.46], [0.15, 1.75, -0.5, 0.45], [0.05, 1.7, 0.52, 0.44], [-0.35, 2.2, -0.3, 0.42], [0.36, 2.3, 0.1, 0.4]]
+  for (const [i, [x, y, z, q]] of crown.entries()) {
+    const pink = i % 3 === 1; const n = m.ball({ ...P.flat, in: tree, r: q, x, y, z, sides: 9, color: pink ? '#ffd0da' : '#f297b0', grow: 0.95 })
+    const w = wave(1.35, -1.4, 0) + i * 0.03
+    tl.to(n, { color: i % 2 ? '#3f8a49' : '#57a34c', grow: 1.12, duration: 0.16 }, T.summer + w); tl.to(n, { color: i % 2 ? '#e0702c' : '#f0a033', duration: 0.12 }, T.autumn + w); tl.to(n, { grow: 0.001, duration: 0.5, ease: 'power1.in' }, T.autumn + 0.4 + i * 0.07)
+    tl.set(n, { color: pink ? '#ffd0da' : '#f297b0' }, T.winter + 0.7); tl.to(n, { grow: 0.95, duration: 0.42, ease: 'back.out(1.7)' }, T.spring + w + 0.1)
+  }
+
+  // A bed in front: shoots, sunflowers, pumpkins, snow.
+  for (let i = 0; i < 4; i++) {
+    const [x, z] = [-0.24 + i * 0.5, 2.24]; const h = 0.82 + (i % 2) * 0.2
+    const stem = box({ w: 0.08, d: 0.08, h, x, z, color: '#4a9150', sy: 0.16 }); const head = m.group({ x, z, y: 0.16, turn: 45, tip: 28, grow: 0.001 }); m.cyl({ ...P.flat, in: head, r: 0.24, h: 0.07, tip: 90, sides: 8, color: '#f7c53b' }); m.cyl({ ...P.flat, in: head, r: 0.11, h: 0.1, tip: 90, sides: 8, color: '#5e3a35' })
+    const w = wave(x, z, T.summer) - 0.12; tl.to(stem, { sy: 1, duration: 0.3, ease: 'power2.out' }, w); tl.to(head, { y: h, grow: 1, duration: 0.34, ease: 'back.out(1.6)' }, w)
+    const a = wave(x, z, T.autumn); tl.to(stem, { sy: 0.02, duration: 0.17 }, a); tl.to(head, { y: 0.1, grow: 0.001, duration: 0.17 }, a)
+    const fruit = m.ball({ ...P.flat, r: 0.23, sy: 0.8, x, z, y: 0.14, sides: 9, color: '#ee8b34', grow: 0.001 }); tl.to(fruit, { grow: 0.85 + (i % 2) * 0.25, duration: 0.25, ease: 'back.out(1.8)' }, a + 0.12); tl.to(fruit, { color: '#ffffff', duration: 0.1 }, wave(x, z, T.winter) + 0.3); tl.to(fruit, { grow: 0.001, duration: 0.2 }, wave(x, z, T.spring)); tl.set(stem, { sy: 0.001 }, T.winter); tl.to(stem, { sy: 0.2, duration: 0.2 }, wave(x, z, T.spring) + 0.25)
+  }
+  // Small flowers in the grass, twice a year.
+  for (let i = 0; i < 26; i++) { const [a, b] = [Math.floor(r() * 10), Math.floor(r() * 10)]; if (pond(a, b) || path(a, b) || bed(a, b) || (a < 5 && b < 5)) continue; const [x, z] = [-H + 0.1 + a * 0.5 + r() * 0.3, -H + 0.1 + b * 0.5 + r() * 0.3]; const n = box({ w: 0.07, d: 0.07, h: 0.12, x, z, color: ['#ffffff', '#f7c53b', '#fac3d0'][i % 3] }); tl.set(n, { color: i % 2 ? '#c8453a' : '#ffffff' }, wave(x, z, T.summer)); tl.set(n, { show: 0 }, wave(x, z, T.autumn)); tl.set(n, { show: 1, color: ['#ffffff', '#f7c53b', '#fac3d0'][i % 3] }, wave(x, z, T.spring) + 0.2) }
+  // The fence, and the gate he goes through.
+  for (let i = 0; i < 5; i++) { const n = box({ w: 0.1, d: 0.1, h: 0.5, x: 2.34, z: -2.35 + i * 0.42, color: '#f5e6c4' }); void n } for (const y of [0.18, 0.36]) box({ w: 0.05, d: 1.78, h: 0.07, x: 2.34, y, z: -1.5, color: '#f5e6c4' })
+  box({ w: 0.14, d: 0.14, h: 0.86, x: 2.34, z: -0.58, color: '#8a5440' }); const lamp = box({ w: 0.24, d: 0.24, h: 0.26, x: 2.34, z: -0.58, y: 0.86, color: '#f7c53b' }); void lamp
+  // ---- weather ---------------------------------------------------------------------------------------------------------
+  const cloud = m.group({ x: -6, z: 6, y: 3.6, name: 'cloud' }); tl.set(cloud, { show: 0 }, 0); tl.set(cloud, { show: 1 }, T.autumn - 0.2); tl.set(cloud, { show: 0 }, T.spring + 0.3); for (const [x, y, z, q] of [[0, 0, 0, 0.62], [0.6, -0.08, -0.6, 0.5], [-0.6, -0.1, 0.6, 0.48], [0.2, 0.28, -0.2, 0.46], [1.05, -0.16, -1.05, 0.32]]) { const n = m.ball({ ...P.flat, in: cloud, x, y, z, r: q, sy: 0.78, sides: 10, color: '#ffffff' }); tl.set(n, { color: '#c6c0c9' }, T.autumn); tl.set(n, { color: '#ffffff' }, T.winter) }
+  tl.fromTo(cloud, { x: -6, z: 6 }, { x: 0.3, z: -0.3, duration: 0.7, ease: 'power2.out' }, T.autumn - 0.25); tl.to(cloud, { x: 0.7, z: -0.7, duration: 1.7, ease: 'none' }, T.autumn + 0.45); tl.to(cloud, { x: 6.5, z: -6.5, duration: 0.6, ease: 'power2.in' }, T.spring - 0.3)
+  const fall = (n, kind, from, to, speed) => { const l = Array.from({ length: n }, () => [r() * 4.6 - 2.3, r() * 4.6 - 2.3, r()]); for (const [x, z, p] of l) { const b = box({ shadow: false, x, z, ...kind }); m.each((t) => { const u = (p + t * speed) % 1; b.show = t > from + p * 0.25 && t < to ? 1 : 0; b.y = 3.3 * (1 - u); if (speed < 1) b.x = x + Math.sin(t * 2 + p * 9) * 0.16 }) } }
+  fall(34, { w: 0.05, d: 0.05, h: 0.34, color: '#66aee6' }, T.autumn + 0.25, T.winter + 0.05, 2.4)
+  fall(60, { w: 0.09, d: 0.09, h: 0.09, color: '#ffffff' }, T.winter + 0.1, T.spring + 0.1, 0.55)
+  // ---- the dog, who stays -----------------------------------------------------------------------------------------------
+  /** A small dog out of a few boxes. pose: sit or stand. Gives the group, with head and tail to turn. */
+  const dog = (o, pose) => {
+    const n = m.group(o); const fur = '#c96f33'; const pale = '#fbead0'; const b = (q) => box({ in: n, ...q }); const up = pose === 'sit' ? 0.56 : 0.5; const front = pose === 'sit' ? 0.14 : 0.34
+    if (pose === 'sit') { box({ in: n, w: 0.36, h: 0.66, d: 0.34, y: 0.06, z: -0.12, tip: 30, color: fur }); b({ w: 0.44, h: 0.24, d: 0.42, z: -0.2, color: fur }); for (const i of [-1, 1]) { b({ w: 0.12, h: 0.5, d: 0.13, x: i * 0.11, z: 0.2, color: fur }); b({ w: 0.13, h: 0.09, d: 0.2, x: i * 0.11, z: 0.25, color: pale }); b({ w: 0.12, h: 0.1, d: 0.26, x: i * 0.2, z: 0.08, color: pale }) } b({ w: 0.24, h: 0.3, d: 0.06, y: 0.28, z: 0.24, color: pale }) }
+    else { b({ w: 0.36, h: 0.34, d: 0.78, y: 0.3, color: fur }); b({ w: 0.26, h: 0.26, d: 0.06, y: 0.32, z: 0.39, color: pale }); for (const i of [-1, 1]) for (const z of [-0.29, 0.29]) { b({ w: 0.12, h: 0.32, d: 0.13, x: i * 0.11, z, color: fur }); b({ w: 0.13, h: 0.09, d: 0.17, x: i * 0.11, z: z + 0.02, color: pale }) } }
+    b({ w: 0.38, h: 0.09, d: 0.36, y: up - 0.01, z: front - (pose === 'sit' ? 0.06 : 0.06), color: '#d8332f' })
+    n.head = m.group({ in: n, y: up + 0.06, z: front }); const q = (e) => box({ in: n.head, ...e })
+    q({ w: 0.42, h: 0.36, d: 0.36, color: fur }); q({ w: 0.24, h: 0.17, d: 0.2, z: 0.26, color: pale }); q({ w: 0.1, h: 0.08, d: 0.05, z: 0.37, y: 0.11, color: '#241b2a' }); for (const i of [-1, 1]) { q({ w: 0.07, h: 0.09, d: 0.03, x: i * 0.12, y: 0.2, z: 0.18, color: '#241b2a' }); q({ w: 0.1, h: 0.3, d: 0.19, x: i * 0.25, y: 0.06, z: -0.03, lean: i * 12, color: '#5e3a35' }) }
+    n.tail = m.group({ in: n, y: pose === 'sit' ? 0.1 : 0.56, z: pose === 'sit' ? -0.4 : -0.38 }); box({ in: n.tail, w: 0.12, d: 0.12, h: 0.42, tip: pose === 'sit' ? -72 : -32, color: fur }); box({ in: n.tail, w: 0.13, d: 0.13, h: 0.12, z: pose === 'sit' ? -0.42 : -0.24, y: pose === 'sit' ? 0.1 : 0.34, color: pale })
+    return n
+  }
+  const spot = { x: 1.62, z: 1.12, turn: 72, grow: 1.18 }; const boy = m.group({ ...spot, name: 'dog' }); const sit = dog({ in: boy }, 'sit'); const run = dog({ in: boy }, 'stand')
+  const glad = 5.55; tl.set(sit, { show: 0 }, 0); tl.set(run, { show: 1 }, 0); tl.set(sit, { show: 1 }, 1.0); tl.set(run, { show: 0 }, 1.0); tl.set(sit, { show: 0 }, glad); tl.set(run, { show: 1 }, glad)
+  m.each((t) => { run.tail.turn = t < 1 || t > glad ? Math.sin(t * 26) * 38 : 0; sit.tail.turn = t > 5.25 ? Math.sin(t * 26) * 44 : t < 1.5 ? Math.sin(t * 9) * 14 : 0 })
+  // Every season leaves something on his head.
+  const lid = (o) => box({ in: sit.head, y: 0.36, ...o }); const leaf = lid({ w: 0.26, d: 0.22, h: 0.05, turn: 30, z: 0.04, color: '#f7a033' }); tl.set(leaf, { show: 0 }, 0); tl.fromTo(leaf, { y: 2.2, x: 0.5 }, { y: 0.37, x: 0, duration: 0.4, ease: 'none' }, T.autumn + 0.35); tl.set(leaf, { show: 1 }, T.autumn + 0.35); tl.set(leaf, { show: 0 }, T.winter + 0.5)
+  const fly = m.group({ in: sit.head, y: 0.4, z: 0.1 }); const wings = [-1, 1].map((i) => box({ in: fly, w: 0.17, d: 0.2, h: 0.03, x: i * 0.1, color: '#3f72c4' })); tl.set(fly, { show: 0 }, 0); tl.set(fly, { show: 1 }, T.summer + 0.15); tl.fromTo(fly, { x: 1.6, y: 1.4 }, { x: 0, y: 0.42, duration: 0.45, ease: 'power1.out' }, T.summer + 0.15); tl.to(fly, { x: -1.2, y: 2, duration: 0.3, ease: 'power1.in' }, T.autumn - 0.1); tl.set(fly, { show: 0 }, T.autumn + 0.2); m.each((t) => wings.forEach((n, i) => { n.lean = (i ? 1 : -1) * (Math.floor(t * 12) % 2 ? 62 : 12) }))
+  const snow = [lid({ w: 0.44, d: 0.38, h: 0.17, color: '#ffffff' }), box({ in: sit.head, w: 0.2, d: 0.14, h: 0.06, y: 0.17, z: 0.24, color: '#ffffff' }), box({ in: sit, w: 0.36, d: 0.3, h: 0.14, y: 0.4, z: -0.24, tip: 30, color: '#ffffff' }), box({ in: sit, w: 0.62, d: 0.7, h: 0.16, y: 0.06, z: -0.05, color: '#ffffff' })]
+  for (const n of snow) { tl.fromTo(n, { sy: 0.001 }, { sy: 1, duration: 0.8, ease: 'none' }, T.winter + 0.35); tl.set(n, { show: 0 }, 0); tl.set(n, { show: 1 }, T.winter + 0.35); tl.set(n, { show: 0 }, T.spring + 0.32) }
+  tl.fromTo(sit.head, { turn: 0 }, { turn: 0, duration: 0.01 }, 0); tl.to(sit.head, { tip: 14, duration: 0.3 }, T.winter + 0.7); for (let i = 0; i < 6; i++) tl.set(sit.head, { turn: i % 2 ? 34 : -34 }, T.spring + 0.24 + i / 12); tl.set(sit.head, { turn: 0, tip: -8 }, T.spring + 0.75)
+
+  // ---- he goes through the edge of the world, and one year later he comes back ---------------------------------------------
+  const out = m.group({ cut: true }); const he = m.person('owner', { in: out, x: 1.12, z: 0.02, turn: 90, sides: 8, stuff: 'plain' }); m.suitcase({ in: he.hold('L', { y: -0.34 }), turn: 90, w: 0.42, h: 0.3, color: '#dba672' })
+  he.walk({ to: [3.5, -0.04], at: 0.1, dur: 1.35 })
+  tl.set(he.state, { x: 3.4, turn: -90 }, 3); he.walk({ to: [2.0, 0.16], at: 4.95, dur: 0.8 }); he.pose({ armR: [150, 20], outR: 20 }, { at: 5.15, dur: 0.2 }).pose('kneel', { at: 5.85, dur: 0.3 }).pose({ armR: [70, 20], armL: [60, 20] }, { at: 5.95, dur: 0.25 })
+  for (let i = 0; i < 4; i++) { tl.to(boy, { y: 0.5, duration: 0.15, ease: 'power2.out' }, glad + i * 0.32); tl.to(boy, { y: 0, duration: 0.15, ease: 'power2.in' }, glad + 0.16 + i * 0.32) }
+  tl.to(boy, { x: 1.42, z: 1.22, turn: 128, duration: 0.3 }, glad + 0.1)
+  for (const n of panes) tl.set(n, { color: '#ffd45c', glow: 0.9 }, home)
+  // The sun goes round once in every season, and all shadows with it.
+  const sunBall = m.ball({ r: 0.46, sides: 16, color: '#ffffff', glow: 1.2, shadow: false, name: 'sun' }); const parts = [[0, T.summer], [T.summer, T.autumn], [T.autumn, T.winter], [T.winter, T.spring], [T.spring, D + 0.3]]
+  m.each((t) => { const [a, b] = parts.find(([, e]) => t < e) || parts[4]; const u = (t - a) / (b - a); const q = ((-62 + u * 86) * Math.PI) / 180; m.sun.from = [Math.sin(q) * 6, 7, Math.cos(q) * 6]; const [X, Y] = [-3.1 + u * 6.2, 4.1 + Math.sin(u * Math.PI) * 1.35]; const F = 9; sunBall.x = X * 0.707 - Y * 0.375 - F * 0.6; sunBall.y = -0.62 + Y * 0.848 - F * 0.53; sunBall.z = -X * 0.707 - Y * 0.375 - F * 0.6; sunBall.show = t > T.autumn && t < T.spring ? 0 : 1 })
+
+  s.hit('footsteps on a sandy path, going away', 0.3); s.hit('rain on leaves', T.autumn + 0.3); s.hit('soft snow falls from a dog that shakes itself', T.spring + 0.25); s.hit('a dog barks with joy', glad)
+  s.check('snow lies on the dog, who still sits at the gate', 4.4); s.check('the man is back and the dog jumps', 6.1)
+})
+</script>

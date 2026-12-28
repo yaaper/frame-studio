@@ -1,0 +1,164 @@
+<style>
+.frame{background:#120c08}
+.neg{position:absolute;left:0;top:0;width:480px;height:600px}
+</style>
+<div class="frame" data-scene="scene-001">
+  <canvas class="neg back"></canvas><canvas class="neg front"></canvas>
+  <canvas class="wx set"></canvas>
+</div>
+<script>
+/**
+ * A person from the shoulders up, for photographs and for somebody who stands in front of the board. The same head from every side.
+ * Units are metres, the ground point is between the shoulders. Options: x y z turn nod, skin hair coat weave (what the coat is made of) lips, glasses, bun, pencil (a colour), name.
+ */
+function bust(m, o = {}) {
+  const { limb, egg, sum, skin, body } = m
+  const { skin: tone = '#e2b594', hair = '#3a2a24', coat = '#39424f', weave = 'cloth', glasses = true, bun = true, pencil = '#f2b51e' } = o
+  const root = m.group({ x: o.x, y: o.y, z: o.z, turn: o.turn, in: o.in, name: o.name })
+  const top = m.group({ in: root, y: 0.27, tip: o.nod || 0, grow: 0.138 }); const H = (kind, q) => m[kind]({ in: top, ...q })
+  const face = skin('bust-face', sum([egg([0, 0.22, -0.06], [0.6, 0.66, 0.7]), egg([0, -0.16, 0.12], [0.47, 0.5, 0.5]), egg([0, -0.55, 0.3], [0.17, 0.13, 0.16]), limb([0, 0.18, 0.6], [0, -0.1, 0.74], 0.055, 0.1), limb([-0.33, 0.3, 0.46], [-0.12, 0.29, 0.58], 0.07, 0.06), limb([0.12, 0.29, 0.58], [0.33, 0.3, 0.46], 0.06, 0.07), egg([-0.24, -0.1, 0.36], [0.22, 0.2, 0.2]), egg([0.24, -0.1, 0.36], [0.22, 0.2, 0.2]), egg([0.59, 0.02, -0.08], [0.07, 0.16, 0.11]), egg([-0.59, 0.02, -0.08], [0.07, 0.16, 0.11]), limb([0, -0.4, -0.12], [0, -1.35, -0.22], 0.27, 0.3)], 0.11), [-0.85, -1.4, -0.95], [0.85, 1.05, 1.05], 0.035)
+  body(face, { in: top, color: tone, stuff: 'skin' })
+  const mouth = skin('bust-lips', sum([limb([-0.15, -0.345, 0.565], [0, -0.325, 0.63], 0.03, 0.045), limb([0, -0.325, 0.63], [0.15, -0.345, 0.565], 0.045, 0.03), limb([-0.1, -0.385, 0.575], [0.1, -0.385, 0.575], 0.045, 0.045)], 0.03), [-0.3, -0.55, 0.35], [0.3, -0.2, 0.8], 0.02)
+  body(mouth, { in: top, color: o.lips || '#a8493f', stuff: 'skin' })
+  for (const i of [-1, 1]) { H('ball', { r: 0.105, x: i * 0.225, y: 0.11, z: 0.5, sy: 0.8, color: '#f7f3ea', stuff: 'plastic' }); H('ball', { r: 0.055, x: i * 0.225, y: 0.11, z: 0.575, sz: 0.6, color: '#1a1412', stuff: 'plastic' }); H('tube', { points: [[i * 0.35, 0.16, 0.5], [i * 0.225, 0.215, 0.585], [i * 0.1, 0.17, 0.57]], r: 0.022, color: tone, stuff: 'skin' }); H('tube', { points: [[i * 0.38, 0.35, 0.5], [i * 0.25, 0.42, 0.57], [i * 0.1, 0.38, 0.625]], r: 0.03, color: hair, stuff: 'cloth' }) }
+  const strand = (x, y, z) => { const k = 0.8 + 0.34 * Math.sin(Math.atan2(x, 0.95 - y) * 34 + Math.sin(z * 5) * 1.5); return [k, k, k] }
+  body(skin('bust-hair', sum([egg([0, 0.36, -0.17], [0.665, 0.66, 0.74]), egg([-0.46, 0.18, -0.1], [0.2, 0.4, 0.34]), egg([0.46, 0.18, -0.1], [0.2, 0.4, 0.34]), egg([0, -0.1, -0.5], [0.4, 0.42, 0.3])], 0.08), [-0.9, -0.7, -1.1], [0.9, 1.15, 0.75], 0.035, strand), { in: top, color: hair, stuff: 'cloth' })
+  if (bun) {
+    const coil = (x, y, z) => { const k = 0.78 + 0.36 * Math.sin(Math.hypot(x, z + 0.42) * 46 + Math.atan2(x, z + 0.42) * 2); return [k, k, k] }
+    body(skin('bust-bun', sum([egg([0, 1.12, -0.42], [0.34, 0.27, 0.34]), egg([0, 1.3, -0.42], [0.2, 0.15, 0.2])], 0.08), [-0.5, 0.75, -0.95], [0.5, 1.6, 0.1], 0.025, coil), { in: top, color: hair, stuff: 'cloth' })
+    H('tube', { points: Array.from({ length: 14 }, (_, i) => [Math.cos((i / 14) * 6.283) * 0.27, 0.93, -0.4 + Math.sin((i / 14) * 6.283) * 0.27]), closed: true, r: 0.045, color: '#1b1412', stuff: 'cloth' })
+    if (pencil) root.pencil = stick(m, { in: top, x: 0, y: 1.17, z: -0.42, lean: 62, tip: 8, grow: 11.5, color: pencil, glow: o.shine || 0 })
+  }
+  if (glasses) { for (const i of [-1, 1]) { H('tube', { points: Array.from({ length: 22 }, (_, k) => [i * 0.245 + Math.cos((k / 22) * 6.283) * 0.2, 0.1 + Math.sin((k / 22) * 6.283) * 0.185, 0.705]), closed: true, r: 0.022, sides: 10, color: '#15110f', stuff: 'plastic' }); H('tube', { points: [[i * 0.445, 0.14, 0.7], [i * 0.61, 0.15, 0.45], [i * 0.64, 0.12, 0.0]], r: 0.018, color: '#15110f', stuff: 'plastic' }) } H('tube', { points: [[-0.05, 0.13, 0.71], [0, 0.155, 0.725], [0.05, 0.13, 0.71]], r: 0.02, color: '#15110f' }) }
+  const wool = skin('bust-coat', sum([limb([-0.045, 0.085, -0.03], [-0.15, 0.005, -0.02], 0.06, 0.062), limb([0.045, 0.085, -0.03], [0.15, 0.005, -0.02], 0.06, 0.062), limb([-0.15, 0, -0.02], [-0.195, -0.5, 0.0], 0.06, 0.055), limb([0.15, 0, -0.02], [0.195, -0.5, 0.0], 0.06, 0.055), egg([0, -0.16, -0.01], [0.16, 0.28, 0.115]), egg([0, -0.42, 0], [0.18, 0.26, 0.125])], 0.05), [-0.32, -0.7, -0.2], [0.32, 0.2, 0.2], 0.0125)
+  body(wool, { in: root, color: coat, stuff: weave })
+  H('turned', { profile: [[0.62, -1.42], [0.5, -1.1], [0.44, -0.86], [0.5, -0.8], [0.55, -0.92], [0.7, -1.3]], z: -0.2, tip: -4, sz: 0.95, color: coat, stuff: weave, crease: 89 })
+  return Object.assign(root, { top })
+}
+/** A six-sided pencil, 0.17 m long, its middle at 0 0 0, the point up. */
+function stick(m, o) {
+  const g = m.group({ ...o, color: undefined, glow: undefined, bitten: undefined }); const P = (kind, q) => m[kind]({ in: g, ...q })
+  P('cyl', { r: 0.0036, h: 0.125, y: -0.06, sides: 6, round: 0, color: o.color, stuff: 'paint', glow: o.glow || 0 })
+  P('cyl', { r: 0.0036, r2: 0.0012, h: 0.014, y: 0.065, sides: 6, round: 0, color: '#e9c694', stuff: 'wood' }); P('cyl', { r: 0.0012, r2: 0.0002, h: 0.005, y: 0.079, sides: 8, round: 0, color: '#221d1c' })
+  if (o.bitten) for (const [y, a] of [[-0.052, 0], [-0.044, 1], [-0.036, 0.3], [-0.03, 1.3]]) P('ball', { r: 0.0014, x: Math.cos(a) * 0.0014 - 0.0004, y, z: 0.0029, sx: 1.2, sz: 0.5, color: '#7d5414' })
+  P('cyl', { r: 0.0039, h: 0.012, y: -0.072, sides: 18, round: 0, color: '#c8ccc9', stuff: 'metal' }); P('cyl', { r: 0.0035, h: 0.009, y: -0.081, sides: 18, round: 0.002, color: '#d9766c', stuff: 'rubber' })
+  return g
+}
+/** A right hand and its sleeve, seen from behind. The fingers point up and bend forward. 0 0 0 is the middle of the palm. */
+function handOf(m, o = {}) {
+  const { limb, egg, sum, skin, body } = m
+  const g = m.group({ x: o.x, y: o.y, z: o.z, turn: o.turn, lean: o.lean, in: o.in, name: o.name })
+  const l = [egg([0, 0, 0], [0.036, 0.044, 0.017]), limb([0, -0.03, 0], [0.004, -0.085, 0.004], 0.024, 0.022), limb([-0.028, -0.012, -0.002], [-0.052, 0.022, -0.014], 0.013, 0.0105), limb([-0.052, 0.022, -0.014], [-0.056, 0.048, -0.03], 0.0105, 0.009)]
+  for (let i = 0; i < 4; i++) { const x = -0.0265 + i * 0.0178; const k = [0.93, 1, 0.95, 0.78][i]; l.push(limb([x, 0.03, 0], [x * 1.14, 0.03 + 0.04 * k, -0.004], 0.0102, 0.0094), limb([x * 1.14, 0.03 + 0.04 * k, -0.004], [x * 1.16, 0.03 + 0.062 * k, -0.024], 0.0094, 0.0078)) }
+  body(skin('hand-of', sum(l, 0.008), [-0.085, -0.12, -0.055], [0.06, 0.115, 0.04], 0.0045), { in: g, color: o.skin || '#e2b594', stuff: 'skin' })
+  return g
+}
+RM.scene('scene-001', (s) => {
+  const { tl, D, util } = s
+  const r = util.mulberry(8)
+  const COAT = '#2f4a5a'
+
+  // Two photographs, taken in their own little sets. They are painted onto cards on the wall.
+  const old = { colour: 0, contrast: 0.45, glow: 0.35, edges: 0.5, grain: 0.09 }
+  const night = s.model('.back', { light: 'dark', blur: 0.22, sun: { from: [-4, 3, -2.5], power: 4.2, soft: 0.02 }, world: { ...old, fill: 0.9, back: ['#2c2c2c', '#747474'] }, camera: { look: [0.02, 0.215, 0], far: 2.25, turn: 160, up: 3, fov: 20 } })
+  const N = [bust(night, { hair: '#5a4a42', coat: '#4d5257', weave: 'plaster' })]
+  for (const [x, y, z, p] of [[-0.75, 0.75, -2.6, 0.1], [0.1, 0.62, -4.4, 0.08], [0.55, 0.55, -5.8, 0.07]]) night.ball({ r: p, x: -x, y, z: -z, color: '#ffffff', glow: 7, shadow: false })
+  const flash = s.model('.front', { light: 'studio', blur: 0, sun: { from: [-1.5, 2, 5], power: 0.85, soft: 0.03 }, world: { ...old, fill: 0.4, back: ['#6c6c6c', '#8c8c8c'], edges: 0.6 }, camera: { look: [0, 0.245, 0], far: 1.95, turn: -14, up: 1, fov: 20 } })
+  N.push(bust(flash, { hair: '#4a3830', coat: '#5a6068', weave: 'plaster' }))
+  const NEG = [s.$('.back'), s.$('.front')]
+
+  const m = s.model('.set', { light: 'lamp', blur: 0.4, camera: { look: [-0.35, 2.2, 0], far: 0.84, turn: 16, up: -7, fov: 30, blur: 0.3 }, sun: { from: [4, 5, 7], color: '#8fa9d8', power: 0.2, soft: 0.1 }, world: { fill: 0.2, sky: '#8ea2cc', soil: '#50382a', back: ['#0c0907', '#0c0907'], corners: 1, reach: 0.05, glow: 0.35, edges: 0.4, contrast: 0.3 } })
+
+  // Cork: one painted tile, laid seven by five.
+  const cork = m.paint(0, 1024, 1024, (g, w) => {
+    g.fillStyle = '#6e4c31'; g.fillRect(0, 0, w, w); const q = util.mulberry(3)
+    for (let i = 0; i < 5200; i++) { const [x, y, a, b] = [q() * w, q() * w, 3 + q() * q() * 22, q() * 6.283]; g.fillStyle = ['#5a3b24', '#85603e', '#3f2918', '#977049', '#775335', '#62432a'][Math.floor(q() * 6)]; g.globalAlpha = 0.3 + q() * 0.5; for (const dx of [0, w, -w]) for (const dy of [0, w, -w]) { if (x + dx < -30 || x + dx > w + 30 || y + dy < -30 || y + dy > w + 30) continue; g.beginPath(); for (let k = 0; k < 6; k++) { const f = a * (0.55 + 0.45 * Math.abs(Math.sin(i * 1.7 + k * 2.1))); g.lineTo(x + dx + Math.cos(b + k * 1.047) * f, y + dy + Math.sin(b + k * 1.047) * f * 0.75) } g.fill() } }
+    g.globalAlpha = 1
+  })
+  for (let i = -2; i <= 2; i++) for (let j = 0; j < 7; j++) m.card({ w: 0.4, h: 0.4, x: i * 0.4, y: 0.2 + j * 0.4, picture: cork, color: '#ffffff', stuff: 'card' })
+
+  // ---- things on the wall: x and y are the middle ----
+  const again = []
+  const sheet = (o) => { const p = m.paint(0, o.w * (o.fine || 2600), o.h * (o.fine || 2600), o.paint); again.push(p); const g = m.group({ x: o.x, y: o.y, z: o.z ?? 0.004, lean: o.lean || 0, in: o.in, name: o.name }); m.box({ in: g, w: o.w, h: o.h, d: 0.0012, y: -o.h / 2, round: 0, color: o.back || '#cfc6b2', stuff: 'card' }); m.card({ in: g, w: o.w, h: o.h, y: -o.h / 2, z: 0.0009, picture: p, color: '#ffffff', stuff: 'card' }); return g }
+  const paper = (g, w, h, c) => { g.fillStyle = c; g.fillRect(0, 0, w, h); const q = util.mulberry(Math.round(w + h)); for (let i = 0; i < 260; i++) { g.fillStyle = q() > 0.5 ? 'rgba(90,60,30,.05)' : 'rgba(255,255,255,.12)'; g.fillRect(q() * w, q() * h, 1 + q() * 26, 1 + q() * 3) } }
+  const pen = (g, t, x, y, size, c = '#26303c', font = '600 {}px "Reel Hand"', most = 1) => { g.save(); g.translate(x, y); g.fillStyle = c; g.font = font.replace('{}', Math.round(size)); const w = g.measureText(t).width; const k = Math.min(1, (g.canvas.width * most * 0.96 - (g.textAlign === 'center' ? 0 : x)) / w); g.scale(k, k); g.fillText(t, 0, 0); g.restore() }
+  const print = (which, tint) => (g, w, h) => { g.fillStyle = '#efe9dc'; g.fillRect(0, 0, w, h); const e = w * 0.055; g.drawImage(NEG[which], e, e, w - 2 * e, h - 2 * e); { const [p, q] = [-0.06, 0.066].map((y) => [night, flash][which].project([night, flash][which].where(N[which].pencil, [0, y, 0])).map((v, i) => e + (v / [480, 600][i]) * [w - 2 * e, h - 2 * e][i])); g.save(); g.globalCompositeOperation = 'multiply'; g.strokeStyle = '#ffc21a'; g.lineWidth = w * 0.03; g.beginPath(); for (const [u, v] of [[0, 0.36], [0.68, 1]]) { g.moveTo(util.lerp(p[0], q[0], u), util.lerp(p[1], q[1], u)); g.lineTo(util.lerp(p[0], q[0], v), util.lerp(p[1], q[1], v)) } g.stroke(); g.globalCompositeOperation = 'lighter'; g.strokeStyle = 'rgba(120,80,0,.55)'; g.lineWidth = w * 0.014; g.stroke(); g.restore() } if (tint) tint(g, w, h, e) }
+
+  // 1. The pencil in its bag.
+  const bag = m.group({ x: -0.36, y: 2.25, z: 0.004, lean: -4, name: 'bag' })
+  sheetIn(bag, 0.2, 0.075, 0.093, (g, w, h) => { paper(g, w, h, '#ece4d0'); g.fillStyle = '#7d2a20'; g.fillRect(0, 0, w, h * 0.2); pen(g, 'STAIRS', w * 0.06, h * 0.155, h * 0.15, '#f4ead4', '700 {}px "Reel Wide"'); pen(g, 'yellow, bitten.', w * 0.06, h * 0.52, h * 0.32); pen(g, 'whose?', w * 0.06, h * 0.86, h * 0.32) })
+  function sheetIn(where, w, h, y, paintIt) { return sheet({ in: where, w, h, x: 0, y, z: 0.0045, paint: paintIt }) }
+  const pencil = stick(m, { in: bag, x: 0.0, y: -0.037, z: 0.009, lean: -52, turn: 0, grow: 1.36, color: '#ffb300', bitten: true })
+  m.box({ in: bag, w: 0.2, h: 0.2, d: 0.0006, y: -0.14, z: 0.001, round: 0, color: '#8fa6ac', stuff: 'glass', clear: 0.2, rough: 0.5 })
+  for (const [x, y, w, h] of [[-0.0985, -0.14, 0.003, 0.2], [0.0985, -0.14, 0.003, 0.2], [0, -0.14, 0.2, 0.003]]) m.box({ in: bag, w, h, d: 0.001, x, y, z: 0.017, round: 0, color: '#eaf4f6', stuff: 'plastic', clear: 0.75, shadow: false })
+
+  // 2. An invented town with one circle.
+  const town = sheet({ x: 0.31, y: 2.27, w: 0.36, h: 0.33, lean: 2, name: 'map', fine: 2400, paint: (g, w, h) => {
+    paper(g, w, h, '#dcd6bf'); g.strokeStyle = '#8fb2ba'; g.lineWidth = w * 0.075; g.lineCap = 'round'; g.beginPath(); g.moveTo(-20, h * 0.78); g.bezierCurveTo(w * 0.3, h * 0.6, w * 0.45, h * 1.02, w * 0.72, h * 0.8); g.bezierCurveTo(w * 0.86, h * 0.68, w * 0.9, h * 0.6, w + 20, h * 0.62); g.stroke()
+    g.save(); g.translate(w * 0.5, h * 0.4); g.rotate(-0.16); const q = util.mulberry(12); for (let i = -6; i < 7; i++) for (let j = -6; j < 4; j++) { if (q() < 0.1) continue; g.fillStyle = q() < 0.12 ? '#b9c49a' : '#c4b89a'; g.fillRect(i * w * 0.105 + 5, j * h * 0.09 + 4, w * 0.105 - 10 - (q() < 0.3 ? w * 0.02 : 0), h * 0.09 - 8) } g.restore()
+    g.strokeStyle = '#5a5348'; g.lineWidth = w * 0.007; g.beginPath(); g.moveTo(w * 0.02, h * 0.1); g.bezierCurveTo(w * 0.4, h * 0.2, w * 0.5, h * 0.5, w * 0.98, h * 0.48); g.stroke(); g.setLineDash([w * 0.012, w * 0.012]); g.lineWidth = w * 0.02; g.stroke(); g.setLineDash([])
+    g.strokeStyle = 'rgba(80,60,40,.22)'; g.lineWidth = 3; for (const x of [0.33, 0.66]) { g.beginPath(); g.moveTo(w * x, 0); g.lineTo(w * x, h); g.stroke() } g.beginPath(); g.moveTo(0, h * 0.5); g.lineTo(w, h * 0.5); g.stroke()
+    g.strokeStyle = '#26303c'; g.lineWidth = w * 0.012; for (let k = 0; k < 2; k++) { g.beginPath(); g.ellipse(w * 0.47, h * 0.4, w * (0.12 + k * 0.012), h * (0.115 - k * 0.006), 0.2 + k, 0.4, 6.6 + k * 0.4); g.stroke() }
+    pen(g, '22:40', w * 0.6, h * 0.31, h * 0.16)
+  } })
+
+  // 3. Somebody from behind.
+  sheet({ x: 0.395, y: 1.74, w: 0.25, h: 0.31, lean: -3, name: 'stranger', fine: 2600, paint: print(0, (g, w, h) => { g.strokeStyle = '#f3efe6'; g.lineWidth = w * 0.012; g.beginPath(); g.ellipse(w * 0.5, h * 0.3, w * 0.25, h * 0.21, -0.1, 0.2, 6.7); g.stroke(); pen(g, 'who is she?', w * 0.12, h * 0.92, h * 0.1, '#f3efe6') }) })
+
+  // 4. The one in the middle hangs with its face to the wall.
+  const mid = m.group({ x: 0, y: 1.86, z: 0.012, name: 'photograph' })
+  const front = m.group({ in: mid, turn: 180 }); const rear = m.group({ in: mid })
+  { const W = 0.36, H = 0.45
+    const a = m.paint(0, W * 1900, H * 1900, print(1)); again.push(a); m.card({ in: front, w: W, h: H, y: -H / 2, z: 0.001, picture: a, color: '#ffffff', stuff: 'card' })
+    const b = m.paint(0, W * 1900, H * 1900, (g, w, h) => { paper(g, w, h, '#ddd2bb'); g.strokeStyle = 'rgba(70,50,30,.25)'; g.lineWidth = 3; g.strokeRect(w * 0.06, h * 0.05, w * 0.88, h * 0.9); g.textAlign = 'center'; pen(g, '?', w * 0.5, h * 0.7, h * 0.56, '#26303c') }); again.push(b); m.card({ in: rear, w: W, h: H, y: -H / 2, z: 0.001, picture: b, color: '#ffffff', stuff: 'card' }) }
+
+  // Smaller papers around it.
+  sheet({ x: -0.43, y: 1.87, w: 0.13, h: 0.3, lean: 3, paint: (g, w, h) => { paper(g, w, h, '#e9e5da'); g.textAlign = 'center'; pen(g, 'KIOSK', w / 2, h * 0.12, h * 0.075, '#3a3632', '400 {}px "Reel Type"'); g.textAlign = 'left'; ['1 pencil', 'yellow', '', '1 coffee', 'black'].forEach((t, i) => pen(g, t, w * 0.1, h * (0.27 + i * 0.09), h * 0.062, '#3a3632', '400 {}px "Reel Type"')); g.fillStyle = '#3a3632'; for (let i = 0; i < 24; i++) g.fillRect(w * (0.12 + i * 0.032), h * 0.8, w * (i % 3 ? 0.01 : 0.02), h * 0.12) } })
+  sheet({ x: -0.42, y: 1.36, w: 0.2, h: 0.19, lean: -6, paint: (g, w, h) => { paper(g, w, h, '#c9d3d2'); pen(g, 'no key.', w * 0.1, h * 0.36, h * 0.27); pen(g, 'she had one!', w * 0.1, h * 0.72, h * 0.22) } })
+  sheet({ x: 0.38, y: 1.31, w: 0.2, h: 0.2, lean: 5, paint: (g, w, h) => { paper(g, w, h, '#e6dcc2'); pen(g, 'right-', w * 0.1, h * 0.38, h * 0.28); pen(g, 'handed', w * 0.1, h * 0.72, h * 0.28) } })
+  sheet({ x: -0.06, y: 2.36, w: 0.15, h: 0.13, lean: -3, paint: (g, w, h) => { paper(g, w, h, '#c9d3d2'); pen(g, 'six years', w * 0.08, h * 0.62, h * 0.32) } })
+
+  sheet({ x: 0.42, y: 1.5, w: 0.21, h: 0.095, lean: 3, paint: (g, w, h) => { g.fillStyle = '#17140f'; g.fillRect(0, 0, w, h); for (let i = 0; i < 3; i++) g.drawImage(NEG[0], 60, 40, 360, 400, w * (0.03 + i * 0.32), h * 0.14, w * 0.3, h * 0.72); g.fillStyle = '#d9d2c0'; for (let i = 0; i < 16; i++) for (const y of [0.04, 0.9]) g.fillRect(w * (0.02 + i * 0.062), h * y, w * 0.03, h * 0.06) } })
+
+  // ---- pins and string ----
+  const PIN = { bag: [-0.355, 2.372], map: [0.265, 2.31], her: [0.4, 1.875], mid: [0, 2.055], bill: [-0.424, 2.005], key: [-0.42, 1.44], left: [0.31, 1.392], six: [-0.055, 2.41] }
+  for (const [k, [x, y]] of Object.entries(PIN)) { const g = m.group({ x, y, z: 0.006, tip: 78, turn: -12 + r() * 24 }); m.cyl({ in: g, r: 0.0012, h: 0.024, color: '#cfd2d2', stuff: 'metal' }); m.turned({ in: g, y: 0.018, profile: [[0, 0], [0.0075, 0], [0.0075, 0.002], [0.0045, 0.004], [0.004, 0.011], [0.0065, 0.014], [0.0065, 0.016], [0, 0.0165]], color: k === 'mid' ? '#f3ede0' : '#20262b', stuff: 'plastic', rough: 0.2, crease: 30 }) }
+  const string = (a, b, sag = 0.02) => { const [p, q] = [PIN[a], PIN[b]]; const n = 9; m.tube({ points: Array.from({ length: n }, (_, i) => { const t = i / (n - 1); return [util.lerp(p[0], q[0], t), util.lerp(p[1], q[1], t) - Math.sin(t * Math.PI) * sag, 0.019 + Math.sin(t * Math.PI) * 0.004] }), r: 0.0023, sides: 8, color: '#f02a18', stuff: 'cloth', glow: 0.35 }) }
+  for (const [x, y] of Object.values(PIN)) m.tube({ points: Array.from({ length: 10 }, (_, i) => [x + Math.cos(i * 0.628) * 0.006, y + Math.sin(i * 0.628) * 0.006, 0.019 + (i % 2) * 0.001]), closed: true, r: 0.0023, sides: 8, color: '#f02a18', stuff: 'cloth', glow: 0.35 })
+  string('bag', 'map', 0.03); string('map', 'her', 0.012); string('her', 'mid', 0.02)
+  for (const k of ['bag', 'bill', 'key', 'left', 'six', 'map']) string(k, 'mid', 0.014)
+
+  // ---- she stands in front of it ----
+  const she = bust(m, { x: -0.02, y: 0.9, z: 0.62, turn: 180, nod: -10, coat: COAT, hair: '#5a3a2c', shine: 0.25, name: 'investigator' })
+  const T = { a: 0, hand: 0, hair: 0 }
+  const hand = handOf(m, {}); const sleeve = m.bar({ r: 0.036, r2: 0.05, h: 0.3, color: COAT, stuff: 'cloth' }); const upper = m.bar({ r: 0.05, r2: 0.062, h: 0.3, color: COAT, stuff: 'cloth' })
+  const aim = (n, a, b) => { const d = b.map((v, i) => v - a[i]); const l = Math.hypot(...d); [n.x, n.y, n.z] = a; n.tip = Math.acos(d[1] / l) * 57.2958; n.turn = Math.atan2(d[0], d[2]) * 57.2958; n.sy = l / 0.3 }
+  const L = { x: -0.75, y: 2.55, z: 0.62, ax: -0.34, ay: 2.22, angle: 22, power: 0.75 }
+  const lamp = m.lamp({ color: '#ffe0b8', shadow: true, soft: 0.02, reach: 4.5, angle: 24, power: 4, aim: [0, 0, 0] })
+  m.lamp({ x: 0.75, y: 1.75, z: 1.35, color: '#9fc0ff', power: 0.9, reach: 1.3 }); m.lamp({ x: -0.55, y: 1.7, z: 1.0, color: '#ffc98a', power: 0.45, reach: 0.9 })
+  let first = true
+  m.each(() => {
+    if (first) { first = false; for (const p of again) p.again() }
+    // It comes off the wall while it is turned, or half of it would go through the cork.
+    mid.turn = T.a; mid.z = 0.012 + 0.185 * Math.sin(T.a * Math.PI / 180)
+    const a = Math.min(T.a, 52) * Math.PI / 180; const grip = [0.168 * Math.cos(a), 1.79, 0.022 + 0.168 * Math.sin(a) + 0.185 * Math.sin(a)]; const rest = [0.34, 1.05, 0.5]; const tip = m.where(she.pencil, [0, 0.074, 0]); const tuck = [tip[0] + 0.05, tip[1] - 0.012, tip[2] + 0.012]
+    const p = grip.map((v, i) => util.lerp(util.lerp(rest[i], v, T.hand), tuck[i], T.hair)); Object.assign(hand, { x: p[0] + 0.03, y: p[1] - 0.03 + Math.sin(T.hair * 3.1416) * 0.05, z: p[2] + 0.012, lean: 14 + T.hair * 54, turn: -8 - a * 20 * (1 - T.hair) })
+    const wrist = m.where(hand, [0.004, -0.075, 0.004]); const elbow = [0.33 + T.hair * 0.03, 1.08 + T.hand * 0.12 - T.hair * 0.02, 0.5 + T.hair * 0.12]; aim(sleeve, wrist, elbow); aim(upper, elbow, [0.16, 0.9, 0.62])
+    Object.assign(lamp, { x: L.x, y: L.y, z: L.z, angle: L.angle, power: L.power, aim: [L.ax, L.ay, 0] })
+  })
+
+  // Close along the string, then back until the whole pattern can be seen.
+  m.camera({ look: [-0.345, 2.215, 0], far: 0.8, turn: 9, up: -3 }, { at: 0, dur: 1.2, ease: 'none' })
+  m.camera({ look: [0.33, 2.25, 0], far: 0.95, turn: -6, up: 0 }, { at: 1.2, dur: 0.95, ease: 'power2.inOut' })
+  m.camera({ look: [0.385, 1.695, 0], far: 0.92, turn: -12, up: 4 }, { at: 2.35, dur: 0.8, ease: 'power2.inOut' })
+  m.camera({ look: [0, 1.55, 0], far: 4.0, turn: 0, up: 0, blur: 0.12 }, { at: 3.7, dur: 1.15, ease: 'power3.inOut' })
+  m.camera({ far: 3.85 }, { at: 4.9, dur: D - 4.9, ease: 'sine.out' })
+  tl.to(L, { ax: 0.3, ay: 2.27, x: -0.2, y: 2.62, duration: 1.05, ease: 'power2.inOut' }, 1.15); tl.to(L, { ax: 0.39, ay: 1.74, x: -0.1, y: 2.2, duration: 0.9, ease: 'power2.inOut' }, 2.3)
+  tl.to(L, { ax: 0, ay: 1.8, x: -0.75, y: 2.55, z: 1.7, angle: 25, power: 4.2, duration: 1.1, ease: 'power2.inOut' }, 3.7)
+  tl.fromTo(T, { hand: 0 }, { hand: 1, duration: 0.45, ease: 'power2.out' }, 4.35)
+  tl.fromTo(T, { a: 0 }, { a: 180, duration: 0.5, ease: 'power2.inOut' }, 4.95); tl.to(T, { hair: 1, duration: 0.75, ease: 'power2.inOut' }, 5.2); s.hit('fingers touch a wooden pencil', 5.92)
+  s.hit('a pin is pushed into cork', 0.1); s.hit('a string is pulled tight', 1.5); s.hit('stiff photo paper is turned over', 5.1)
+  s.check('the yellow pencil lies in its bag', 0.4); s.check('all strings meet at her own photograph, and the pencil is in her hair', 6.2)
+  void she; void pencil; void town
+})
+</script>

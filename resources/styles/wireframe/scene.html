@@ -1,0 +1,102 @@
+<style>
+.frame{background:#030202}
+</style>
+<div class="frame" data-scene="scene-001">
+  <canvas class="wx set"></canvas>
+  <canvas class="wx digits"></canvas>
+</div>
+<script>
+RM.scene('scene-001', (s) => {
+  const { tl, D } = s
+  const { clamp, lerp, mulberry, jit } = s.util
+  const AMBER = '#ff9a2e'; const ICE = '#8fe6ff'
+  const m = s.model('.set', {
+    light: 'dark', blur: 0, camera: { look: [0, -1.9, 0], far: 5, turn: 24, up: 80, fov: 62 },
+    sun: { power: 0 }, world: { fill: 0, back: ['#000000', '#000000'], gloss: 0, corners: 0, edges: 0.1, grain: 0.03, glow: 0.8, contrast: 0, colour: 1.1, fog: 0.05, fogFrom: 7 }
+  })
+
+  // ---- the look: everything is a line --------------------------------------------------------------------------------
+  /** One bent line through points, corners stay corners. */
+  const wire = (points, o = {}) => {
+    const l = []; const n = points.length; const e = 0.012
+    points.forEach((p, i) => { const to = (q) => { const d = q.map((v, k) => v - p[k]); const w = Math.hypot(...d) || 1; return p.map((v, k) => +(v + (d[k] / w) * Math.min(e, w * 0.3)).toFixed(4)) }; const [a, b] = [o.closed ? points[(i + n - 1) % n] : points[i - 1], o.closed ? points[(i + 1) % n] : points[i + 1]]; if (a) l.push(to(a)); if (b) l.push(to(b)) })
+    return m.tube({ r: 0.012, sides: 5, bend: false, color: AMBER, glow: 0, stuff: 'plain', shadow: false, ...o, points: l })
+  }
+  /** The twelve edges of a box in one line, with a black body inside that hides what is behind it. */
+  const edges = ({ w, h, d, solid = true, ...o }) => {
+    const [a, b] = [0, h].map((y) => [[-w / 2, y, d / 2], [w / 2, y, d / 2], [w / 2, y, -d / 2], [-w / 2, y, -d / 2]]); const g = m.group({ x: o.x, y: o.y, z: o.z, turn: o.turn, in: o.in, name: o.name })
+    if (solid) m.box({ in: g, w: w - 0.02, h: h - 0.02, d: d - 0.02, y: 0.01, round: 0, color: '#000000', stuff: 'plain', shadow: false })
+    g.line = wire([a[0], a[1], a[2], a[3], a[0], b[0], b[1], b[2], b[3], b[0], b[1], a[1], a[2], b[2], b[3], a[3]], { in: g, r: o.r, color: o.color })
+    return g
+  }
+
+  // ---- the probe goes down on its cable -------------------------------------------------------------------------------
+  const HALL = -14; const FLOOR = -25
+  const way = [[0, 0], [2.7, -13], [3.7, -17.4], [D, -17.9]]
+  const depth = (t) => { if (t < 0) return t * 4.6; for (let i = 1; i < way.length; i++) if (t <= way[i][0]) { const [[a, p], [b, q]] = [way[i - 1], way[i]]; const u = (t - a) / (b - a); return lerp(p, q, i === 2 ? 1 - (1 - u) ** 2.2 : u) } return way[3][1] }
+  const probe = m.group({ name: 'probe' }); const ice = (l, o = {}) => wire(l, { in: probe, color: ICE, r: 0.01, glow: 2, ...o })
+  const ring = (r, y, n = 8) => Array.from({ length: n }, (_, i) => [Math.cos((i / n) * 6.2832) * r, y, Math.sin((i / n) * 6.2832) * r])
+  for (const [r, y] of [[0.16, 0.42], [0.3, 0.2], [0.3, -0.2], [0.16, -0.42]]) ice(ring(r, y), { closed: true })
+  for (let i = 0; i < 8; i++) { const a = (i / 8) * 6.2832; ice([[0.16, 0.42], [0.3, 0.2], [0.3, -0.2], [0.16, -0.42]].map(([r, y]) => [Math.cos(a) * r, y, Math.sin(a) * r])) }
+  const eye = m.ball({ in: probe, r: 0.085, sides: 10, color: '#ffffff', glow: 2, shadow: false })
+  m.cyl({ in: probe, r: 0.007, h: 40, y: 0.42, sides: 5, color: ICE, glow: 0.9, shadow: false })
+
+  // ---- echoes: a line lights when the sound has gone there and come back, then it fades like an old tube -----------------
+  const PINGS = [-1.5, -0.75, 0.15, 1.0, 1.85, 3.2, 5.3]; const SPEED = 24; const heard = []
+  const echo = (n, p, { full = 3, rest = 0.34, slow = 0.42, after = -9 } = {}) => {
+    const hits = PINGS.filter((q) => q >= after).map((q) => q + (2 * Math.hypot(p[0], p[1] - depth(q), p[2])) / SPEED); heard.push({ n, hits, full, rest, slow, y: p[1] }); return n
+  }
+  m.each((t) => {
+    probe.y = depth(t); probe.x = Math.sin(t * 1.7) * 0.06; probe.turn = t * 40
+    const beat = Math.min(...PINGS.map((q) => (t >= q ? t - q : 9))); eye.glow = 1.4 + 9 * Math.exp(-beat / 0.12)
+    const over = depth(t) + 0.1; for (const { n, hits, full, rest, slow, y } of heard) { let v = 0; for (const h of hits) if (t >= h) v = Math.max(v, rest + (full - rest) * Math.exp(-(t - h) / slow)); if (y > HALL) v *= clamp(1 - (y - over) / 1.1); n.glow = v; n.show = v > 0.01 ? 1 : 0 }
+  })
+
+  // ---- the shaft ------------------------------------------------------------------------------------------------------
+  const N = 13; const rock = (y, k) => { const a = (k / N) * 6.2832; return 1.5 + Math.sin(a * 2 + y * 0.45) * 0.22 + Math.sin(a * 3 - y * 0.8) * 0.15 + jit(k % N, Math.round(y * 10)) * 0.14 }
+  const at = (y, k, r = rock(y, k)) => { const a = ((k % N) / N) * 6.2832 + y * 0.02; return [Math.cos(a) * r + Math.sin(y * 0.35) * 0.35, y + jit(k % N, Math.round(y * 7)) * 0.12, Math.sin(a) * r] }
+  const band = (row, next) => { const l = []; for (let k = 0; k < N; k++) { const [a, b] = [row(k), next(k)]; if (k % 2) l.push(b, a); else l.push(a, b) } l.push(row(0)); return l }
+  const Y = []; for (let y = 6; y > HALL; y -= 0.8) Y.push(+y.toFixed(2))
+  Y.forEach((y, i) => { echo(wire(Array.from({ length: N }, (_, k) => at(y, k)), { closed: true, r: 0.0075 }), [1.5, y, 0]); if (i + 1 < Y.length) echo(wire(band((k) => at(y, k), (k) => at(Y[i + 1], k)), { r: 0.006 }), [1.5, y - 0.4, 0], { full: 1.8, rest: 0.2 }) })
+
+  // ---- the hall under it: roof, floor, wall ---------------------------------------------------------------------------
+  const M = 30; const big = (R, y, k, rough) => { const a = ((k % M) / M) * 6.2832; const q = R * (1 + jit(k % M, Math.round(R * 9)) * 0.05); rough *= clamp(R / 5, 0.25, 1); return [Math.cos(a) * q, y + jit(k % M, Math.round(R * 13)) * rough + Math.sin(a * 3 + R) * rough, Math.sin(a) * q] }
+  const loop = (R, y, rough, o) => wire(Array.from({ length: M }, (_, k) => big(R, y, k, rough)), { closed: true, ...o })
+  const spokes = (R, y, R2, y2, rough, o) => { const l = []; for (let k = 0; k < M; k++) { const [a, b] = [big(R, y, k, rough), big(R2, y2, k, rough)]; if (k % 2) l.push(b, a); else l.push(a, b) } return wire(l, o) }
+  const hall = { after: 3, full: 2.4, rest: 0.42, slow: 0.7 }
+  const floor = [0.5, 1.2, 2.1, 3, 4, 5.1, 6.3, 7.6, 9, 10.5]
+  floor.forEach((R, i) => { echo(loop(R, FLOOR, 0.13, { r: 0.017 }), [R, FLOOR, 0], hall); if (floor[i + 1]) echo(spokes(R, FLOOR, floor[i + 1], FLOOR, 0.13, { r: 0.012 }), [R + 0.4, FLOOR, 0], { ...hall, full: 1.6, rest: 0.26 }) })
+  const wall = [[10.9, FLOOR + 1.6], [11, FLOOR + 3.4], [10.4, FLOOR + 5.4], [9, FLOOR + 7.4], [6.8, FLOOR + 9], [4.2, FLOOR + 10.1]]
+  wall.forEach(([R, y], i) => { echo(loop(R, y, 0.3, { r: 0.017 }), [R, y, 0], { ...hall, full: 1.6, rest: 0.2 }); if (wall[i + 1]) echo(spokes(R, y, wall[i + 1][0], wall[i + 1][1], 0.3, { r: 0.012 }), [R, y + 1, 0], { ...hall, full: 1, rest: 0.13 }) })
+  // Stones that grow from the floor and from the roof.
+  const r = mulberry(4)
+  const spike = (x, z, h, w, up) => { const n = 6; const base = up ? FLOOR : FLOOR + 9.2 - Math.hypot(x, z) * 0.35; const p = (k, u) => { const a = (k / n) * 6.2832; const q = w * (1 - u) ** 0.8; return [x + Math.cos(a) * q, base + (up ? 1 : -1) * h * u, z + Math.sin(a) * q] }; for (const u of [0, 0.4, 0.75]) echo(wire(Array.from({ length: n }, (_, k) => p(k, u)), { closed: true, r: 0.013 }), [x, base + (up ? h * u : -h * u), z], { ...hall, full: 2 }); for (let k = 0; k < n; k += 2) echo(wire([p(k, 0), p(k, 0.4), p(k, 0.75), p(k, 1), p(k + 1, 0.75), p(k + 1, 0.4), p(k + 1, 0)], { r: 0.012 }), [x, base, z], { ...hall, full: 1.6, rest: 0.3 }) }
+  for (const [x, z, h, w] of [[-3.9, -3.2, 2.6, 0.55], [-4.9, -5.2, 3.6, 0.7], [4.1, -2.4, 1.9, 0.5], [5, -5.4, 3.1, 0.65], [-2.9, 1.6, 1.2, 0.4], [3.2, 1.9, 0.9, 0.36]]) spike(x, z, h, w, true)
+  for (const [x, z, h, w] of [[-3.4, -4, 2.2, 0.4], [3.8, -5, 2.8, 0.45], [1.6, -7, 1.7, 0.35]]) spike(x, z, h, w, false)
+
+  // ---- and what no cave makes: stairs, and a door -----------------------------------------------------------------------
+  const flight = m.group({ name: 'stairs', y: FLOOR + 0.05, z: -2.6 }); const STEPS = 11
+  for (let i = 0; i < STEPS; i++) { const g = edges({ in: flight, w: 3, h: 0.36 * (i + 1), d: 0.56, z: -i * 0.56, r: 0.02, color: ICE }); echo(g.line, [0, FLOOR + i * 0.36, -2.6 - i * 0.56], { after: 3, full: 3, rest: 1.15, slow: 0.4 }); heard[heard.length - 1].hits = heard[heard.length - 1].hits.map((h) => h + 0.3 + i * 0.075) }
+  const top = 0.36 * STEPS; const door = m.group({ in: flight, name: 'door', y: top, z: -STEPS * 0.56 })
+  const leaf = m.group({ in: door, x: -0.8 }); const G = (l, x, z = 0) => l.map(([a, b]) => [a + x, b, z])
+  m.box({ in: leaf, w: 1.56, h: 2.7, d: 0.02, x: 0.8, round: 0, color: '#000000', stuff: 'plain', shadow: false })
+  for (const [l, into] of [[G([[-1.05, 0], [-1.05, 3.05], [1.05, 3.05], [1.05, 0]], 0), door], [G([[0.02, 0.02], [0.02, 2.72], [1.58, 2.72], [1.58, 0.02], [0.02, 0.02]], 0), leaf], [G([[0.3, 1.6], [0.3, 2.4], [1.3, 2.4], [1.3, 1.6], [0.3, 1.6]], 0, 0.03), leaf], [G([[0.3, 0.35], [0.3, 1.15], [1.3, 1.15], [1.3, 0.35], [0.3, 0.35]], 0, 0.03), leaf], [G([[1.38, 1.28], [1.5, 1.28], [1.5, 1.48], [1.38, 1.48], [1.38, 1.28]], 0, 0.05), leaf]]) { echo(wire(l, { in: into, r: 0.022, color: ICE }), [0, FLOOR + top, -9], { after: 3, full: 4, rest: 1.4, slow: 0.6 }); heard[heard.length - 1].hits = heard[heard.length - 1].hits.map((h) => h + 1.05) }
+
+  // The last thing anybody expects of a map.
+  tl.to(leaf, { turn: 62, duration: 1.1, ease: 'sine.inOut' }, 5.7)
+
+  // ---- camera ---------------------------------------------------------------------------------------------------------
+  m.camera({ look: [0, -14.9, 0], far: 5.3, turn: 4, up: 76, fov: 60 }, { at: 0, dur: 2.7, ease: 'none' })
+  m.camera({ look: [0, -21.85, -3], far: 13.4, turn: 0, up: 11, fov: 58 }, { at: 2.7, dur: 1.6, ease: 'power2.out' })
+  m.camera({ look: [0, -21.95, -4.4], far: 13.5, turn: -8, up: 8, fov: 55 }, { at: 4.2, dur: D - 4.2 })
+  // ---- numbers of single strokes, as such tubes wrote them ------------------------------------------------------------
+  const GLYPH = { 0: ['0 0 1 0 1 2 0 2 0 0'], 1: ['0.5 0 0.5 2'], 2: ['0 0 1 0 1 1 0 1 0 2 1 2'], 3: ['0 0 1 0 1 2 0 2', '0 1 1 1'], 4: ['0 0 0 1 1 1', '1 0 1 2'], 5: ['1 0 0 0 0 1 1 1 1 2 0 2'], 6: ['1 0 0 0 0 2 1 2 1 1 0 1'], 7: ['0 0 1 0 1 2'], 8: ['0 0 1 0 1 2 0 2 0 0', '0 1 1 1'], 9: ['1 1 0 1 0 0 1 0 1 2 0 2'], '-': ['0 1 1 1'], m: ['0 2 0 1 1 1 1 2', '0.5 1 0.5 2'], ' ': [] }
+  /** strokes(g, '412 m', x, y, high, colour) */
+  const strokes = (g, text, x, y, high, color, width = 5) => { const k = high / 2; g.lineCap = g.lineJoin = 'round'; for (const [w, c, a] of [[width * 3.6, color, 0.16], [width, color, 1], [width * 0.4, '#ffffff', 0.7]]) { g.strokeStyle = c; g.globalAlpha = a; g.lineWidth = w; let q = x; for (const ch of String(text)) { for (const l of GLYPH[ch] || []) { const p = l.split(' ').map(Number); g.beginPath(); for (let i = 0; i < p.length; i += 2) g.lineTo(q + p[i] * k * 0.86, y + p[i + 1] * k); g.stroke() } q += k * 1.36 } } g.globalAlpha = 1 }
+  const pen = s.$('.digits').getContext('2d'); pen.canvas.width = s.W; pen.canvas.height = s.H
+  s.onLate((t) => { pen.clearRect(0, 0, s.W, s.H); const [px, py] = m.project([probe.x, depth(t), 0]); const [x, y] = [px + (t < 2.7 ? 200 : lerp(200, 110, clamp((t - 2.7) / 0.6))), py - 31]; pen.fillStyle = 'rgba(0,0,0,.72)'; pen.fillRect(x - 14, y - 14, 232, 90); strokes(pen, `${Math.round(388 - depth(t) * 2)} m`, x, y, 62, ICE) })
+
+  s.hit('a sonar ping', 0.15); s.hit('a sonar ping', 1.85); s.hit('a deep ping that echoes in a huge hall', 3.2); s.hit('eleven clicks, one for every step', 4.16); s.hit('a heavy door opens slowly', 5.75)
+  s.check('straight stairs in blue among the amber rock', 5.4); s.check('the door on top of the stairs stands open', 6.8)
+})
+</script>

@@ -1,0 +1,161 @@
+<style>
+.frame{background:#030406}
+.hide{display:none}
+.beam{mix-blend-mode:screen}
+</style>
+<div class="frame" data-scene="scene-001">
+  <canvas class="wx set"></canvas>
+  <canvas class="hide ray"></canvas>
+  <canvas class="wx beam" data-el="beam"></canvas>
+  <canvas class="wx smoke" data-el="smoke"></canvas>
+  <canvas class="wx fire" data-el="flame"></canvas>
+</div>
+<script>
+RM.scene('scene-001', (s) => {
+  const { tl, D } = s
+  const { lerp, clamp, mulberry } = s.util
+  const TAU = Math.PI * 2
+  const ease = (a, b, t) => { const q = clamp((t - a) / (b - a), 0, 1); return q * q * (3 - 2 * q) }
+
+  // ---- when --------------------------------------------------------------------------------------------------------------
+  const LIT = 0.26; const BLOWN = 2.0; const FORM = 3.0; const SHIP = 4.5; const LEAVE = 5.5
+  // ---- the hand and the match, lit by the flame. 1 unit is 100 px, the middle of the picture is 0 0 --------------------------
+  const m = s.model('.set', { light: 'dark', blur: 0, camera: { look: [0, 0, 0], far: 40, turn: 0, up: 0, fov: 27.0 }, sun: { from: [-7, 7, 0.5], color: '#86aaf0', power: 0.34, soft: 0.3 }, world: { back: ['#030406', '#030406'], fill: 0.012, glow: 0.35, corners: 0, edges: 0, grain: 0.03, contrast: 0.2 } })
+  const { limb, sum, egg, skin, body } = m
+  const hand = m.group({ name: 'hand' })
+  const HEAD = [0, -3.1, 0]
+  // Thumb and forefinger hold it, the other three curl behind. Everything below sinks into the dark.
+  const low = (p) => [p[0], p[1] - 1.0, p[2]]; const bone = (a, b, r, q) => limb(low(a), low(b), r, q)
+  const flesh = skin('match hand', sum([
+    bone([2.0, -6.7, -0.55], [0.86, -5.92, -0.8], 0.4, 0.35), bone([0.86, -5.92, -0.8], [0.2, -5.98, -0.62], 0.35, 0.3), bone([0.2, -5.98, -0.62], [-0.2, -6.34, -0.3], 0.3, 0.24),
+    bone([2.1, -7.25, -0.6], [0.98, -6.75, -1.0], 0.4, 0.35), bone([0.98, -6.75, -1.0], [0.42, -7.3, -0.6], 0.35, 0.27),
+    bone([2.2, -7.8, -0.5], [1.15, -7.55, -1.0], 0.38, 0.33), bone([1.15, -7.55, -1.0], [0.72, -8.1, -0.5], 0.33, 0.26),
+    bone([2.3, -8.3, -0.4], [1.45, -8.25, -0.85], 0.34, 0.29), bone([1.45, -8.25, -0.85], [1.05, -8.7, -0.4], 0.29, 0.23),
+    bone([2.6, -8.6, 0.35], [1.5, -7.62, 0.85], 0.6, 0.4), bone([1.5, -7.62, 0.85], [0.7, -6.9, 0.7], 0.38, 0.33), bone([0.7, -6.9, 0.7], [0.0, -6.4, 0.28], 0.33, 0.25),
+    bone([2.0, -6.7, -0.55], [3.5, -8.5, -0.3], 0.41, 0.6), bone([2.1, -7.25, -0.6], [3.4, -8.8, -0.25], 0.4, 0.62), bone([2.2, -7.8, -0.5], [3.4, -9.1, -0.2], 0.4, 0.6), egg(low([2.9, -8.5, 0.1]), [0.75, 0.8, 0.55]), bone([3.0, -8.4, 0], [4.9, -10.6, 0.1], 0.95, 0.85)
+  ], 0.26), [-0.8, -12.8, -1.8], [6.2, -6.1, 1.9], 0.075)
+  body(flesh, { in: hand, color: '#b98163', rough: 0.7 })
+  m.bar({ in: hand, r: 0.7, r2: 0.98, h: 3, x: 3.9, y: -10.5, lean: -139, color: '#2b3244', stuff: 'cloth' })
+  m.box({ in: hand, w: 0.15, d: 0.15, h: 4.7, x: -0.065, y: -7.95, lean: -0.8, color: '#e2b37a', stuff: 'wood', round: 0.02 })
+  const char = m.box({ in: hand, w: 0.155, d: 0.155, h: 0.75, x: -0.004, y: -4.02, lean: -0.8, color: '#1b120d', round: 0.02, show: 0 }); tl.set(char, { show: 1 }, 1.1)
+  const tip = m.ball({ in: hand, r: 0.17, sy: 1.5, x: 0, y: HEAD[1], color: '#8e2c1c', rough: 0.7 }); tl.set(tip, { color: '#140d0a' }, LIT + 0.35)
+  const lamp = m.lamp({ in: hand, x: -0.5, y: HEAD[1] + 0.8, z: 0.9, color: '#ffa254', power: 0, reach: 11, shadow: false })
+  const coal = m.lamp({ in: hand, x: 0, y: HEAD[1], z: 0.6, color: '#ff6a2a', power: 0, reach: 9 })
+
+  // One number each for the flame and the ember. The lamp, the smoke and the paint all follow them.
+  const F = { v: 0, ember: 0, scrape: 0.32 }; tl.to(F, { scrape: 0, duration: 0.1 }, LIT)
+  tl.to(F, { v: 1.9, duration: 0.09, ease: 'power3.out' }, LIT); tl.to(F, { v: 1, duration: 0.5, ease: 'power2.inOut' }, LIT + 0.12); tl.to(F, { v: 0, duration: 0.14, ease: 'power2.in' }, BLOWN)
+  tl.to(F, { ember: 1, duration: 0.1 }, BLOWN + 0.02); tl.to(F, { ember: 0.62, duration: 2, ease: 'sine.inOut' }, BLOWN + 0.2); tl.to(F, { ember: 0.1, duration: 1.2, ease: 'power2.in' }, D - 1.3)
+  tl.fromTo(hand, { x: 2.5, y: -1.75 }, { x: 0, y: 0, duration: 0.62, ease: 'power3.out' }, 0); tl.to(hand, { x: 0.05, y: -0.1, duration: 0.2, ease: 'power2.out' }, BLOWN); tl.to(hand, { x: 0, y: 0, duration: 0.8, ease: 'sine.inOut' }, BLOWN + 0.2)
+  const flick = (t) => 1 + 0.07 * Math.sin(t * 23) + 0.05 * Math.sin(t * 37 + 1) + 0.05 * Math.sin(t * 9)
+  m.each((t) => { lamp.power = 9 * (F.v + F.scrape) * flick(t); coal.power = 2.1 * F.ember * flick(t * 0.4) })
+  const head = () => [540 + (hand.x + HEAD[0]) * 100, 960 - (hand.y + HEAD[1]) * 100 - 8]
+
+  // ---- the ship: every thread of the smoke has a place in it ---------------------------------------------------------------------
+  const M = 60; const threads = []; const line = (n, f, o = {}) => { for (let i = 0; i < n; i++) { const c = n > 1 ? 0.5 - 0.5 * Math.cos((i / (n - 1)) * Math.PI) : 0.5; const u = lerp(i / Math.max(1, n - 1), c, 0.72); const p = []; for (let k = 0; k < M; k++) p.push(f(u, k / (M - 1))); threads.push({ p, ...o, a: (o.a || 1) * (o.lit ? lerp(1.35, 0.55, u) : 1) }) } }
+  const masts = [[322, 330, 0.84], [500, 200, 1], [676, 282, 0.92]]
+  for (const [x, top, k] of masts) {
+    const low = 824; let y = top + 16; const tall = low - y - 24
+    for (const [part, w] of [[0.17, 40], [0.22, 58], [0.27, 80], [0.34, 98]]) {
+      const h = tall * part - 13; const y0 = y; y += tall * part
+      line(28, (u, v) => { const q = u * 2 - 1; const wide = lerp(w * 0.84, w * 1.05, v) * k; return [x + 9 + q * wide + (12 + w * 0.36) * Math.sin(v * Math.PI) ** 0.8, y0 + v * h * 1.06 - (v ** 3) * 0.17 * h * (1 - q * q)] }, { lit: 1 })
+    }
+    line(2, (u, v) => [x + u * 5, lerp(top - 34, 858, v)], { a: 1.2 })
+  }
+  for (const [a, b, c] of [[[676, 330], [966, 752], [728, 700]], [[676, 420], [925, 776], [716, 768]], [[676, 520], [886, 800], [712, 822]]]) line(18, (u, v) => { const [x, y] = [lerp(b[0], c[0], u), lerp(b[1], c[1], u) + 14 * Math.sin(u * Math.PI)]; return [lerp(a[0] + 6, x, v) + 22 * Math.sin(v * Math.PI) * (0.4 + u * 0.6), lerp(a[1], y, v)] }, { a: 0.8 })
+  line(26, (u, v) => { const x = lerp(312, 176, u); return [x - 14 * Math.sin(v * Math.PI) * u, lerp(lerp(566, 628, u), lerp(800, 792, u), v)] }, { a: 0.8 })
+  const hull = (q, f) => { const x = lerp(176 + f * 40, 850 - f * 74 + (1 - f) * 12, q); const rail = 866 - 62 * Math.max(0, 0.42 - q) ** 1.3 * 2.2 - 58 * Math.max(0, q - 0.55) ** 1.4 * 1.9; return [x, rail + f * (104 - 34 * Math.abs(q * 2 - 1) ** 3)] }
+  line(58, (u, v) => hull(v, u), { a: 1.05 })
+  line(3, (u, v) => [lerp(812, 984, v), lerp(838 + u * 7, 742, v)], { a: 1.2 })
+  for (const [a, b] of [[[984, 742], [676, 262]], [[676, 262], [500, 182]], [[500, 182], [322, 312]], [[322, 312], [186, 826]], [[500, 182], [300, 850]], [[676, 262], [486, 860]]]) line(1, (u, v) => [lerp(a[0], b[0], v), lerp(a[1], b[1], v) + 9 * Math.sin(v * Math.PI)], { a: 0.75 })
+  line(22, (u, v) => [lerp(140, 950, u) + Math.sin(v * 4.4 + u * 9) * 46, lerp(1010, 150 + 90 * Math.sin(u * 7), v) + Math.sin(v * 9 + u * 5) * 16], { a: 0.36 })
+  line(34, (u, v) => [lerp(70 + u * 60, 1010 - u * 60, v), 948 + u * 92 + Math.sin(v * 13 + u * 5) * 9 * (0.6 + u)], { a: 0.62, sea: 1 })
+
+  // ---- the flow that carries the threads up, worked out once -----------------------------------------------------------------------
+  // Eddies move up with the smoke. Close to the match it is calm, higher up they fold the threads into sheets.
+  const X0 = 540; const Y0 = 1262; const EDDY = [[0.0125, 0.0105, 9500, 0.6, 0.4], [0.0071, 0.0066, 19000, -0.5, 2.1], [0.021, 0.0185, 3600, 1.1, 4.0], [0.0036, 0.0041, 21000, 0.3, 5.2]]
+  const flow = (x, y, z, t, o) => { const h = Y0 - y; const e = clamp((h - 30) / 330, 0, 1) ** 1.2; const yy = y + 330 * t; let [vx, vy] = [o * 6.2 * e, -(560 - 0.17 * Math.max(0, h))]; for (const [a, b, f, w, p] of EDDY) { const [i, j] = [x * a + p + z * 1.3 + w * t, yy * b + p * 1.7 - z * 0.5]; vx += f * b * Math.sin(i) * -Math.sin(j) * e; vy -= f * a * Math.cos(i) * Math.cos(j) * e } return [vx, vy] }
+  const DT = 1 / 24; const FIRST = BLOWN + 0.02; const STEPS = Math.ceil((SHIP + 0.4 - FIRST) / DT) + 1; const K = threads.length
+  /** Where grain e of a thread is at every step. Grain 0 left the match first. */
+  const free = []; { const r = mulberry(6); for (let k = 0; k < K; k++) { const a = r() * TAU; const [ox, z] = [Math.cos(a) * 13, Math.sin(a) * 0.8 + (r() - 0.5) * 0.1]; const late = r() ** 2 * 0.34; const path = new Float32Array(M * STEPS * 2); for (let e = 0; e < M; e++) { const born = late + e / (M - 1) * 1.75; let [x, y] = [X0 + ox, Y0]; for (let n = 0; n < STEPS; n++) { const t = n * DT; const i = (e * STEPS + n) * 2; if (t >= born) { const [vx, vy] = flow(x, y, z, t, ox); const w = Math.min(DT, t - born); x += vx * w; y += vy * w } path[i] = x; path[i + 1] = y } } free.push(path) } }
+  // Threads go to the part of the ship that is nearest, from left to right.
+  { const mid = (n) => { const i = ((M >> 1) * STEPS + STEPS - 8) * 2; return free[n][i] }; const order = threads.map((_, i) => i).sort((a, b) => threads[a].p[30][0] - threads[b].p[30][0]); const from = free.map((_, i) => i).sort((a, b) => mid(a) - mid(b)); order.forEach((k, i) => { threads[k].free = free[from[i]]; threads[k].seed = i; const h = mulberry(i + 50); threads[k].a *= 0.35 + h() * 1.3; threads[k].own = [h() * TAU, h() * TAU, 2 + h() ** 2 * 9, 0.006 + h() * 0.02] }) }
+
+  const pts = new Float32Array(M * 2)
+  const place = (th, t) => {
+    const f = clamp((t - FIRST) / DT, 0, STEPS - 1.001); const n = Math.floor(f); const w = f - n; const roll = Math.sin(t * 1.5 - 0.6) * 0.022; const drift = (t - SHIP) * 16; const heave = Math.sin(t * 1.9) * 7
+    let live = 0
+    for (let e = 0; e < M; e++) {
+      const i = (e * STEPS + n) * 2; const fx = lerp(th.free[i], th.free[i + 2], w); const fy = lerp(th.free[i + 1], th.free[i + 3], w)
+      let [x, y] = th.p[e]; const up = (960 - y) / 780
+      const q = ease(FORM + up * 0.42 + (th.seed % 7) * 0.02, FORM + 1.12 + up * 0.36, t)
+      let px = fx; let py = fy
+      if (q > 0) {
+        if (th.sea) y += Math.sin(x * 0.016 - t * 3.4 + th.seed) * 7; else { const [a, b] = [x - 520, y - 930]; x = 520 + a - b * roll + drift; y = 930 + b + a * roll + heave; x += Math.sin(y * 0.021 + t * 2.6 + th.seed * 0.04) * 4.4; y += Math.sin(x * 0.017 - t * 2 + th.seed * 0.03) * 3.2; if (!th.sea) { const [u, v, w, k] = th.own; x += Math.sin(y * k + u + t * 0.7) * w; y += Math.sin(x * k * 1.3 + v - t * 0.6) * w * 0.55 } }
+        const go = t - (LEAVE + (x / 1080) * 0.42 + up * 0.1)
+        if (go > 0) { const g = go * go; const [c, d] = [Math.sin(x * 0.012 + y * 0.009 + 1), Math.cos(y * 0.013 - x * 0.007 + 2)]; const [c2, d2] = [Math.sin(y * 0.031 + go * 2 + x * 0.01), Math.cos(x * 0.033 - go * 2)]; x += 330 * g + c * 210 * g + c2 * 70 * go * Math.min(1, go * 2); y += -230 * g + d * 230 * g + d2 * 60 * go * Math.min(1, go * 2) }
+        px = lerp(fx, x, q); py = lerp(fy, y, q)
+      }
+      pts[e * 2] = px; pts[e * 2 + 1] = py; if (fy < Y0 - 2) live = e + 1
+    }
+    return live
+  }
+  // A thin thread that never stops: it ties the ship to the match.
+  const thin = (g, t, hx, hy) => { const on = ease(FORM - 0.2, FORM + 0.6, t) * (1 - ease(D - 1.0, D - 0.1, t)); if (on <= 0) return; for (let k = 0; k < 16; k++) { g.beginPath(); for (let i = 0; i <= 44; i++) { const h = i / 44; const y = hy - 14 - h * 300; const a = h ** 1.5; const p = h * 5.2 - t * 3.1; g.lineTo(hx + Math.sin(k / 16 * TAU) * (4 + a * 26 * (1 + 0.5 * Math.sin(p * 1.7))) + a * 34 * Math.sin(p) + a * 16 * Math.sin(p * 2.3 + k * 0.12), y) } g.globalAlpha = 0.16 * on; g.stroke() } }
+
+  /** The lantern: one spark that climbs out of the ember and hangs itself up at the stern. */
+  const lantern = (t, hx, hy) => { const c = ease(3.25, SHIP + 0.1, t); const roll = Math.sin(t * 1.5 - 0.6) * 0.022; const go = Math.max(0, t - LEAVE - 0.35); const [x, y] = [184 + 104 * roll + (t - SHIP) * 16 + 250 * go * go, 806 - 336 * roll + Math.sin(t * 1.9) * 7 - 420 * go * go]; return [lerp(hx, x, c ** 1.4) + Math.sin(c * 9) * 46 * (1 - c), lerp(hy, y, c ** 0.8)] }
+  s.canvas('.smoke', (g, t) => {
+    if (t < FIRST) return
+    // First only how much smoke there is, in white. The light goes over it afterwards: added up in colour, faint threads turn green and violet.
+    const [hx, hy] = head(); g.globalCompositeOperation = 'lighter'; g.lineJoin = g.lineCap = 'round'; g.strokeStyle = '#ffffff'
+    const form = ease(FORM + 0.2, SHIP, t); const gone = ease(LEAVE + 0.1, D - 0.05, t)
+    for (const [wide, a] of [[20, 0.026], [1.7, 0.2]]) {
+      g.lineWidth = wide
+      for (const th of threads) { const live = place(th, t); if (live < 3) continue; g.globalAlpha = Math.min(1, Math.max(wide > 9 ? 0.0045 : 0.008, a * th.a * lerp(0.055, 1.08, form ** 1.25)) * (1 - gone) ** 1.3); g.beginPath(); g.moveTo(pts[0], pts[1]); for (let e = 1; e < live - 1; e++) { const i = e * 2; g.quadraticCurveTo(pts[i], pts[i + 1], (pts[i] + pts[i + 2]) / 2, (pts[i + 1] + pts[i + 3]) / 2) } g.stroke() }
+    }
+    g.lineWidth = 1.6; thin(g, t, hx, hy); g.globalAlpha = 1
+    // The cold light comes from the left above, the ember glows from below, the lantern at the stern.
+    g.globalCompositeOperation = 'source-in'; const cold = g.createLinearGradient(150, 180, 960, 1010); cold.addColorStop(0, '#f1f6ff'); cold.addColorStop(0.45, '#b9cef4'); cold.addColorStop(1, '#5f7fbe'); g.fillStyle = cold; g.fillRect(0, 0, 1080, 1920)
+    g.globalCompositeOperation = 'source-atop'; const tint = (x, y, r, c, a) => { const k = g.createRadialGradient(x, y, 0, x, y, r); k.addColorStop(0, `rgba(${c},${a})`); k.addColorStop(0.4, `rgba(${c},${a * 0.55})`); k.addColorStop(1, `rgba(${c},0)`); g.fillStyle = k; g.fillRect(x - r, y - r, r * 2, r * 2) }
+    tint(hx, hy, 380, '255,142,70', 0.95); const climb = ease(3.25, SHIP + 0.1, t); if (climb > 0.05) tint(...lantern(t, hx, hy), 300, '255,164,86', climb)
+    g.globalCompositeOperation = 'source-over'
+  })
+
+  // ---- a cold beam from a window that one does not see, and the dust in it ----------------------------------------------------------------
+  const rd = mulberry(12); const dust = Array.from({ length: 260 }, () => [rd(), rd(), 0.3 + rd() * 0.7, rd() * TAU])
+  // Painted once, point by point and with a little noise, or the dark would show steps.
+  { const c = s.$('.ray'); const [w, h] = [c.width = 720, c.height = 1280]; const g = c.getContext('2d'); const im = g.createImageData(w, h); const r = mulberry(2); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const [X, Y] = [x * 1.5, y * 1.5]; const along = (X * 0.68 + Y * 0.733 + 60); const off = Math.abs(X * 0.733 - Y * 0.68 + 10) / (190 + along * 0.26); const e = Math.max(0, 1 - off); const l = e * e * (3 - 2 * e) * Math.exp(-along / 900) * 46; const i = (y * w + x) * 4; const n = r(); im.data[i] = 0.62 * l + n; im.data[i + 1] = 0.78 * l + n; im.data[i + 2] = 1.12 * l + n; im.data[i + 3] = 255 } g.putImageData(im, 0, 0) }
+  s.canvas('.beam', (g, t) => {
+    g.globalCompositeOperation = 'lighter'; const v = 0.75 + 0.25 * ease(BLOWN, FORM, t)
+    g.globalAlpha = v; g.drawImage(s.$('.ray'), 0, 0, 1080, 1920); g.globalAlpha = 1
+    for (const [a, b, z, p] of dust) { const x = ((a * 1160 + t * 13 * z + Math.sin(t * 0.7 + p) * 22) % 1160) - 40; const y = ((b * 1500 - t * 17 * z + Math.cos(t * 0.5 + p) * 18) % 1500 + 1500) % 1500; const along = x * 0.68 + y * 0.733 + 60; const d = Math.abs(x * 0.733 - y * 0.68 + 10) / (190 + along * 0.26); const l = clamp(1.1 - d, 0, 1) * (0.35 + 0.65 * Math.exp(-along / 1100)) * z * (0.45 + 0.55 * Math.sin(t * 2.1 * z + p) ** 2) * v; if (l < 0.03) continue; g.fillStyle = `rgba(190,212,255,${0.62 * l})`; g.beginPath(); g.arc(x, y, 1 + 2.6 * z * z, 0, TAU); g.fill() }
+  })
+
+  // ---- fire: sparks, the flame, the ember, and the lantern of the ship --------------------------------------------------------------------
+  const rf = mulberry(9); const sparks = Array.from({ length: 230 }, (_, i) => { const at = -0.3 + (i / 230) ** 1.1 * 0.56; const a = -0.4 - rf() * 2.6; return { at, a, v: 260 + rf() ** 2 * 1250, life: 0.18 + rf() * 0.55, w: 1.6 + rf() * 2.8 } })
+  const where = (t) => { if (t < 0) return [790 - t * 420, 1437 - t * 290]; const q = clamp(t / 0.62, 0, 1); const k = (1 - q) ** 4; return [540 + 250 * k, 1262 + 175 * k] }
+  const blob = (g, x, y, r, c, a) => { const k = g.createRadialGradient(x, y, 0, x, y, r); k.addColorStop(0, `rgba(${c},${a})`); for (const [q, v] of [[0.1, 0.72], [0.22, 0.46], [0.38, 0.24], [0.58, 0.09], [0.8, 0.02]]) k.addColorStop(q, `rgba(${c},${a * v})`); k.addColorStop(1, `rgba(${c},0)`); g.fillStyle = k; g.fillRect(x - r, y - r, r * 2, r * 2) }
+  const drop = (g, x, y, w, h, lean, t, seed) => { const n = 22; g.beginPath(); for (const q of [1, -1]) for (let i = 0; i <= n; i++) { const v = q > 0 ? i / n : 1 - i / n; const side = Math.sin(Math.min(1, v * 1.02) ** 0.62 * Math.PI) ** 0.9 * (1 - v * 0.32); const sway = lean * v * v * h + Math.sin(v * 5 - t * 16 + seed) * v * v * w * 0.24; g.lineTo(x + q * side * w + sway, y - v * h) } g.closePath() }
+  s.canvas('.fire', (g, t) => {
+    const [hx, hy] = head(); g.globalCompositeOperation = 'lighter'; g.lineCap = 'round'; const f = F.v * flick(t)
+    for (const p of sparks) { const q = t - p.at; if (q < 0 || q > p.life) continue; const [x0, y0] = where(p.at); const at = (u) => { const k = (1 - Math.exp(-3.4 * u)) / 3.4; return [x0 + Math.cos(p.a) * p.v * k, y0 - 8 + Math.sin(p.a) * p.v * k + 560 * u * u] }; const [a, b] = [at(q), at(Math.max(0, q - 0.035))]; const l = 1 - q / p.life; g.strokeStyle = `rgba(255,${150 + 90 * l | 0},${60 + 130 * l * l | 0},${Math.min(1, l * 1.6)})`; g.lineWidth = p.w * (0.4 + l * 0.8); g.beginPath(); g.moveTo(...b); g.lineTo(...a); g.stroke() }
+    if (t < LIT + 0.1) { const k = 1 - ease(LIT, LIT + 0.1, t); blob(g, hx, hy, 420, '255,150,70', 0.4 * k); blob(g, hx, hy, 130, '255,220,160', 0.95 * k) }
+    if (f > 0.02) {
+      const burst = clamp(F.v - 1, 0, 1); const puff = ease(BLOWN - 0.02, BLOWN + 0.14, t); const lean = 0.05 * Math.sin(t * 5) + puff * 0.9 + ease(0.62, 0.3, t) * 0; const h = (205 + burst * 90) * Math.min(1, F.v) * flick(t * 1.3); const w = (47 + burst * 52) * Math.min(1, F.v ** 0.6)
+      blob(g, hx, hy - 60, 640 + 380 * burst, '255,128,44', 0.3 * f); blob(g, hx, hy - 60, 250 + 160 * burst, '255,176,92', 0.42 * f)
+      // Many soft skins, from red and wide to white and narrow.
+      const RAMP = [[255, 70, 14], [255, 108, 24], [255, 158, 52], [255, 212, 116], [255, 246, 214]]
+      for (let i = 0; i < 26; i++) { const q = i / 25; const c = RAMP[Math.min(3, Math.floor(q * 4))]; const d = RAMP[Math.min(4, Math.floor(q * 4) + 1)]; const z = q * 4 - Math.min(3, Math.floor(q * 4)); const [R, G, B] = c.map((v, n) => lerp(v, d[n], z) | 0); const up = 16 - q * 20; const tall = h * lerp(1.22, 0.42, q ** 0.9); const k = g.createLinearGradient(0, hy + up, 0, hy + up - tall); k.addColorStop(0, `rgba(${R},${G},${B},0)`); k.addColorStop(0.2, `rgba(${R},${G},${B},.55)`); k.addColorStop(0.5, `rgba(${R},${G},${B},1)`); k.addColorStop(1, `rgba(${R},${G},${B},.05)`); g.globalAlpha = 0.14; g.fillStyle = k; drop(g, hx, hy + up, w * lerp(1.3, 0.3, q ** 0.8), tall, lean * 0.6, t, 0); g.fill() }
+      g.globalAlpha = 0.8 * Math.min(1, F.v); blob(g, hx, hy + 12, 46, '70,120,255', 0.55); g.globalAlpha = 1
+    }
+    if (F.ember > 0.02) { const e = F.ember * (0.86 + 0.14 * Math.sin(t * 7)); blob(g, hx, hy + 6, 150, '255,90,30', 0.5 * e); blob(g, hx, hy + 6, 34, '255,150,70', 1 * e); g.fillStyle = `rgba(255,214,150,${e})`; g.beginPath(); g.ellipse(hx, hy + 6, 9, 14, 0, 0, TAU); g.fill() }
+    const climb = ease(3.25, SHIP + 0.1, t); if (climb > 0 && t < D) { const [x, y] = lantern(t, hx, hy); const a = (0.6 + 0.4 * climb) * (1 - ease(D - 0.5, D, t) * 0.8) * (0.9 + 0.1 * Math.sin(t * 11)); blob(g, x, y, 60 + 110 * climb, '255,140,60', 0.6 * a); blob(g, x, y, 22, '255,220,150', a); g.fillStyle = `rgba(255,244,214,${a})`; g.beginPath(); g.arc(x, y, 5.5, 0, TAU); g.fill() }
+  })
+
+  s.camera({ zoom: 1.04, y: -12 }, { at: BLOWN, dur: SHIP - BLOWN + 0.6, ease: 'sine.inOut' })
+  s.hit('a match is struck', 0.05); s.hit('it flares up', LIT + 0.02); s.hit('a breath blows it out', BLOWN); s.hit('far away a rope creaks, water', SHIP); s.hit('a draught takes the smoke', LEAVE + 0.1)
+  s.check('the smoke is a ship in full sail, with one small light at the stern', 5.0)
+  s.check('the match burns in a hand that only it lights', 1.3)
+})
+</script>

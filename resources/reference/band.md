@@ -23,7 +23,7 @@ RM.music((m) => {
 | `m.sound(kind)` | `warm`, `old` (a worn tape), `clean`, `far` (through a wall) |
 | `m.title(text)` | What this piece is called in the app |
 
-Keys: `C4`, `F#3`, `Bb2`, or a number. Drums: `kick stick tap slap sweep tom-low tom-mid tom-high hat hat-open pedal crash ride bell tambourine cowbell bongo conga shaker claves block-high block-low triangle`.
+Keys: `C4`, `F#3`, `Bb2`, or a number. Drums: `kick stick snare tap slap sweep tom-low tom-mid tom-high hat hat-open pedal crash ride bell tambourine cowbell bongo conga shaker claves block-high block-low triangle`.
 
 **Players.** Keys: piano, electric-piano, celesta, glockenspiel, music-box, vibraphone, marimba, xylophone, church-bells, organ, harmonium, accordion, harmonica. Strings plucked: nylon-guitar, steel-guitar, jazz-guitar, muted-guitar, upright-bass, finger-bass, fretless-bass, pizzicato, harp, sitar, banjo, shamisen, koto, kalimba. Strings bowed: violin, viola, cello, double-bass, fiddle, tremolo-strings, strings, slow-strings. Voices: choir. Brass: trumpet, muted-trumpet, trombone, tuba, french-horn, brass. Reeds and flutes: soprano-sax, alto-sax, tenor-sax, oboe, english-horn, bassoon, clarinet, shanai, piccolo, flute, recorder, pan-flute, shakuhachi, whistle, ocarina. Struck: timpani, taiko, tom, steel-drums, woodblock, drums, drums-brushes, drums-jazz, drums-orchestra. Air: warm-pad, choir-pad, sweep-pad.
 

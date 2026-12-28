@@ -36,7 +36,7 @@
     const c = Object.assign({ skin: '#d9a37e', shirt: '#3f6f8f', trousers: '#2b3040', shoes: '#1d1a1a', hairColor: '#3a2a20', accent: '#b8402c', hair: 'short', hat: 'none', outfit: 'shirt', extras: [], girth: 1, tall: 1.72 }, cast)
     c.sleeve = c.sleeve || c.shirt; c.hatColor = c.hatColor || c.trousers
     const k = c.tall / 1.72 * (opt.size || 1); const seg = opt.sides || 20; const f = c.girth
-    const st = Object.assign({ x: 0, y: 0, z: 0, turn: 0, gone: 0, going: 0, gripL: 0, gripR: 0, gLx: 0, gLy: 0, gLz: 0, gRx: 0, gRy: 0, gRz: 0, show: 1 }, spread(REST), spread(typeof opt.pose === 'object' ? opt.pose : POSES[opt.pose] || {}), { x: opt.x || 0, y: opt.y || 0, z: opt.z || 0, turn: opt.turn || 0 })
+    const st = Object.assign({ x: 0, y: 0, z: 0, turn: 0, gone: 0, going: 0, gripL: 0, gripR: 0, show: 1 }, spread(REST), spread(typeof opt.pose === 'object' ? opt.pose : POSES[opt.pose] || {}), { x: opt.x || 0, y: opt.y || 0, z: opt.z || 0, turn: opt.turn || 0 })
     if (typeof opt.pose === 'string' && !POSES[opt.pose]) kit.known('pose', opt.pose, POSES)
     const root = m.group({ name: opt.name || who, in: opt.in, x: st.x, y: st.y, z: st.z, turn: st.turn, tone: c.shirt })
     const body = opt.body || c.body || 'figure'; const Y = kit.known('body', body, BODIES); const fat = Y.fat || 1
@@ -110,7 +110,7 @@
     if (opt.stand) m.cyl({ in: root, r: 0.34 * k, h: 0.035 * k, y: -0.035 * k, color: opt.stand === true ? '#2b211b' : opt.stand, stuff: 'wood' })
 
     const held = []
-    const grips = {}
+    const grips = { L: [], R: [] }
     const aim = (n, a, b) => { const d = sub(b, a); const l = long(d) || 1; [n.x, n.y, n.z] = a; n.tip = Math.acos(clamp(d[1] / l, -1, 1)) / RAD; n.turn = Math.atan2(d[0], d[2]) / RAD }
     const bones = { }
     function draw(now = 0) {
@@ -146,7 +146,7 @@
         let el = sh.map((v, j) => v + dir(a, S.arm)[j]); let ha = el.map((v, j) => v + dir(b, S.fore)[j])
         const g = st[`grip${s}`]
         if (g > 0.001) {
-          let to = home([st[`g${s}x`], st[`g${s}y`], st[`g${s}z`]]); if (grips[s]) to = home(m.where(grips[s].n, grips[s].p))
+          let to = null; for (const q of grips[s]) { if (to && q.k < 0.001) continue; const w = q.n ? m.where(q.n, q.p) : q.p; to = to && q.k < 0.999 ? mix3(to, w, q.k) : w } to = home(to)
           const d = sub(to, sh); const l = long(d); const [u, v] = [S.arm * k, S.fore * k]; const e = Math.min(l, (u + v) * 0.999); const n = d.map((q) => q / (l || 1)); const x = (u * u - v * v + e * e) / (2 * e); const y = Math.sqrt(Math.max(0, u * u - x * x))
           let pole = [i * 0.55, -1, -0.35]; const pd = pole[0] * n[0] + pole[1] * n[1] + pole[2] * n[2]; pole = pole.map((q, j) => q - n[j] * pd); const pl = long(pole) || 1
           const e2 = sh.map((q, j) => q + n[j] * x + (pole[j] / pl) * y); const h2 = sh.map((q, j) => q + n[j] * e)
@@ -176,7 +176,10 @@
       turn(a, { at = 0, dur = 0.5 } = {}) { api.a = a; tl.to(st, { turn: a, duration: dur, ease: 'power2.inOut' }, at); return api },
       /** The hand goes to a point of the set, or to a thing, and stays on it whatever the body does. */
       reach(s, on, { at = 0, dur = 0.5, p = [0, 0, 0] } = {}) {
-        if (Array.isArray(on)) { const v = { [`g${s}x`]: on[0], [`g${s}y`]: on[1], [`g${s}z`]: on[2] }; if (api[`_${s}`]) tl.to(st, Object.assign({ duration: dur, ease: 'power2.inOut' }, v), at); else tl.set(st, v, at) } else grips[s] = { n: on.node || on, p }
+        // Each reach is a place of its own, so a second one carries the hand on from the first.
+        const q = Array.isArray(on) ? { p: on, k: 0, at } : { n: on.node || on, p, k: 0, at }
+        if (api[`_${s}`]) tl.to(q, { k: 1, duration: dur, ease: 'power2.inOut' }, at); else tl.set(q, { k: 1 }, at)
+        grips[s].push(q); grips[s].sort((a, b) => a.at - b.at)
         if (!api[`_${s}`]) tl.to(st, { [`grip${s}`]: 1, duration: dur, ease: 'power2.inOut' }, at)
         api[`_${s}`] = true; return api
       },
@@ -206,7 +209,18 @@
   // from it, below 0 inside.
   const melt = (a, b, k) => { const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.min(a, b) - h * h * k * 0.25 }
   /** A round piece from a to b, thicker or thinner at the end. */
-  const limbOf = (a, b, ra, rb = ra) => { const d = b.map((v, i) => v - a[i]); const l = d[0] * d[0] + d[1] * d[1] + d[2] * d[2] || 1e-9; const [ax, ay, az] = a; const [dx, dy, dz] = d; return (x, y, z) => { let [p, q, r] = [x - ax, y - ay, z - az]; const t = Math.min(1, Math.max(0, (p * dx + q * dy + r * dz) / l)); p -= dx * t; q -= dy * t; r -= dz * t; return Math.sqrt(p * p + q * q + r * r) - ra - (rb - ra) * t } }
+  // A cone with round ends that has no edge where the round begins.
+  const limbOf = (a, b, ra, rb = ra) => {
+    const d = b.map((v, i) => v - a[i]); const l = d[0] * d[0] + d[1] * d[1] + d[2] * d[2]; const rr = ra - rb; const a2 = l - rr * rr; const [ax, ay, az] = a; const [bx, by, bz] = b; const [dx, dy, dz] = d
+    if (a2 <= 1e-9) { const [cx, cy, cz, r] = ra > rb ? [ax, ay, az, ra] : [bx, by, bz, rb]; return (x, y, z) => Math.hypot(x - cx, y - cy, z - cz) - r }
+    return (x, y, z) => {
+      const [p, q, r] = [x - ax, y - ay, z - az]; const h = p * dx + q * dy + r * dz; const e = h - l
+      const [u, v, w] = [p * l - dx * h, q * l - dy * h, r * l - dz * h]; const x2 = u * u + v * v + w * w; const k = Math.sign(rr) * rr * rr * x2
+      if (Math.sign(e) * a2 * e * e * l > k) return Math.sqrt(x2 + e * e * l) / l - rb
+      if (Math.sign(h) * a2 * h * h * l < k) return Math.sqrt(x2 + h * h * l) / l - ra
+      return (Math.sqrt((x2 * a2) / l) + h * rr) / l - ra
+    }
+  }
   const eggOf = (c, r) => { const n = Math.min(...r); const [cx, cy, cz] = c; const [a, b, d] = r.map((v) => 1 / v); return (x, y, z) => { const p = (x - cx) * a; const q = (y - cy) * b; const w = (z - cz) * d; const k = Math.sqrt(p * p + q * q + w * w); const g = Math.sqrt(p * p * a * a + q * q * b * b + w * w * d * d); return g > 1e-6 ? (k * (k - 1)) / g : -n } }
   const sumOf = (list, k) => (x, y, z) => { let v = 9; for (let i = 0; i < list.length; i++) v = melt(v, list[i](x, y, z), k); return v }
   const skins = new Map()

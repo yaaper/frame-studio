@@ -240,7 +240,7 @@ void main(){float d=far(S),c=coc(d);vec3 q=texture(uC,S).rgb;q/=max(.02,1.-max(q
 o/=t;O=vec4(o/(1.+max(o.r,max(o.g,o.b))),c/uFocus.z);}`],
     glow: [FULL, 'in vec2 S;out vec4 O;uniform sampler2D uC;uniform vec2 uPx;uniform float uFrom;void main(){vec3 o=vec3(0.);for(int i=-1;i<=1;i+=2)for(int j=-1;j<=1;j+=2){vec3 q=texture(uC,S+vec2(i,j)*uPx).rgb;if(uFrom>0.){q/=max(.02,1.-max(q.r,max(q.g,q.b)));q*=smoothstep(uFrom,uFrom*2.2,max(q.r,max(q.g,q.b)));q=min(q,vec3(12.));}o+=q*.25;}O=vec4(o,1.);}'],
     spread: [FULL, 'in vec2 S;out vec4 O;uniform sampler2D uC;uniform vec2 uPx;void main(){vec3 o=texture(uC,S).rgb*.196;for(int i=1;i<5;i++){float w=i==1?.175:i==2?.121:i==3?.065:.041;o+=(texture(uC,S+uPx*float(i)*1.5).rgb+texture(uC,S-uPx*float(i)*1.5).rgb)*w;}O=vec4(o,1.);}'],
-    show: [FULL, `in vec2 S;out vec4 O;${DEEP}${NOISE}uniform sampler2D uC,uA,uB,uG,uG2;uniform vec4 uOn;uniform vec4 uLook;uniform vec3 uTint,uInk;uniform vec4 uLine,uOld;uniform vec2 uPx;uniform float uTime;uniform vec4 uPrint;uniform vec3 uPaper,uDark;
+    show: [FULL, `in vec2 S;out vec4 O;${DEEP}${NOISE}uniform sampler2D uC,uA,uB,uG,uG2;uniform vec4 uOn;uniform vec4 uLook;uniform vec3 uTint,uInk;uniform vec4 uLine,uOld;uniform vec2 uPx;uniform float uTime;uniform vec4 uPrint,uEtch,uFlat;uniform vec3 uPaper,uDark,uRamp[6];
 vec3 film(vec3 x){return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);}
 void main(){vec2 s=S;if(uOld.x>0.)s=(floor(S*uOld.xy)+.5)/uOld.xy;vec3 c=texture(uC,s).rgb;c/=max(.004,1.-max(c.r,max(c.g,c.b)));float ao=mix(1.,texture(uA,s).r,uOn.x*smoothstep(.5,.9,texture(uC,s).a));
 if(uOn.y>0.){vec4 b=texture(uB,s);float m=smoothstep(.06,.2,b.a);vec3 q=b.rgb/max(.02,1.-max(b.r,max(b.g,b.b)));c=mix(c,q,m);}
@@ -249,8 +249,12 @@ if(uLine.x>0.){vec2 e=uPx*uLine.x;float d=far(s),a=far(s+vec2(e.x,0.)),b=far(s-v
 c*=uLook.x*uTint;{float y=dot(c,vec3(.27,.6,.13));float hi=max(c.r,max(c.g,c.b));c=mix(c,vec3(y),.06+.34*smoothstep(.7,5.,hi));}c=film(c*.92);c=pow(c,vec3(1./2.2));float l=dot(c,vec3(.3,.59,.11));c=mix(vec3(l),c,uLook.y);c=mix(c,c*c*(3.-2.*c),uLook.z);
 vec2 v=(S-.5)*vec2(.92,1.);c*=1.-uLook.w*smoothstep(.25,.85,length(v));c+=(h2(gl_FragCoord.xy+floor(uTime*24.)*17.3)-.5)*uOn.w;
 if(uOld.z>0.){vec2 q=mod(floor(S*uOld.xy),4.);float b=mod(q.x*2.+q.y*3.+floor(q.y*.5)*2.,4.)*.25+mod(q.x+q.y*2.,4.)*.0625;c=floor(c*uOld.z+b)/uOld.z;}
-if(uPrint.x>0.){float in0=step(far(S),uNF.y*.8),e=in0;for(int i=0;i<36;i++){float a=float(i)*.5236,w=(i<12?.4:i<24?.75:1.)*uPrint.y*(1.+.22*sin(a*3.+floor(S.y*9.)*2.1)*sin(floor(S.x*7.)*1.7));e=max(e,step(far(S+vec2(cos(a),sin(a))*uPx*w),uNF.y*.8));}
-float y=dot(c,vec3(.3,.59,.11));y=clamp((y-.5)*uPrint.z+.5,0.,1.);vec2 q=mat2(.7071,.7071,-.7071,.7071)*(S/uPx)/uPrint.x;vec2 f0=fract(q)-.5;float k=length(f0)*1.35,t=sqrt(clamp(1.-y,0.,1.))*1.02;float d=1.-smoothstep(t-.12,t+.12,k);d=mix(d,1.-y,.22);
+if(uPrint.x>0.||uEtch.x>0.||uFlat.x>0.){float in0=step(far(S),uNF.y*.8),e=in0;if(uFlat.y>.5){in0=e=1.;}else if(uPrint.y<=0.){for(int i=0;i<8;i++){float a=float(i)*.7854;e+=step(far(S+vec2(cos(a),sin(a))*uPx*.8),uNF.y*.8);}e/=9.;in0=1.;}else for(int i=0;i<36;i++){float a=float(i)*.5236,w=(i<12?.4:i<24?.75:1.)*uPrint.y*(1.+.22*sin(a*3.+floor(S.y*9.)*2.1)*sin(floor(S.x*7.)*1.7));e=max(e,step(far(S+vec2(cos(a),sin(a))*uPx*w),uNF.y*.8));}
+float y=dot(c,vec3(.3,.59,.11));y=clamp((y-.5)*uPrint.z+.5,0.,1.);
+if(uFlat.x>0.){float v=clamp(y,0.,.9999)*uFlat.x,i=floor(v),g=fract(v),w=clamp(fwidth(v)*1.2,.015,.4);int a=int(i),b=min(a+1,int(uFlat.x)-1);vec3 p=mix(uRamp[a],uRamp[b],smoothstep(1.-w,1.,g));p=mix(uPaper,p,in0);p=mix(p,c,uPrint.w*in0);O=vec4(p*e,e);return;}
+if(uEtch.x>0.){float z=far(S),a=uEtch.y;vec2 g=S/uPx;float w0=(n3(vec3(g*.012,1.))-.5)*1.1,k=1.-y;float v=(g.x*sin(a)+g.y*cos(a))/uEtch.x+(in0>.5&&z<uNF.y*.8?z*uEtch.z:0.)+w0,l=abs(fract(v)-.5)*2.;float aa=clamp(1.6/uEtch.x,.05,.6),t=smoothstep(.1,.95,k)*.92;float d=t<.04?0.:1.-smoothstep(t-aa*.5,t+aa*.5,l);
+float a2=a+1.05,v2=(g.x*sin(a2)+g.y*cos(a2))/uEtch.x*.94+(z<uNF.y*.8?z*uEtch.z*.6:0.)-w0,l2=abs(fract(v2)-.5)*2.,t2=clamp((k-.52)/.48,0.,1.)*.85*uEtch.w;d=max(d,t2<.03?0.:1.-smoothstep(t2-aa*.5,t2+aa*.5,l2));d=max(d,smoothstep(.9,1.,k));vec3 p=mix(uPaper,uDark,d*in0);p=mix(p,mix(c,uPaper,.25)*mix(1.,.35,d),uPrint.w*in0);O=vec4(p*e,e);return;}
+vec2 q=mat2(.7071,.7071,-.7071,.7071)*(S/uPx)/uPrint.x;vec2 f0=fract(q)-.5;float k=length(f0)*1.35,t=sqrt(clamp(1.-y,0.,1.))*1.02;float d=1.-smoothstep(t-.12,t+.12,k);d=mix(d,1.-y,.22);
 vec3 p=mix(uPaper,uDark,d*in0);p=mix(p,c,uPrint.w*in0);p*=.985+.03*h2(floor(gl_FragCoord.xy*.5));O=vec4(p*e,e);return;}
 O=vec4(c,1.);}`]
   }
@@ -319,6 +323,7 @@ O=vec4(c,1.);}`]
       if (v && v.tex) { g.activeTexture(g.TEXTURE0 + unit0); g.bindTexture(g.TEXTURE_2D, v.tex); g.uniform1i(at, unit0++) }
       else if (v && v.int !== undefined) g.uniform1i(at, v.int)
       else if (v && v.many) g.uniform4fv(at, v.many)
+      else if (v && v.colours) { const o = new Float32Array(18); v.colours.forEach((c, i) => o.set(srgb(c), i * 3)); g.uniform3fv(at, o) }
       else if (typeof v === 'number') g.uniform1f(at, v)
       else if (v.length === 16) g.uniformMatrix4fv(at, false, v)
       else g[`uniform${v.length}fv`](at, v)
@@ -381,10 +386,10 @@ O=vec4(c,1.);}`]
     const nodes = []
     const lamps = []
     const pins = []
-    const before = []
+    const before = []; const lives = []
     // Numbers of all of these can be moved on the timeline.
     const sun = Object.assign({}, base.sun, opt.sun)
-    const world = { fill: base.fill, back: base.back, sky: base.sky, soil: base.soil, halo: 0, haloAt: 0.5, horizon: [0.1, 0.9], fog: 0, fogFrom: 0, fogTop: 0, fogThin: 0, glow: 0.5, corners: 1, reach: 0.35, bright: 1, colour: 1.04, contrast: 0.25, edges: 0.32, grain: 0.035, tint: '#ffffff', gloss: 1, line: 0, lineFrom: 0.02, wet: 0, ink: '#1a1512', cut: null, cutColor: '#c9563c', cutColor2: '#e0a93a', pixels: 0, shades: 0, snap: 0, facets: false, toon: 0, print: 0, margin: 14, hard: 1.35, keep: 0, paper: '#f6f1e4', dark: '#181614', ...opt.world }
+    const world = { fill: base.fill, back: base.back, sky: base.sky, soil: base.soil, halo: 0, haloAt: 0.5, horizon: [0.1, 0.9], fog: 0, fogFrom: 0, fogTop: 0, fogThin: 0, glow: 0.5, corners: 1, reach: 0.35, bright: 1, colour: 1.04, contrast: 0.25, edges: 0.32, grain: 0.035, tint: '#ffffff', gloss: 1, line: 0, lineFrom: 0.02, wet: 0, ink: '#1a1512', cut: null, cutColor: '#c9563c', cutColor2: '#e0a93a', pixels: 0, shades: 0, snap: 0, facets: false, toon: 0, print: 0, etch: 0, etchTurn: 20, etchBend: 6, etchCross: 1, flat: null, whole: false, margin: 14, hard: 1.35, keep: 0, paper: '#f6f1e4', dark: '#181614', ...opt.world }
     const cam = { lx: 0, ly: 0.8, lz: 0, far: 9, turn: 24, up: 24, fov: 28, roll: 0, focus: 0, blur: opt.blur == null ? 0.35 : opt.blur, shake: 0 }
     const polar = (to, was) => {
       const v = {}
@@ -469,7 +474,7 @@ O=vec4(c,1.);}`]
       return p
     }
     /** Paints on one face. `live` paints again for every frame, for clocks and screens. */
-    const withPaint = (o, w, h) => { if (!o.paint) return {}; const k = (o.sharp || 1) * Math.min(420, 1400 / Math.max(w, h)); const p = paint(0, w * k, h * k, o.paint); if (o.live) before.push((t) => p.again(t)); return { picture: p, color: o.color || '#ffffff' } }
+    const withPaint = (o, w, h) => { if (!o.paint) return {}; const k = (o.sharp || 1) * Math.min(420, 1400 / Math.max(w, h)); const p = paint(0, w * k, h * k, o.paint); if (o.live) lives.push((t) => p.again(t)); return { picture: p, color: o.color || '#ffffff' } }
     const m = {
       cam, sun, world, tl,
       group: (o = {}) => add(null, Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined))),
@@ -488,7 +493,7 @@ O=vec4(c,1.);}`]
       wall: (o) => add(wallShape(o.w, o.h, o.d ?? 0.14, (o.holes || []).map(({ x = 0, y = 0, w, h }) => ({ x, y, w, h }))), Object.assign({ stuff: 'plaster' }, o)),
       /** A thin card that shows a picture on its front: signs, photographs, screens, letters. */
       card: (o) => { const [w, h] = [o.w ?? 1, o.h ?? 1]; return add(shape(`card ${w} ${h}`, (put) => quad(put, [[-w / 2, 0, 0], [0, 0, 1], 0, 0], [[w / 2, 0, 0], [0, 0, 1], 1, 0], [[w / 2, h, 0], [0, 0, 1], 1, 1], [[-w / 2, h, 0], [0, 0, 1], 0, 1])), Object.assign({ stuff: 'card' }, o, withPaint(o, w, h))) },
-      ground: (o = {}) => add(boxShape(o.w ?? 60, 0.1, o.d ?? 60, 0), Object.assign({ y: -0.1, wide: true, stuff: 'plain' }, o)),
+      ground: (o = {}) => add(boxShape(o.w ?? 60, 0.1, o.d ?? 60, 0), Object.assign({ y: -0.1, wide: true, stuff: 'plain', shadow: false }, o)),
       land: (o) => add(landShape(`${ctx.id} ${nodes.length}`, o.w ?? 20, o.d ?? 20, o.points ?? 60, o.height, o.paintBy || (() => '#ffffff')), Object.assign({ wide: true, color: '#ffffff', stuff: 'plaster' }, o, withPaint(o, o.w ?? 20, o.d ?? 20))),
       /** A world: paint(g, w, h) draws its map, longitude across and latitude up. `air` is the colour of its glowing edge. */
       globe: (o) => { const n = m.group({ name: o.name, x: o.x, y: o.y, z: o.z, turn: o.turn, tip: o.tip, lean: o.lean, in: o.in, grow: o.grow }); const r = o.r ?? 1; const p = paint(0, o.sharp || 1536, (o.sharp || 1536) / 2, o.paint); n.ball = add(globeShape(r), Object.assign({ color: '#ffffff', rough: 0.95, glow: o.glow || 0, shadow: o.shadow, in: n }, { picture: p })); if (o.air) add(globeShape(r * 1.035), { color: o.air, stuff: 'air', glow: o.airPower || 1, clear: 0.5, shadow: false, in: n }); return n },
@@ -499,9 +504,9 @@ O=vec4(c,1.);}`]
       /** Something to work out before every frame, from the time alone. */
       each: (fn) => { before.push(fn); return m },
       /** The place of a thing in the set right now, or of a point on it. */
-      where: (n, p = [0, 0, 0]) => { const a = place(n.node || n); return [0, 1, 2].map((k) => a[k] * p[0] + a[4 + k] * p[1] + a[8 + k] * p[2] + a[12 + k]) },
+      where: (n, p = [0, 0, 0]) => { fresh(); const a = place(n.node || n); return [0, 1, 2].map((k) => a[k] * p[0] + a[4 + k] * p[1] + a[8 + k] * p[2] + a[12 + k]) },
       /** Where a point of the set is in the picture: x, y, px per metre. */
-      project: (p) => { const [x, y, , w] = through(p); return [((x / w) * 0.5 + 0.5) * FW, (0.5 - (y / w) * 0.5) * FH, (FH / 2 / Math.tan((cam.fov * RAD) / 2)) / w] },
+      project: (p) => { fresh(); const [x, y, , w] = through(p); return [((x / w) * 0.5 + 0.5) * FW, (0.5 - (y / w) * 0.5) * FH, (FH / 2 / Math.tan((cam.fov * RAD) / 2)) / w] },
       /** Text or a drawing of the page that stays on a point of the set, with a thin line to it if wanted. */
       pin: (sel, on, o = {}) => {
         const el = typeof sel === 'string' ? ctx.$(sel) : sel
@@ -516,8 +521,12 @@ O=vec4(c,1.);}`]
     }
     for (const more of RM.modelKit || []) more(m, ctx, { place, add, known })
 
-    let see = null
-    const through = (p) => { const a = see || view(0).both; return [0, 1, 2, 3].map((k) => a[k] * p[0] + a[4 + k] * p[1] + a[8 + k] * p[2] + a[12 + k]) }
+    let see = null; let busy = false; let stale = null; let moment = 0
+    // A canvas of the page is painted before the set. If it asks where something is, what moves is worked out first.
+    ctx.onFrame((t) => { stale = t })
+    function fresh() { if (stale === null || busy) return; moment = stale; stale = null; busy = true; for (const fn of before) fn(moment); busy = false; see = view(moment).both }
+    // While things are being moved the camera is asked anew, never remembered from the picture before.
+    const through = (p) => { const a = busy || !see ? view(moment).both : see; return [0, 1, 2, 3].map((k) => a[k] * p[0] + a[4 + k] * p[1] + a[8 + k] * p[2] + a[12 + k]) }
     function view(now) {
       const k = cam.shake ? cam.shake * 0.01 : 0; const f = Math.floor(now * 24)
       const t = [cam.lx + jit(f, 3) * k, cam.ly + jit(f, 9) * k, cam.lz + jit(f, 5) * k]; const [a, b] = [cam.turn * RAD, cam.up * RAD]
@@ -542,10 +551,10 @@ O=vec4(c,1.);}`]
     function draw(t, now) {
       open()
       const g = G.g; const L = EXPORT ? LEVELS[0] : LEVELS[level]; const began = performance.now()
-      for (const fn of before) fn(t)
+      busy = true; moment = now; for (const fn of before) fn(t); for (const fn of lives) fn(t); busy = false
       let list = []
       for (const n of nodes) { if (!n.shape || n.show < 0.5) continue; let up = n.in; let on = true; while (up) { if (up.show < 0.5) { on = false; break } up = up.in } if (on && n.clear > 0.004) list.push({ n, a: place(n) }) }
-      const V = view(now); see = V.both
+      const V = view(now); see = V.both; stale = null
       if (handles.length) list = byHand(list, V)
       // A wet street: everything once more, upside down under a ground that can be seen through a little.
       if (world.wet) list = list.concat(list.filter(({ n, a }) => !n.wide && a[13] > -0.05).map((x) => ({ ...x, a: mul(FLIP, x.a), flip: true })))
@@ -553,7 +562,7 @@ O=vec4(c,1.);}`]
       const groups = new Map(); const glass = []
       for (const x of list) { const { n } = x; if (x.clear === undefined) x.clear = n.clear; if (x.clear < 0.995) { glass.push(x); continue } const key = `${n.shape.id}|${n.picture ? n.picture.id : ''}|${n.cut ? 1 : 0}|${x.flip ? 1 : 0}`; if (!groups.has(key)) groups.set(key, []); groups.get(key).push(x) }
       const deep = (x) => { const a = x.a; return Math.hypot(a[12] - V.eye[0], a[13] - V.eye[1], a[14] - V.eye[2]) }
-      glass.sort((a, b) => deep(b) - deep(a))
+      glass.sort((a, b) => (a.n.layer || 0) - (b.n.layer || 0) || deep(b) - deep(a))
       const runs = [...groups.values(), ...glass.map((x) => [x])]
       const data = new Float32Array(list.length * 28); let at = 0
       const batches = runs.map((l) => {
@@ -634,7 +643,7 @@ O=vec4(c,1.);}`]
         pass('glow', T.g3, { uC: { tex: T.g1.t }, uPx: [1 / T.g1.w, 1 / T.g1.h], uFrom: 0 })
         for (let i = 0; i < 2; i++) { pass('spread', T.g4, { uC: { tex: T.g3.t }, uPx: [1 / T.g3.w, 0] }); pass('spread', T.g3, { uC: { tex: T.g4.t }, uPx: [0, 1 / T.g3.h] }) }
       }
-      pass('show', null, { ...depth, uC: { tex: T.done.t }, uA: { tex: corners > 0 ? T.a2.t : G.white }, uB: { tex: T.blur.t }, uG: { tex: T.g1.t }, uG2: { tex: T.g3.t }, uOn: [corners > 0 ? corners : 0, blurs ? 1 : 0, glow, world.grain], uLook: [world.bright, world.colour, world.contrast, world.edges], uTint: light(world.tint), uInk: light(world.ink), uLine: [world.line * (W / FW), world.lineFrom, 1, 0], uOld: [world.pixels || 0, world.pixels ? H : 0, world.shades, 0], uPx: [1 / W, 1 / H], uTime: t, uPrint: [world.print * (W / FW), world.margin * (W / FW), world.hard, world.keep], uPaper: srgb(world.paper), uDark: srgb(world.dark) })
+      pass('show', null, { ...depth, uC: { tex: T.done.t }, uA: { tex: corners > 0 ? T.a2.t : G.white }, uB: { tex: T.blur.t }, uG: { tex: T.g1.t }, uG2: { tex: T.g3.t }, uOn: [corners > 0 ? corners : 0, blurs ? 1 : 0, glow, world.grain], uLook: [world.bright, world.colour, world.contrast, world.edges], uTint: light(world.tint), uInk: light(world.ink), uLine: [world.line * (W / FW), world.lineFrom, 1, 0], uOld: [world.pixels || 0, world.pixels ? H : 0, world.shades, 0], uPx: [1 / W, 1 / H], uTime: t, uPrint: [world.print * (W / FW), world.margin * (W / FW), world.hard, world.keep], uPaper: srgb(world.paper), uDark: srgb(world.dark), uEtch: [world.etch * (W / FW), world.etchTurn * RAD, world.etchBend, world.etchCross], uFlat: [world.flat ? Math.min(6, world.flat.length) : 0, world.whole ? 1 : 0, 0, 0], 'uRamp[0]': { colours: (world.flat || ['#000000']).slice(0, 6) } })
       g.bindVertexArray(null)
       paper.imageSmoothingEnabled = !world.pixels
       paper.clearRect(0, 0, face.width, face.height); paper.drawImage(G.canvas, 0, G.canvas.height - G.out[1], G.out[0], G.out[1], 0, 0, face.width, face.height)

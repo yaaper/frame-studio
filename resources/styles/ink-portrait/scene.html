@@ -1,0 +1,102 @@
+<style>
+.frame{background:#eadfc8}
+.lit{position:absolute;left:0;top:0;width:1080px;height:1920px;opacity:0}
+.page,.wash,.ink,.red{position:absolute;left:0;top:0;width:1080px;height:1920px}
+.wash,.ink,.red{mix-blend-mode:multiply}
+</style>
+<div class="frame" data-scene="scene-001">
+  <canvas class="page" data-el="paper"></canvas>
+  <canvas class="lit"></canvas>
+  <canvas class="wash"></canvas>
+  <canvas class="red" data-el="blush"></canvas>
+  <canvas class="ink" data-el="ink"></canvas>
+</div>
+<script>
+RM.scene('scene-001', (s) => {
+  const { tl, D } = s
+  const { lerp, clamp, smooth, mulberry } = s.util
+  s.step(12)
+  // ---- the witness, lit once from the left ----
+  const m = s.model('.lit', { light: 'studio', blur: 0, sun: { from: [-6, 4.5, 4.2], power: 3.1, soft: 0.03 }, camera: { look: [0.1, -0.52, 0], far: 17, turn: 0, up: 1, fov: 14.1 }, world: { fill: 0.42, glow: 0, edges: 0, grain: 0, corners: 0.9, print: 8, keep: 1, margin: 0, line: 2.6, lineFrom: 0.0035 } })
+  const he = m.head({ id: 'witness', name: 'witness', age: 63, width: 1.02, jaw: 0.62, chin: 0.6, nose: 0.75, hook: 0.35, brows: 0.95, lips: 0.3, bend: 0.8, hair: 'short', hairColor: '#4d4742', browColor: '#2a2522', beard: 'stubble', recede: 0.35, collar: 'coat', coat: '#23211f', lapel: '#1b1a18', shirt: '#f4efe4', tie: '#2a2725', skin: '#efdcc9', lipColor: '#c79a86', cell: 0.021, mouths: [[0, 0], [0.22, 0], [0.5, 0.1], [0, -0.45]] })
+  const [head, st] = [he.node, he.state]
+  Object.assign(head, { turn: 6, tip: 13, lean: -3 }); Object.assign(st, { lookY: -0.7, lids: 0.75, sad: 0.5, brow: -0.2 })
+  // He thinks, he looks up, he says it.
+  tl.to(head, { tip: -2, lean: 1, turn: -4, duration: 0.55, ease: 'power2.inOut' }, 0.35); he.to({ lookY: 0.05, lids: 1.02, sad: 0.15, brow: -0.35 }, { at: 0.4, dur: 0.35 })
+  he.say([[0.95, 0.22], [1.08, 0.5], [1.22, 0.22], [1.36, 0], [1.46, 0.5], [1.62, 0.22], [1.76, 0.5], [1.9, 0], [2.02, 0.5], [2.18, 0.22], [2.32, 0], [3.1, 0, -0.45]])
+  tl.to(head, { tip: 2, duration: 0.2, ease: 'sine.out' }, 1.05); tl.to(head, { tip: -3, duration: 0.3, ease: 'sine.inOut' }, 1.6); tl.to(head, { tip: 1, duration: 0.4, ease: 'sine.inOut' }, 2.1)
+  he.blink(2.75); he.blink(3.05)
+  // First the eyes leave, then the head.
+  he.to({ lookX: 0.95, sad: 0.5, brow: 0.1 }, { at: 3.35, dur: 0.17 }); tl.to(head, { turn: 52, tip: 5, lean: 2, duration: 0.8, ease: 'power2.inOut' }, 3.6); tl.to(he.base, { x: -0.34, duration: 0.8, ease: 'power2.inOut' }, 3.6); tl.to(he.bust, { turn: 30, duration: 0.9, ease: 'power2.inOut' }, 3.65)
+  he.to({ lookX: 0.5, lookY: -0.35, lids: 0.85 }, { at: 4.2, dur: 0.35 })
+  tl.to(head, { tip: 9, duration: 1.6, ease: 'sine.inOut' }, 4.7)
+
+  // ---- ink. The lit picture is only a model: its darkness is put down again with a wet brush ----
+  const lit = s.$('.lit'); const seeds = mulberry(63)
+  const sheet = (w, h, like) => { const c = like || lit.cloneNode(); c.width = w; c.height = h; return [c, c.getContext('2d', { willReadFrequently: true })] }
+  // Paper, water and brush hairs are all the same thing: soft spots, stretched and turned.
+  const [spots] = (() => { const [c, g] = sheet(256, 256); const p = g.createImageData(256, 256); for (let i = 0; i < 65536; i++) { const v = seeds() * 255; p.data.set([v, v, v, 255], i * 4) } g.putImageData(p, 0, 0); return [c] })()
+  const cloud = (w, h, list) => { const [, g] = sheet(w, h); g.imageSmoothingQuality = 'high'; g.fillStyle = '#808080'; g.fillRect(0, 0, w, h); for (const [sx, sy, turn, part, ox = 0] of list) { g.save(); g.globalAlpha = part; g.scale(w / 1080, w / 1080); g.rotate(turn); g.scale(sx, sy); g.translate(-ox - 200, -ox * 0.7 - 200); g.fillStyle = g.createPattern(spots, 'repeat'); g.fillRect(0, 0, 4000, 4000); g.restore() } const d = g.getImageData(0, 0, w, h).data; const o = new Float32Array(w * h); for (let i = 0; i < o.length; i++) o[i] = d[i * 4] / 255; return o }
+  let W = 0; let H = 0; let q = 1; let warps; let dry; let grit; let inkOn; let washOn; let small; let pool; let broad
+  const prepare = () => {
+    if (W === lit.width && H === lit.height) return
+    W = lit.width; H = lit.height; q = W / 1080; small = [Math.ceil(W / 2), Math.ceil(H / 2)]
+    // The brush is not quite where the light was, in three drawings that take turns.
+    warps = [0, 1, 2].map((n) => { const [a, b] = [n * 41 + 3, n * 53 + 90].map((ox) => cloud(W, H, [[54, 54, 0, 1, ox], [12, 12, 0.3, 0.3, ox]])); const o = new Int32Array(W * H); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = y * W + x; o[i] = clamp(Math.round(y + (b[i] - 0.5) * 17 * q), 0, H - 1) * W + clamp(Math.round(x + (a[i] - 0.5) * 17 * q), 0, W - 1) } return o })
+    // Long streaks that open where the brush runs dry.
+    dry = cloud(W, H, [[190, 190, 0, 1, 7], [80, 6.5, 0.62, 0.62, 30], [34, 2.6, 0.62, 0.36, 60]]).map((v) => (v - 0.5) * 0.62); grit = cloud(small[0], small[1], [[4.6, 4.6, 0, 1, 5], [2, 2, 0.4, 0.5, 80], [120, 120, 0, 0.3, 11]]); pool = cloud(small[0], small[1], [[74, 74, 0, 1, 17], [22, 22, 0.5, 0.4, 44], [8, 8, 0, 0.2, 5]]); broad = stroke(...small)
+    const own = (c, w, h) => { const [e, g] = sheet(w, h, s.$(c)); return { e, g, p: g.createImageData(w, h) } }
+    inkOn = own('.ink', W, H); washOn = [own('.wash', ...small), own('.red', ...small)]
+  }
+  /** One broad pale stroke with a flat brush, to set the head off. It stays clear of him. */
+  function stroke(w, h) {
+    const [edge, hairs, wide] = [[[60, 60, 0, 1, 31], [9, 9, 0, 0.3, 9]], [[130, 7, 0.28, 1, 22], [60, 2.4, 0.28, 0.5, 55]], [[260, 11, 0.28, 1, 77]]].map((l) => cloud(w, h, l)); const o = new Float32Array(w * h)
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = y * w + x; const [a, b] = [(x / w) * 1080, (y / h) * 1920]; const [u, z] = [a * 0.96 + b * 0.28, b * 0.96 - a * 0.28]; const side = Math.min(z - 130 - 80 * edge[i], 1000 + 90 * edge[i] - z); const on = clamp(Math.min(side, 1330 - 420 * wide[i] - u + 120 * edge[i]) / 6); if (on) o[i] = on * (0.17 + 0.1 * clamp(1 - side / 22) + 0.4 * Math.max(0, hairs[i] - 0.4)) }
+    return o
+  }
+  let was = null
+  s.onLate((t) => {
+    if (was === t && W === lit.width) return
+    was = t; prepare()
+    const px = lit.getContext('2d').getImageData(0, 0, W, H).data; const warp = warps[Math.floor(t * 6 + 1e-3) % 3]; const n = W * H; const dark = new Float32Array(n)
+    for (let i = 0, k = 0; i < n; i++, k += 4) { const a = px[k + 3]; if (a) dark[i] = (1 - (px[k] * 0.3 + px[k + 1] * 0.59 + px[k + 2] * 0.11) / 255) * (a / 255) }
+    // The brush: black where it is dark enough, open where it is not.
+    const A = inkOn.p.data
+    for (let i = 0, k = 0; i < n; i++, k += 4) { const v = (dark[warp[i]] - 0.6 - dry[i]) * 9; A[k] = 22; A[k + 1] = 18; A[k + 2] = 17; A[k + 3] = v <= 0 ? 0 : v >= 1 ? 248 : v * 248 }
+    inkOn.g.putImageData(inkOn.p, 0, 0)
+    // The wash: the same darkness, blurred, in two pools with a darker rim. It creeps outwards while he waits.
+    const [w, h] = small; let f = new Float32Array(w * h); const b = new Float32Array(w * h); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) f[y * w + x] = dark[Math.min(H - 1, y * 2) * W + Math.min(W - 1, x * 2)]
+    const r = Math.max(1, Math.round(7 * q))
+    for (let p = 0; p < 2; p++) {
+      for (let y = 0; y < h; y++) { const o = y * w; let a = 0; for (let x = -r; x <= r; x++) a += f[o + (x < 0 ? 0 : x)]; for (let x = 0; x < w; x++) { b[o + x] = a / (2 * r + 1); a += f[o + (x + r + 1 < w ? x + r + 1 : w - 1)] - f[o + (x > r ? x - r : 0)] } }
+      for (let x = 0; x < w; x++) { let a = 0; for (let y = -r; y <= r; y++) a += b[(y < 0 ? 0 : y) * w + x]; for (let y = 0; y < h; y++) { f[y * w + x] = a / (2 * r + 1); a += b[(y + r + 1 < h ? y + r + 1 : h - 1) * w + x] - b[(y > r ? y - r : 0) * w + x] } }
+    }
+    const B = washOn[0].p.data; const C = washOn[1].p.data; const t1 = lerp(0.46, 0.26, smooth(clamp((t + 0.7) / 2.4))); const t2 = lerp(0.6, 0.42, smooth(clamp((t + 0.3) / 2.8)))
+    // The red of the ear: a drop on wet paper.
+    const go = clamp((t - 4.3) / 1.6); const ear = m.project(m.where(head, [-0.78, -0.2, -0.05])); const rr = go > 0 ? 20 + 175 * (1 - (1 - go) ** 2.4) : 0
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const i = y * w + x; const k = i * 4; const at = Math.min(H - 1, y * 2) * W + Math.min(W - 1, x * 2); const wi = warp[at]; const d = f[(((wi / W) | 0) >> 1) * w + ((wi % W) >> 1)] + dry[at] * 0.2; const gr = 0.72 + 0.56 * grit[i]
+      const e1 = clamp((d - t1) * 22); const e2 = clamp((d - t2) * 20); const rim = e1 * clamp(1 - (d - t1) * 13) * 0.2 + e2 * clamp(1 - (d - t2) * 11) * 0.16
+      B[k] = 92; B[k + 1] = 78; B[k + 2] = 66; B[k + 3] = 255 * clamp((e1 * 0.23 + e2 * 0.27 + rim) * gr + (px[wi * 4 + 3] ? 0 : broad[i] * clamp(1 - f[i] * 5))); C[k + 3] = 0
+      if (rr && dark[at] > 0) { const [a, b1] = [(x * 2) / q - ear[0], (y * 2) / q - ear[1]]; const l = Math.hypot(a * (a > 0 ? 0.8 : 1), b1 * 0.8) + (pool[i] - 0.5) * 190; const on = clamp((rr - l) / 9); const core = clamp((92 - Math.hypot(a * 1.3, b1 * 0.7) - (pool[i] - 0.5) * 50) / 40) * clamp(go * 5)
+if (on || core) { const near = Math.exp(-((l / 105) ** 2)); C[k] = 214; C[k + 1] = 46; C[k + 2] = 28; C[k + 3] = 255 * clamp(Math.max(core * 0.5, on * (0.2 + 0.5 * near + clamp(1 - Math.abs(rr - 7 - l) / 11) * 0.16)) * gr * clamp(1.5 - dark[at] * 1.7)) } }
+    }
+    for (const o of washOn) o.g.putImageData(o.p, 0, 0)
+    
+  })
+
+  // ---- the sheet: warm paper, and one broad pale stroke behind the head ----
+  {
+    const [w, h] = [540, 960]; const [c, g] = sheet(w, h); const [grain, big] = [[[2.4, 2.2, 0.1, 1, 3], [9, 3, 0.2, 0.4, 70]], [[170, 210, 0, 1, 13], [30, 30, 0, 0.25, 2]]].map((l) => cloud(w, h, l)); const pic = g.createImageData(w, h)
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const i = y * w + x; const e = Math.max(Math.abs(x - w / 2) / w, Math.abs(y - h / 2) / h) * 2; const v = 1 + (grain[i] - 0.5) * 0.07 - 0.06 * smooth(clamp((e - 0.7) / 0.3)) + (big[i] - 0.5) * 0.05
+      pic.data[i * 4] = 241 * v; pic.data[i * 4 + 1] = 230 * v; pic.data[i * 4 + 2] = 208 * v; pic.data[i * 4 + 3] = 255
+    }
+    g.putImageData(pic, 0, 0); const [, o] = sheet(1080, 1920, s.$('.page')); o.imageSmoothingQuality = 'high'; o.drawImage(c, 0, 0, 1080, 1920)
+    o.fillStyle = 'rgba(30,25,23,.86)'; for (const [x, y, r0] of [[968, 188, 7], [1000, 217, 3.5], [946, 232, 2.5], [1023, 166, 2], [96, 118, 4], [70, 142, 2.2], [1034, 262, 3], [922, 158, 2]]) { o.beginPath(); o.ellipse(x, y, r0, r0 * 0.8, x, 0, 7); o.fill() }
+  }
+  s.hit('a wet brush is set down on paper', 0.1); s.hit('a man takes a breath', 0.75); s.hit('a coat collar rustles as he turns', 3.7); s.hit('a drop of colour falls into water', 4.4)
+  s.check('he looks straight at us and speaks', 1.8); s.check('he has turned away and his ear is red', 6)
+  s.camera({ zoom: 1.05, y: -20 }, { at: 0, dur: D, ease: 'sine.inOut' })
+})
+</script>

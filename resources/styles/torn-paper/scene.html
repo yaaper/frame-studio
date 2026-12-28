@@ -1,0 +1,142 @@
+<style>
+.frame{background:#12151d}
+.p{position:absolute;pointer-events:none}
+.up .p{filter:drop-shadow(0 3px 2px rgba(20,16,12,.34)) drop-shadow(0 12px 12px rgba(20,16,12,.3))}
+.deep .p{filter:drop-shadow(0 4px 3px rgba(0,0,0,.6)) drop-shadow(0 16px 16px rgba(0,0,0,.5))}
+.front{position:absolute;inset:0;filter:drop-shadow(0 4px 3px rgba(0,0,0,.42)) drop-shadow(0 20px 20px rgba(0,0,0,.42))}
+.store{position:absolute;width:0;height:0;overflow:hidden}
+</style>
+<div class="frame" data-scene="scene-001">
+  <div class="deep" data-depth="0.6" style="position:absolute;inset:0"></div>
+  <div class="up" data-depth="0.8" style="position:absolute;inset:0"></div>
+  <canvas class="wx front" data-depth="1"></canvas>
+  <div class="store"></div>
+</div>
+<script>
+/**
+ * Torn paper. `paper(parent, points, { color, core, rough, seed, name })` lays a piece on the page: a coloured surface with a ragged
+ * edge and the white core that shows where it was torn. Points are the rough outline in px of the frame. `core` is how wide the white is,
+ * `from` the side it was pulled from in degrees (0 right, 90 below): there the white is widest. Move the canvas it gives back with the timeline.
+ */
+function tornPaper(s) {
+  const { util } = s
+  const noise = (x, k) => { const i = Math.floor(x); const f = x - i; return util.lerp(util.jit(i, k), util.jit(i + 1, k), f * f * (3 - 2 * f)) }
+  const rag = (d, k, a) => (noise(d / 88, k) * 11 + noise(d / 27, k + 1) * 5 + noise(d / 8, k + 2) * 2.6 + noise(d / 3, k + 3) * 1.1) * a
+  // The grain of the paper, once for all pieces.
+  const make = (w, h) => { const box = s.$('.store'); box.insertAdjacentHTML('beforeend', '<canvas></canvas>'); const c = box.lastElementChild; c.width = Math.ceil(w); c.height = Math.ceil(h); return c }
+  const grain = make(512, 512); { const g = grain.getContext('2d'); const q = util.mulberry(5); for (let i = 0; i < 5200; i++) { const [x, y, l, a] = [q() * 512, q() * 512, 2 + q() * 10, q() * 6.283]; g.strokeStyle = q() > 0.52 ? `rgba(255,255,255,${0.03 + q() * 0.09})` : `rgba(20,10,0,${0.02 + q() * 0.07})`; g.lineWidth = 0.6 + q() * 1.1; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + Math.cos(a) * l * 0.5 + 2, y + Math.sin(a) * l * 0.5 - 2, x + Math.cos(a) * l, y + Math.sin(a) * l); g.stroke() } }
+  const lay = (g, x, y, w, h, color, seed) => {
+    g.fillStyle = color; g.fillRect(x, y, w, h)
+    // It was crumpled once: large soft planes, a little lighter or darker.
+    const q = util.mulberry(seed + 3); for (let i = 0; i < Math.max(4, (w * h) / 60000); i++) { const [a, b, c] = [x + q() * w, y + q() * h, q() * 6.283]; const l = 160 + q() * 340; const n = g.createLinearGradient(a, b, a + Math.cos(c + 1.571) * 70, b + Math.sin(c + 1.571) * 70); const v = q() > 0.5 ? '255,255,255' : '20,12,4'; n.addColorStop(0, `rgba(${v},${0.03 + q() * 0.045})`); n.addColorStop(1, `rgba(${v},0)`); g.fillStyle = n; g.beginPath(); g.moveTo(a - Math.cos(c) * l, b - Math.sin(c) * l); g.lineTo(a + Math.cos(c) * l, b + Math.sin(c) * l); g.lineTo(a + Math.cos(c + 1.2) * l * 0.7, b + Math.sin(c + 1.2) * l * 0.7); g.lineTo(a - Math.cos(c - 1) * l * 0.3, b - Math.sin(c - 1) * l * 0.3); g.fill() }
+    g.fillStyle = g.createPattern(grain, 'repeat'); g.fillRect(x, y, w, h)
+  }
+  const outline = (points, seed, rough, core, from) => {
+    const n = points.length; const area = points.reduce((t, p, i) => { const q = points[(i + 1) % n]; return t + p[0] * q[1] - q[0] * p[1] }, 0); const side = area > 0 ? 1 : -1
+    const [out, inn] = [[], []]; let d = 0
+    const way = (i) => { const [p, q] = [points[(i + n) % n], points[(i + 1 + n) % n]]; const l = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1; return [(q[0] - p[0]) / l, (q[1] - p[1]) / l, l] }
+    points.forEach((p, i) => {
+      const [ux, uy, l] = way(i); const [a, b] = [way(i - 1), way(i + 1)]; const soft = Math.min(16, l / 2)
+      for (let e = 0; e < l; e += 3.2) {
+        // At a corner the edge turns softly, or the ragged line would cross itself.
+        const [ka, kb] = [0.5 * Math.max(0, 1 - e / soft), 0.5 * Math.max(0, 1 - (l - e) / soft)]; let [vx, vy] = [ux + (a[0] - ux) * ka + (b[0] - ux) * kb, uy + (a[1] - uy) * ka + (b[1] - uy) * kb]; const m = Math.hypot(vx, vy) || 1; const [nx, ny] = [(vy / m) * side, (-vx / m) * side]
+        const face = 0.5 + 0.5 * (nx * Math.cos(from * 0.01745) + ny * Math.sin(from * 0.01745)); const o = rag(d + e, seed, rough) - (ka + kb) * 7; const w = Math.max(0.6, core * (0.14 + 0.86 * face) * (0.62 + 0.55 * noise((d + e) / 60, seed + 9) + 0.22 * noise((d + e) / 13, seed + 10) + 0.1 * noise((d + e) / 4, seed + 11)))
+        const [x, y] = [p[0] + ux * e, p[1] + uy * e]; out.push([x + nx * o, y + ny * o]); inn.push([x + nx * (o - w), y + ny * (o - w)])
+      }
+      d += l
+    })
+    return [out, inn]
+  }
+  const trace = (g, l) => { g.beginPath(); l.forEach((p, i) => (i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]))); g.closePath() }
+  const paper = (parent, points, o = {}) => {
+    const { color = '#e9dfca', core = 16, rough = 1, seed = 1, from = 90, white = '#fbf8f0' } = o
+    const xs = points.map((p) => p[0]); const ys = points.map((p) => p[1]); const pad = 26; const [x, y, w, h] = [Math.min(...xs) - pad, Math.min(...ys) - pad, Math.max(...xs) - Math.min(...xs) + pad * 2, Math.max(...ys) - Math.min(...ys) + pad * 2]
+    const box = typeof parent === 'string' ? s.$(parent) : parent; box.insertAdjacentHTML('beforeend', `<canvas class="p"${o.name ? ` data-el="${o.name}"` : ''} style="left:${x}px;top:${y}px;width:${w}px;height:${h}px"></canvas>`); const c = box.lastElementChild; c.width = Math.ceil(w); c.height = Math.ceil(h)
+    const g = c.getContext('2d'); g.translate(-x, -y); const [out, inn] = outline(points, seed, rough, core, from)
+    g.save(); trace(g, out); g.fillStyle = white; g.fill(); g.clip(); g.globalAlpha = 0.8; g.fillStyle = g.createPattern(grain, 'repeat'); g.fillRect(x, y, w, h); g.globalAlpha = 1; g.strokeStyle = 'rgba(120,100,70,.3)'; g.lineWidth = 2.4; g.stroke(); g.restore()
+    g.save(); trace(g, inn); g.strokeStyle = 'rgba(60,40,20,.28)'; g.lineWidth = 3; g.stroke(); g.clip(); lay(g, x, y, w, h, color, seed); if (o.draw) o.draw(g); g.restore()
+    return c
+  }
+  return { paper, make, lay, rag, noise, trace, grain }
+}
+RM.scene('scene-001', (s) => {
+  const { tl, D, util } = s
+  const { paper, make, lay, rag, noise, grain } = tornPaper(s)
+  const wave = (y, k, a, x0 = -90, x1 = 1170) => { const l = []; for (let x = x0; x <= x1; x += 45) l.push([x, y + Math.sin(x / 150 + k) * a + noise(x / 90, k + 30) * a]); return l }
+  const round = (x, y, r, n = 30, k = 0) => Array.from({ length: n }, (_, i) => [x + Math.cos((i / n) * 6.283) * r * (1 + 0.02 * util.jit(i, k)), y + Math.sin((i / n) * 6.283) * r * (1 + 0.02 * util.jit(i, k + 1))])
+
+  // ---- underneath: what he did not write ----
+  const deep = '.deep'
+  paper(deep, [[-60, 900], [1140, 900], [1140, 1980], [-60, 1980]], { color: '#141924', core: 0, seed: 3 })
+  paper(deep, [...wave(1560, 2, 34), [1170, 2000], [-90, 2000]], { color: '#1f2b45', core: 15, seed: 8, from: -90, white: '#cfd4dc' })
+  s.$(deep).insertAdjacentHTML('beforeend', '<div class="wreck" data-el="second-ship" style="position:absolute;left:0;top:0;width:1080px;height:1920px"></div>')
+  const RED = '#d8322a'
+  paper('.wreck', [[470, 1020], [548, 1020], [548, 1180], [462, 1180]], { color: RED, core: 11, seed: 21, from: 180 })
+  paper('.wreck', [[610, 1050], [676, 1050], [682, 1180], [604, 1180]], { color: RED, core: 11, seed: 22, from: 180 })
+  paper('.wreck', [[372, 1130], [760, 1122], [784, 1212], [352, 1214]], { color: '#f0c6b0', core: 10, seed: 23, from: 90 })
+  paper('.wreck', [[196, 1190], [890, 1184], [800, 1330], [288, 1336]], { color: RED, core: 15, seed: 24, from: 90, name: 'red-hull' })
+  const bits = [[300, 1130, 13], [360, 1060, 9], [246, 1210, 8], [820, 1150, 10], [880, 1250, 14], [190, 1330, 11], [930, 1120, 8]].map(([x, y, r], i) => paper(deep, round(x, y, r, 9, i), { color: '#f4efe4', core: 3, seed: 40 + i, rough: 0.45 }))
+
+  // ---- on top: what he wrote ----
+  const up = '.up'
+  paper(up, [[-60, -60], [1140, -60], [1140, 960], [-60, 960]], { color: '#f0dfbd', core: 0, seed: 11 })
+  const sun = paper(up, round(716, 596, 238, 34, 4), { color: '#f0785a', core: 26, seed: 13, from: 120, name: 'sun' })
+  const L = {
+    C: [[196, 40], [150, 6], [92, 0], [34, 28], [4, 92], [6, 168], [40, 228], [100, 250], [160, 240], [200, 204], [166, 158], [128, 184], [92, 176], [68, 142], [66, 98], [92, 66], [128, 62], [162, 84]],
+    A: [[84, 0], [136, 2], [218, 250], [152, 250], [138, 200], [78, 200], [64, 250], [0, 248]],
+    L: [[0, 0], [64, 2], [62, 190], [168, 186], [170, 250], [0, 250]],
+    M: [[0, 0], [62, 0], [128, 104], [190, 0], [254, 2], [256, 250], [194, 250], [192, 116], [130, 210], [64, 116], [62, 250], [0, 250]]
+  }
+  const words = [['C', 84, 176], ['A', 296, 168], ['L', 536, 178], ['M', 730, 170]].map(([k, x, y], i) => paper(up, L[k].map((p) => [p[0] + x, p[1] + y]), { color: '#17474f', core: 13, seed: 50 + i * 7, from: 100, rough: 0.55, name: `letter-${i + 1}` }))
+  const far = paper(up, [...wave(836, 1, 12), [1170, 1000], [-90, 1000]], { color: '#a9cfc4', core: 13, seed: 15, from: -90 })
+  s.$(up).insertAdjacentHTML('beforeend', '<div class="ship" data-el="ship" style="position:absolute;left:0;top:0;width:1080px;height:1920px"></div>')
+  const ship = (x, y, k) => { const P = (l) => l.map(([a, b]) => [x + a * k, y + b * k]); const SHIP = (l, o) => paper('.ship', l, { rough: 0.6, ...o }); SHIP(P([[-62, -170], [-14, -170], [-8, -70], [-66, -70]]), { color: '#17474f', core: 9, seed: 61, from: 180 }); SHIP(P([[26, -160], [72, -160], [78, -70], [20, -70]]), { color: '#17474f', core: 9, seed: 62, from: 180 }); SHIP(P([[-110, -92], [104, -96], [116, -42], [-122, -40]]), { color: '#f3c56a', core: 8, seed: 63 }); SHIP(P([[-200, -52], [196, -56], [146, 40], [-150, 44]]), { color: '#fffdf6', core: 8, seed: 64, white: '#ffffff', name: 'white-hull' }) }
+  ship(330, 860, 1.32)
+  const mid = paper(up, [...wave(888, 3.4, 15), [1170, 1010], [-90, 1010]], { color: '#4d9d9b', core: 15, seed: 16, from: -90 })
+
+  // ---- the sheet that is torn: the sea in front ----
+  const TOP = 900; const sheet = make(1240, 1100); const X0 = -80
+  { const g = sheet.getContext('2d'); g.translate(-X0, -TOP); const edge = wave(958, 5, 15, -90, 1180); const pts = (o) => { g.beginPath(); for (let x = X0; x <= 1160; x += 3) { const i = Math.min(edge.length - 2, Math.floor((x + 90) / 45)); const f = (x + 90) / 45 - i; const y = util.lerp(edge[i][1], edge[i + 1][1], f) + rag(x, 71, 1) + (o ? 9 + 7 * noise(x / 60, 5) + 3 * noise(x / 11, 6) : 0); x === X0 ? g.moveTo(x, y) : g.lineTo(x, y) } g.lineTo(1160, 2000); g.lineTo(X0, 2000); g.closePath() }
+    pts(0); g.fillStyle = '#fbf8f0'; g.fill(); g.save(); pts(1); g.clip(); lay(g, X0, TOP, 1240, 1100, '#1d6f78', 77); g.restore()
+    // The sun in the water, in strips that are glued onto the sheet. They are torn along with it.
+    g.shadowColor = 'rgba(8,24,28,.42)'; g.shadowBlur = 9; g.shadowOffsetY = 6
+    ;[[716, 1140, 470, 56], [780, 1228, 330, 48], [650, 1318, 420, 58], [752, 1414, 290, 46], [686, 1512, 330, 52], [760, 1612, 220, 44], [696, 1706, 270, 48], [744, 1806, 170, 40]].forEach(([x, y, w, h], i) => { const c = paper('.store', [[x - w * 0.5, y - h * 0.12], [x - w * 0.24, y - h * 0.5], [x + w * 0.22, y - h * 0.42], [x + w * 0.5, y - h * 0.2], [x + w * 0.47, y + h * 0.22], [x + w * 0.2, y + h * 0.5], [x - w * 0.26, y + h * 0.38], [x - w * 0.47, y + h * 0.26]], { color: i % 3 === 1 ? '#f6b98a' : '#f0785a', core: 9, seed: 120 + i * 5, rough: 0.5 }); g.drawImage(c, parseFloat(c.style.left), parseFloat(c.style.top)) })
+    g.shadowColor = 'transparent' }
+  // The way of the tear, from the right edge to the left one.
+  const line = []; for (let x = 1160; x >= X0; x -= 3) line.push([x, 1050 + Math.sin(x / 210) * 26 + (x - 540) * -0.05 + rag(x * 1.0, 91, 1.7)])
+  const T = { tip: 1190, open: 0, drop: 0, lean: 0, x: 0 }
+  const gap = (x) => { const u = Math.max(0, x - T.tip); return (u < 260 ? (u * u) / 520 : u - 130) * T.open + T.drop + (x - 540) * T.lean }
+  const seen = s.$('.front')
+  s.canvas(seen, (g, t, w, h) => {
+    const k = w / 1080; g.save(); g.scale(k, k); g.clearRect(0, 0, 1080, 1920)
+    if (T.tip > 1160) { g.drawImage(sheet, X0, TOP); g.restore(); return }
+    const torn = line.filter((p) => p[0] >= T.tip - 3); const start = torn[torn.length - 1]; const f = (x) => util.clamp((x - T.tip) / 120, 0, 1)
+    // What is still whole.
+    if (start[0] > X0 + 4) { g.save(); g.beginPath(); g.rect(X0, TOP - 40, start[0] - X0 + 1, 1200); g.clip(); g.drawImage(sheet, X0, TOP); g.restore() }
+    // The part that stays, with its white core below.
+    const upper = () => { g.beginPath(); g.moveTo(1160, TOP - 40); torn.forEach(([x, y]) => g.lineTo(x, y)); g.lineTo(start[0], TOP - 40); g.closePath() }
+    g.save(); upper(); g.clip(); g.drawImage(sheet, X0, TOP); g.restore()
+    g.beginPath(); torn.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.strokeStyle = 'rgba(40,30,20,.3)'; g.lineWidth = 2.5; g.stroke(); for (let i = torn.length - 1; i >= 0; i--) { const [x, y] = torn[i]; g.lineTo(x, y + f(x) * (13 + 15 * noise(x / 70, 81) + 5 * noise(x / 12, 82) + 2 * noise(x / 4, 83))) } g.closePath(); g.fillStyle = '#fbf8f0'; g.fill()
+    // The part that goes: it bends down behind the finger that pulls it.
+    const lower = (o) => { g.beginPath(); torn.forEach(([x, y], i) => { const v = y + gap(x) - (o ? f(x) * Math.max(1, 26 + 22 * noise(x / 80, 85) + 6 * noise(x / 12, 86) + 2 * noise(x / 4, 87)) : 0); i ? g.lineTo(x + T.x, v) : g.moveTo(x + T.x, v) }); g.lineTo(start[0] + T.x, 2100); g.lineTo(1160 + T.x, 2100); g.closePath() }
+    lower(1); g.fillStyle = '#fbf8f0'; g.fill(); g.save(); g.clip(); g.globalAlpha = 0.7; g.fillStyle = g.createPattern(grain, 'repeat'); g.fillRect(0, 1000, 1080, 920); g.restore()
+    g.save(); lower(0); g.clip()
+    for (let x = Math.max(X0, Math.floor(start[0])); x < 1160; x += 8) g.drawImage(sheet, x - X0, 60, 9, 1040, x + T.x, TOP + 60 + gap(x + 4), 9, 1040)
+    if (T.tip > X0) { const n = g.createLinearGradient(T.tip, 0, T.tip + 330, 0); n.addColorStop(0, 'rgba(0,20,24,0)'); n.addColorStop(0.3, `rgba(0,20,24,${0.3 * Math.min(1, T.open * 5)})`); n.addColorStop(0.65, `rgba(255,255,255,${0.13 * Math.min(1, T.open * 5)})`); n.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = n; g.fillRect(T.tip, 1000, 400, 1000) }
+    g.restore(); g.restore()
+  })
+
+  // ---- a calm evening ----
+  tl.fromTo('.ship', { x: -30 }, { x: 250, duration: D, ease: 'none' }, 0); tl.fromTo('.ship', { y: 0, rotation: -1, origin: '30% 46%' }, { y: 7, rotation: 1.2, origin: '30% 46%', duration: 1.5, ease: 'sine.inOut', repeat: 4, yoyo: true }, 0)
+  tl.fromTo(far, { x: 14 }, { x: -20, duration: D, ease: 'sine.inOut' }, 0); tl.fromTo(mid, { x: -26 }, { x: 30, duration: D, ease: 'sine.inOut' }, 0); tl.fromTo(sun, { y: 0, rotation: 0 }, { y: 70, rotation: 5, duration: D, ease: 'none' }, 0)
+  words.forEach((c, i) => tl.fromTo(c, { rotation: [-3, 2, -2, 3][i] }, { rotation: [1, -2, 2, -1][i], duration: 3.2, ease: 'sine.inOut' }, 0))
+  // ---- and then a hand's breadth, a second pull, and the whole sheet ----
+  tl.to(T, { tip: 960, open: 0.1, duration: 0.22, ease: 'power3.out' }, 2.75); tl.to(T, { tip: 640, open: 0.2, duration: 0.24, ease: 'power3.out' }, 3.15); tl.to(T, { tip: -90, open: 0.3, duration: 0.45, ease: 'power2.in' }, 3.55)
+  s.hit('thick paper is torn a little', 2.77); s.hit('thick paper is torn further', 3.17); s.hit('a large sheet of paper is ripped right across', 3.6)
+  tl.to(T, { drop: 640, open: 0.03, lean: 0.045, x: -20, duration: 0.8, ease: 'power2.inOut' }, 3.95)
+  tl.fromTo('.wreck', { x: 10, y: -30, rotation: 4, origin: '50% 62%' }, { x: 0, y: 78, rotation: 20, origin: '50% 62%', duration: 3.4, ease: 'sine.out' }, 3.4)
+  bits.forEach((c, i) => tl.fromTo(c, { y: 120, rotation: 0 }, { y: -40 - i * 9, rotation: 60, duration: 3.4, ease: 'sine.out' }, 3.4))
+  s.camera({ zoom: 1.05, y: 40 }, { at: 4.2, dur: D - 4.2, ease: 'sine.inOut' })
+  s.check('the sea is torn open and a red ship lies in the black underneath', 5.4)
+})
+</script>
