@@ -48,7 +48,7 @@
     const limb = (r, r2, l, color, stuff = cloth) => part('bar', { r: r * k * fat, r2: r2 * k * fat, h: l * k, color, stuff })
     const legs = c.outfit === 'dress' ? c.skin : c.trousers
     const N = {
-      thighL: limb(0.082 * f, 0.062, S.thigh, legs), thighR: limb(0.082 * f, 0.062, S.thigh, legs), shinL: limb(0.062, 0.052, S.shin, legs), shinR: limb(0.062, 0.052, S.shin, legs),
+      thighL: limb(0.082 * f, 0.062, S.thigh, legs), thighR: limb(0.082 * f, 0.062, S.thigh, legs), shinL: limb(0.062, 0.052, S.shin, c.shorts ? c.skin : legs), shinR: limb(0.062, 0.052, S.shin, c.shorts ? c.skin : legs),
       footL: part('box', { w: 0.105 * k, h: 0.085 * k, d: 0.27 * k, round: 0.04 * k, color: c.shoes, stuff: mat }), footR: part('box', { w: 0.105 * k, h: 0.085 * k, d: 0.27 * k, round: 0.04 * k, color: c.shoes, stuff: mat }),
       armL: limb(0.06, 0.05, S.arm, c.sleeve), armR: limb(0.06, 0.05, S.arm, c.sleeve), foreL: limb(0.05, 0.042, S.fore, c.sleeve), foreR: limb(0.05, 0.042, S.fore, c.sleeve),
       handL: part('ball', { r: 0.056 * k, color: c.gloves || c.skin, stuff: 'skin' }), handR: part('ball', { r: 0.056 * k, color: c.gloves || c.skin, stuff: 'skin' })
@@ -201,6 +201,42 @@
     return api
   }
 
+  // ---- soft bodies -----------------------------------------------------------------------------------
+  // A body is a sum of round pieces that melt into each other and get one skin without a seam. Each piece says how far a point is
+  // from it, below 0 inside.
+  const melt = (a, b, k) => { const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.min(a, b) - h * h * k * 0.25 }
+  /** A round piece from a to b, thicker or thinner at the end. */
+  const limbOf = (a, b, ra, rb = ra) => { const d = b.map((v, i) => v - a[i]); const l = d[0] * d[0] + d[1] * d[1] + d[2] * d[2] || 1e-9; const [ax, ay, az] = a; const [dx, dy, dz] = d; return (x, y, z) => { let [p, q, r] = [x - ax, y - ay, z - az]; const t = Math.min(1, Math.max(0, (p * dx + q * dy + r * dz) / l)); p -= dx * t; q -= dy * t; r -= dz * t; return Math.sqrt(p * p + q * q + r * r) - ra - (rb - ra) * t } }
+  const eggOf = (c, r) => { const n = Math.min(...r); const [cx, cy, cz] = c; const [a, b, d] = r.map((v) => 1 / v); return (x, y, z) => { const p = (x - cx) * a; const q = (y - cy) * b; const w = (z - cz) * d; const k = Math.sqrt(p * p + q * q + w * w); const g = Math.sqrt(p * p * a * a + q * q * b * b + w * w * d * d); return g > 1e-6 ? (k * (k - 1)) / g : -n } }
+  const sumOf = (list, k) => (x, y, z) => { let v = 9; for (let i = 0; i < list.length; i++) v = melt(v, list[i](x, y, z), k); return v }
+  const skins = new Map()
+  /** The skin where f is 0, in cells of the size e, between two corners. The same shape is only made once for the whole film. */
+  function skinOf(id, f, lo, hi, e, tint) {
+    const n = lo.map((v, k) => Math.ceil((hi[k] - v) / e) + 1); const [nx, ny, nz] = n
+    if (!(nx * ny * nz > 0 && nx * ny * nz < 6e6)) throw new Error(`The skin "${id}" would have ${nx} by ${ny} by ${nz} cells. Take larger cells or closer corners`)
+    // Two scenes may use one name for different shapes, so a few points are asked before an old one is taken.
+    const r0 = mulberry(9); let sign = 0; for (let i = 0; i < 80; i++) sign = (sign * 1.7 + f(...lo.map((v, k) => v + r0() * (hi[k] - v)))) % 9973
+    const key = `${id}|${lo}|${hi}|${e}|${sign.toFixed(6)}`; if (skins.has(key)) return skins.get(key)
+    const v = new Float32Array(nx * ny * nz); const at = (i, j, k) => (k * ny + j) * nx + i
+    // Blocks far from the skin are only asked once.
+    const B = 5; const far = e * B * 1.5
+    for (let c = 0; c < nz; c += B) for (let b = 0; b < ny; b += B) for (let a = 0; a < nx; a += B) { const h = (B - 1) / 2; const w = f(lo[0] + (a + h) * e, lo[1] + (b + h) * e, lo[2] + (c + h) * e); const near = Math.abs(w) < far; for (let k = c; k < Math.min(nz, c + B); k++) for (let j = b; j < Math.min(ny, b + B); j++) for (let i = a; i < Math.min(nx, a + B); i++) v[at(i, j, k)] = near ? f(lo[0] + i * e, lo[1] + j * e, lo[2] + k * e) : w }
+    const spots = new Map(); const E = e * 0.3
+    const spot = (i, j, k) => {
+      const q0 = at(i, j, k); if (spots.has(q0)) return spots.get(q0)
+      let [x, y, z, c] = [0, 0, 0, 0]; const g = (a, b, d) => v[at(i + a, j + b, k + d)]
+      for (let a = 0; a < 2; a++) for (let b = 0; b < 2; b++) { let [p, q] = [g(0, a, b), g(1, a, b)]; if (p < 0 !== q < 0) { x += p / (p - q); y += a; z += b; c++ } [p, q] = [g(a, 0, b), g(a, 1, b)]; if (p < 0 !== q < 0) { y += p / (p - q); x += a; z += b; c++ } [p, q] = [g(a, b, 0), g(a, b, 1)]; if (p < 0 !== q < 0) { z += p / (p - q); x += a; y += b; c++ } }
+      const p = [lo[0] + (i + x / c) * e, lo[1] + (j + y / c) * e, lo[2] + (k + z / c) * e]; const w = [f(p[0] + E, p[1], p[2]) - f(p[0] - E, p[1], p[2]), f(p[0], p[1] + E, p[2]) - f(p[0], p[1] - E, p[2]), f(p[0], p[1], p[2] + E) - f(p[0], p[1], p[2] - E)]; const l = Math.hypot(...w) || 1
+      const o = [...p, w[0] / l, w[1] / l, w[2] / l, 0, 0, ...(tint ? tint(...p) : [1, 1, 1])]; spots.set(q0, o); return o
+    }
+    const out = []; const quad = (a, b, c, d) => out.push(a, b, c, a, c, d)
+    for (let k = 1; k < nz - 1; k++) for (let j = 1; j < ny - 1; j++) for (let i = 1; i < nx - 1; i++) { const o = v[at(i, j, k)] < 0; if (o !== v[at(i + 1, j, k)] < 0) quad(spot(i, j - 1, k - 1), spot(i, j, k - 1), spot(i, j, k), spot(i, j - 1, k)); if (o !== v[at(i, j + 1, k)] < 0) quad(spot(i - 1, j, k - 1), spot(i, j, k - 1), spot(i, j, k), spot(i - 1, j, k)); if (o !== v[at(i, j, k + 1)] < 0) quad(spot(i - 1, j - 1, k), spot(i, j - 1, k), spot(i, j, k), spot(i - 1, j, k)) }
+    if (!out.length) throw new Error(`The skin "${id}" is empty. Nothing of it lies between its two corners`)
+    const data = new Float32Array(out.length * 11); out.forEach((p, i) => data.set(p, i * 11))
+    const made = { id: `skin ${skins.size}`, data, count: out.length, reach: Math.max(...lo.map(Math.abs), ...hi.map(Math.abs)), ends: [lo, hi] }
+    skins.set(key, made); return made
+  }
+
   // ---- things --------------------------------------------------------------------------------------
   RM.modelKit = RM.modelKit || []
   RM.modelKit.push((m, ctx, kit) => {
@@ -210,6 +246,9 @@
     const clean = (o) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined))
     const grp = (o) => m.group(clean({ x: o.x, y: o.y, z: o.z, turn: o.turn, tip: o.tip, lean: o.lean, grow: o.grow, in: o.in, cut: o.cut, show: o.show, name: o.name }))
     m.person = (who, o) => person(m, ctx, kit, who, o || {})
+    Object.assign(m, { melt, limb: limbOf, egg: eggOf, sum: sumOf, skin: skinOf })
+    /** A thing with a shape made by m.skin. Many things may share one. */
+    m.body = (shape, o) => kit.add(shape, clean(o || {}))
     /** A room with some of its walls taken away, standing on a base like a model on a table. Walls: back, left, right, front. */
     m.room = (o = {}) => {
       const { w = 4, d = 4, h = 2.6, wall = '#8a9a8c', floor = '#8a5a36', stuff = 'planks', size = 0.16, open = ['front', 'right'], thick = 0.12, wallStuff = 'plaster', skirt = '#e8e0cf', base = '#1f1a17' } = o

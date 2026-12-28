@@ -1,0 +1,110 @@
+<style>
+.frame{background:#7fb3a6}
+.tag{margin:0;font:600 48px/1.05 "Reel Text";color:#fff;white-space:nowrap}
+.tag small{display:block;font:500 38px/1.25 "Reel Text";color:rgba(255,255,255,.85)}
+</style>
+<div class="frame" data-scene="scene-001">
+  <canvas class="wx set"></canvas>
+  <p class="tag heart" data-el="heart-tag">Heart<small>faster, harder</small></p>
+  <p class="tag air" data-el="air-tag">Airways<small>wide open</small></p>
+  <p class="tag belly" data-el="stomach-tag">Stomach<small>on hold</small></p>
+</div>
+<script>
+RM.scene('scene-001', (s) => {
+  const { tl, D } = s
+  const { lerp, clamp } = s.util
+  const m = s.model('.set', { light: 'studio', blur: 0, camera: { look: [0, 1.225, 0], far: 2.76, turn: -14, up: 2, fov: 26 }, sun: { from: [-4, 6, 6], color: '#fff6ea', power: 1.3, soft: 0.1 }, world: { back: ['#1d625f', '#66ab98'], horizon: [0.0, 1.0], halo: 0.3, haloAt: 0.6, fill: 0.5, edges: 0.3, glow: 0.7, corners: 0 } })
+
+  // Soft bodies: round pieces that melt into each other and get one skin.
+  const { melt, limb, egg, sum, skin, body } = m
+
+  // ---- the figure, 1.75 m tall, smooth, without a face. `up` is how far the shoulders are pulled up, 0 to 1 ----
+  const both = (fn) => [-1, 1].flatMap(fn); const least = (...l) => (x, y, z) => { let v = 9; for (let i = 0; i < l.length; i++) v = Math.min(v, l[i](x, y, z)); return v }
+  const joints = (d, up) => [[d * 0.182, 1.385 + up * 0.035, -0.005], [d * lerp(0.232, 0.27, up), lerp(1.1, 1.125, up), lerp(-0.02, -0.035, up)], [d * lerp(0.262, 0.25, up), lerp(0.86, 0.945, up), lerp(0.03, 0.12, up)]]
+  const figure = (up) => {
+    const S = up * 0.035
+    const arm = (d) => { const [sh, el, wr] = joints(d, up); const w = wr.map((v, i) => v - el[i]); const l = Math.hypot(...w); const to = (k) => wr.map((v, i) => v + (w[i] / l) * k); const mid = el.map((v, i) => v + w[i] * 0.25); return least(limb(sh, el, 0.049, 0.036), limb(el, mid, 0.036, 0.037), limb(mid, wr, 0.037, 0.024), limb(wr, to(0.06), 0.024, 0.027), limb(to(0.06), to(0.14), 0.027, 0.016)) }
+    const trunk = sum([egg([0, 1.65, 0.004 + up * 0.012], [0.075, 0.103, 0.094]), egg([0, 1.583, 0.026 + up * 0.012], [0.054, 0.062, 0.064]), limb([0, 1.4, -0.012], [0, 1.56, 0], 0.05, 0.047), egg([0, 1.275, 0], [0.152, 0.18, 0.105]), egg([0, 1.06, 0], [0.126, 0.17, 0.09]), egg([0, 0.93, -0.004], [0.156, 0.12, 0.105]), ...both((d) => [limb([d * 0.03, 1.428 + S * 0.4, -0.01], [d * 0.17, 1.392 + S, -0.005], 0.034, 0.047), limb([d * 0.086, 0.9, 0], [d * 0.095, 0.4, 0.004], 0.08, 0.052)])], 0.05)
+    return sum([trunk, arm(-1), arm(1)], 0.035)
+  }
+  const STEPS = 5; const RED = '#d9483c'; const BLUE = '#6f8fd0'; const pose = { up: 0 }
+  const looks = Array.from({ length: STEPS }, (_, i) => { const up = i / (STEPS - 1); const g = m.group({ show: i ? 0 : 1 }); body(skin(`figure ${i}`, figure(up), [-0.34, 0.42, -0.15], [0.34, 1.79, 0.2], 0.0098), { in: g, stuff: 'shell', color: '#f1fffa', clear: 0.26, glow: 1.5, name: i ? undefined : 'body' }); return g })
+
+  // ---- what is inside, in its size and in its place. The left side of the person is on the right in the picture ----
+  const lungR = (x, y, z) => Math.max(melt(egg([-0.078, 1.3, -0.008], [0.062, 0.132, 0.082])(x, y, z), 9, 0.01), 0.12 - Math.hypot(x + 0.07, y - 1.085, z - 0.01))
+  const lungL = (x, y, z) => Math.max(egg([0.082, 1.302, -0.008], [0.056, 0.128, 0.08])(x, y, z), 0.12 - Math.hypot(x - 0.075, y - 1.08, z - 0.01), -egg([0.03, 1.232, 0.05], [0.066, 0.062, 0.062])(x, y, z))
+  const lungs = [body(skin('lung right', lungR, [-0.15, 1.15, -0.1], [-0.005, 1.45, 0.085], 0.0065), { stuff: 'shell', color: '#ffc9bd', clear: 0.3, glow: 0.75, pivot: [-0.03, 1.33, -0.01], name: 'lungs' }), body(skin('lung left', lungL, [0.005, 1.15, -0.1], [0.15, 1.45, 0.085], 0.0065), { stuff: 'shell', color: '#ffc9bd', clear: 0.3, glow: 0.75, pivot: [0.03, 1.33, -0.01] })]
+
+  // The windpipe divides again and again. Wide open is a second drawing of the same tree.
+  const r = s.util.mulberry(5); const twigs = [[[0, 1.5, 0.002], [0, 1.345, -0.012], 0.0085, 0.0085]]
+  const grow = (a, dir, len, w, deep, inside) => { let b = a.map((v, k) => v + dir[k] * len); for (let k = 0; k < 5 && inside(...b) > -0.007; k++) { len *= 0.7; b = a.map((v, q) => v + dir[q] * len) } if (deep && inside(...b) > -0.005) return; twigs.push([a, b, w, w * 0.8]); if (deep >= 5) return
+    const side = [-dir[1], dir[0], (r() - 0.5) * 1.6]; for (const q of [-1, 1]) { const t = q * (0.42 + r() * 0.35); const e = dir.map((v, k) => v * Math.cos(t) + side[k] * Math.sin(t)); const l = Math.hypot(...e); grow(b, e.map((v) => v / l), len * (0.72 + r() * 0.18), w * 0.72, deep + 1, inside) } }
+  twigs.push([[0, 1.345, -0.012], [-0.032, 1.315, -0.012], 0.007, 0.006], [[0, 1.345, -0.012], [0.038, 1.312, -0.014], 0.0065, 0.0055])
+  for (const [a, dirs, f] of [[[-0.032, 1.315, -0.012], [[-0.5, 0.8, 0.1], [-0.9, -0.1, 0.3], [-0.35, -0.95, 0]], lungR], [[0.038, 1.312, -0.014], [[0.5, 0.82, 0.05], [0.95, -0.1, 0.1], [0.62, -0.78, -0.25]], lungL]]) for (const d of dirs) { const l = Math.hypot(...d); grow(a, d.map((v) => v / l), 0.042, 0.0046, 1, f) }
+  const tree = (wide) => { const all = twigs.map(([a, b, r0, r1], i) => { const w = i < 3 ? 1 + wide * 0.12 : 1 + wide * 0.85; return m.tube({ points: [a, b], r: Math.max(0.0016, (r0 + r1) / 2) * w, sides: 8, show: 0 }).shape }); const data = new Float32Array(all.reduce((n, q) => n + q.data.length, 0)); let o = 0; for (const q of all) { data.set(q.data, o); o += q.data.length } return { id: `air ${wide}`, data, count: data.length / 11, reach: 1.5, ends: [[-0.15, 1.16, -0.1], [0.15, 1.48, 0.08]] } }
+  const air = Array.from({ length: 5 }, (_, i) => body(tree(i / 4), { color: '#ffe9df', rough: 0.5, glow: 0.12, show: i ? 0 : 1, shadow: false }))
+  m.turned({ y: 1.478, z: 0.002, profile: [[0.0085, -0.006], [0.0125, 0.004], [0.013, 0.016], [0.009, 0.03], [0.004, 0.038], [0, 0.039]], color: '#ffe9df', rough: 0.5, glow: 0.12 })
+
+  // The heart: 12 cm long, a little to the left, its point down and forward.
+  const beat = m.group({ pivot: [0.02, 1.24, 0.04], name: 'heart' })
+  const heart = body(skin('heart', sum([limb([0.0, 1.252, 0.036], [0.042, 1.214, 0.052], 0.037, 0.024), egg([-0.012, 1.224, 0.05], [0.038, 0.026, 0.026]), egg([-0.034, 1.262, 0.032], [0.021, 0.026, 0.022]), egg([0.03, 1.272, 0.03], [0.017, 0.014, 0.018])], 0.016), [-0.07, 1.17, -0.01], [0.075, 1.31, 0.095], 0.004), { in: beat, color: RED, rough: 0.32, glow: 0.35 })
+  m.tube({ in: beat, points: [[0.0, 1.27, 0.04], [-0.012, 1.305, 0.036], [-0.004, 1.334, 0.02], [0.012, 1.338, -0.004], [0.018, 1.318, -0.028]], r: 0.0115, color: '#e2604f', rough: 0.35, glow: 0.2 }); m.tube({ in: beat, points: [[0.012, 1.262, 0.056], [0.02, 1.292, 0.044], [0.024, 1.31, 0.018]], r: 0.0105, color: BLUE, rough: 0.35, glow: 0.12 }); m.tube({ in: beat, points: [[-0.036, 1.268, 0.024], [-0.037, 1.31, 0.014], [-0.033, 1.362, 0.004]], r: 0.0085, color: BLUE, rough: 0.35, glow: 0.12 })
+  for (const l of [[[0, 1.286, 0.066], [0.008, 1.26, 0.078], [0.024, 1.236, 0.0795], [0.046, 1.208, 0.074]], [[0.012, 1.254, 0.079], [0.032, 1.25, 0.073], [0.05, 1.236, 0.064]]]) m.tube({ in: beat, points: l, r: 0.0017, sides: 8, color: '#9c1f1c', glow: 0.1, shadow: false })
+  m.tube({ points: [[-0.066, 1.318, -0.004], [-0.03, 1.322, 0.0], [0.02, 1.316, 0.006], [0.06, 1.318, -0.008]], r: 0.0075, color: BLUE, rough: 0.35, glow: 0.12 })
+  // Veins, without a pulse.
+  for (const l of [[[-0.033, 1.36, 0.004], [-0.036, 1.41, 0.004], [-0.043, 1.5, 0.004], [-0.046, 1.6, -0.004], [-0.034, 1.65, -0.02]], [[-0.033, 1.37, 0.004], [-0.004, 1.388, 0.016], [0.034, 1.41, 0.008], [0.044, 1.5, 0.004], [0.046, 1.6, -0.004], [0.034, 1.65, -0.02]], [[-0.03, 1.25, 0.02], [-0.026, 1.19, -0.008], [-0.022, 1.06, -0.03], [-0.02, 0.985, -0.03]], [[-0.02, 0.99, -0.03], [-0.046, 0.93, -0.014], [-0.082, 0.86, 0.008], [-0.1, 0.6, -0.008], [-0.104, 0.4, -0.01]], [[-0.02, 0.99, -0.03], [0.02, 0.94, -0.024], [0.084, 0.86, 0.004], [0.1, 0.6, -0.01], [0.104, 0.4, -0.01]]]) m.tube({ points: l, r: 0.0042, sides: 10, color: BLUE, rough: 0.4, glow: 0.12, shadow: false })
+  // Arteries, with the pulse running in them.
+  const pulse = []; const artery = (points, w, q = {}) => pulse.push(m.tube({ points, r: w, sides: 10, stuff: 'stream', color: '#f0604e', glow: 0.7, beats: 2.2, shadow: false, ...q }))
+  artery([[0.018, 1.318, -0.028], [0.014, 1.2, -0.04], [0.006, 1.05, -0.035], [0, 0.985, -0.03]], 0.0075)
+  for (const d of [-1, 1]) { artery([[0, 0.99, -0.03], [d * 0.03, 0.94, -0.01], [d * 0.075, 0.86, 0.02], [d * 0.09, 0.6, 0.0], [d * 0.094, 0.4, 0]], 0.0052); artery([[d * 0.01, 1.335, 0.005], [d * 0.022, 1.42, 0.0], [d * 0.03, 1.53, 0.004], [d * 0.03, 1.6, 0.0], [d * 0.02, 1.65, 0.0]], 0.0042) }
+  looks.forEach((g, i) => { for (const d of [-1, 1]) { const [sh, el, wr] = joints(d, i / (STEPS - 1)); artery([[d * 0.012, 1.338, 0.0], [d * 0.07, 1.4, -0.005], [sh[0] * 0.92, sh[1] - 0.012, sh[2]], [el[0], el[1], el[2] + 0.012]], 0.0042, { in: g }); const e0 = [el[0], el[1], el[2] + 0.012]; const mix = (k, x) => e0.map((v, j) => lerp(v, wr[j], k) + (j ? 0 : x)); artery([e0, mix(0.2, d * 0.01), mix(0.7, d * 0.01), mix(1.15, d * 0.008), mix(1.3, 0), mix(1.15, d * -0.008), mix(0.7, d * -0.012), mix(0.2, d * -0.008), e0], 0.0026, { in: g, beats: 3 }) } })
+
+  // Brain, cord, and the nerves that need no thought.
+  const folds = (x, y, z) => 0.0042 * Math.sin(150 * x + 2.6 * Math.sin(95 * y + 60 * z)) * Math.sin(120 * y + 2.2 * Math.sin(110 * z)) + 0.0025 * Math.sin(170 * z + 3 * Math.sin(120 * x))
+  const brain = body(skin('brain', (x, y, z) => Math.min(melt(Math.max(egg([0.02, 1.678, 0.002], [0.044, 0.051, 0.079])(x, y, z), 0.0022 - x), Math.max(egg([-0.02, 1.678, 0.002], [0.044, 0.051, 0.079])(x, y, z), 0.0022 + x), 0.002) + 0.8 * folds(x, y, z), sum([egg([0, 1.63, -0.045], [0.044, 0.02, 0.028]), limb([0, 1.645, -0.012], [0, 1.585, -0.018], 0.013, 0.008)], 0.01)(x, y, z)), [-0.072, 1.57, -0.088], [0.072, 1.73, 0.09], 0.0036), { color: '#ffb9ab', rough: 0.45, glow: 0.12, name: 'brain' })
+  const cord = m.tube({ points: [[0, 1.59, -0.018], [0, 1.5, -0.028], [0, 1.38, -0.045], [0, 1.25, -0.055], [0, 1.12, -0.045], [0, 1.07, -0.04]], r: 0.006, stuff: 'stream', color: '#ffe08a', glow: 0.25, beats: 1.4 }); m.bar({ y: 0.985, z: -0.04, r: 0.0016, r2: 0.0058, h: 0.085, color: '#c9b27a' })
+  const nerves = [[[0, 1.37, -0.046], [0.012, 1.33, -0.02], [0.02, 1.285, 0.02]], [[0, 1.36, -0.046], [-0.03, 1.34, -0.03], [-0.06, 1.33, -0.012], [-0.085, 1.3, 0]], [[0, 1.36, -0.046], [0.035, 1.34, -0.03], [0.065, 1.33, -0.012], [0.088, 1.3, 0]], [[0, 1.25, -0.055], [0.02, 1.17, -0.03], [0.036, 1.13, 0.0], [0.05, 1.11, 0.03]]].map((points) => m.tube({ points, r: 0.0028, sides: 8, stuff: 'stream', color: '#ffe08a', glow: 0.2, beats: 1.2, shadow: false }))
+
+  // The stomach: 25 cm long, under the left lung, bent to the right.
+  const belly = m.group({ pivot: [0.045, 1.1, 0.02], name: 'stomach' })
+  const stomach = body(skin('stomach', sum([limb([0.058, 1.152, 0.002], [0.066, 1.112, 0.014], 0.034, 0.035), limb([0.066, 1.112, 0.014], [0.05, 1.066, 0.034], 0.035, 0.028), limb([0.05, 1.066, 0.034], [0.02, 1.046, 0.044], 0.027, 0.02), limb([0.02, 1.046, 0.044], [-0.014, 1.056, 0.04], 0.019, 0.011)], 0.012), [-0.035, 1.01, -0.045], [0.14, 1.215, 0.085], 0.005), { in: belly, color: '#f2a03c', rough: 0.42, glow: 0.35 })
+  m.tube({ points: [[0, 1.48, -0.018], [0.002, 1.34, -0.032], [0.018, 1.22, -0.02], [0.042, 1.17, -0.004]], r: 0.006, color: '#e9b98f', rough: 0.5 })
+  const gut = m.tube({ in: belly, points: [[-0.012, 1.056, 0.04], [-0.034, 1.054, 0.034], [-0.044, 1.03, 0.024], [-0.042, 0.985, 0.018], [-0.02, 0.965, 0.014]], r: 0.0105, color: '#d99a62', rough: 0.5 })
+
+  // ---- one second. Quiet, a bang, and everything that follows by itself ----
+  const BANG = 1.45; const calm = 1.1; const fast = 2.1
+  // How many beats there have been: slow, then it runs up within half a second.
+  const beats = (t) => { const a = BANG + 0.35; const w = 0.6; if (t < a) return calm * t; const k = Math.min(t - a, w); return calm * t + (fast - calm) * ((k * k) / (2 * w) + Math.max(0, t - a - w)) }
+  const bump = (p, at, w) => Math.exp(-(((p - at) / w) ** 2)); const ease = (a, b, t) => { const k = clamp((t - a) / (b - a)); return k * k * (3 - 2 * k) }
+  tl.to(pose, { up: 1, duration: 0.17, ease: 'power3.out' }, BANG + 0.06); tl.to(pose, { up: 0.24, duration: 1.1, ease: 'sine.inOut' }, 4.7)
+  m.each((t) => {
+    const k = Math.round(pose.up * (STEPS - 1)); looks.forEach((g, i) => { g.show = i === k ? 1 : 0 })
+    const n = beats(t); const p = n % 1; const hard = ease(BANG + 0.3, BANG + 0.9, t); const squeeze = bump(p, 0.16, 0.09) + 0.4 * bump(p, 0.42, 0.08)
+    beat.grow = 1 + hard * 0.05 + 0.035 * bump(p, 0.98, 0.1) - (0.055 + 0.045 * hard) * squeeze; heart.glow = 0.22 + 0.2 * hard + (0.1 + 0.45 * hard) * squeeze; heart.color = `rgb(${Math.round(lerp(217, 238, hard))},${Math.round(lerp(72, 34, hard))},${Math.round(lerp(60, 26, hard))})`
+    for (const a of pulse) { a.flow = n + 0.2; a.glow = 0.4 + 0.55 * hard }
+    // Breath: slow, then a gasp, then quicker.
+    const gasp = ease(BANG + 0.15, BANG + 0.6, t); const b = 1 + 0.018 * Math.sin(t * 1.7) * (1 - gasp) + gasp * (0.045 + 0.02 * Math.sin((t - BANG) * 3.6)); for (const l of lungs) { l.sx = l.sz = b; l.sy = 0.5 + b * 0.5; l.glow = 0.7 + 0.35 * ease(2.8, 3.2, t) * (1 - ease(3.9, 4.6, t)) }
+    const open = Math.round(ease(2.75, 3.25, t) * 4); air.forEach((a, i) => { a.show = i === open ? 1 : 0; a.glow = 0.1 + 0.55 * ease(2.8, 3.2, t) * (1 - 0.7 * ease(3.9, 4.6, t)) })
+    // The nerves: from the brain down the cord, then out to all of them at once.
+    const nerve = ease(BANG + 0.1, BANG + 0.2, t) * (1 - 0.85 * ease(BANG + 0.7, BANG + 1.5, t)); cord.glow = 0.15 + 1.5 * nerve; cord.flow = Math.max(0, t - BANG) * 3.2; nerves.forEach((q, i) => { const on = ease(BANG + 0.3 + i * 0.05, BANG + 0.45 + i * 0.05, t) * (1 - 0.8 * ease(BANG + 2.2, BANG + 3.2, t)); q.glow = 0.12 + 2.8 * on; q.flow = Math.max(0, t - BANG) * 2.6 })
+    brain.glow = 0.12 + 1.1 * bump(t, BANG + 0.2, 0.17); brain.color = Math.abs(t - BANG - 0.2) < 0.3 ? '#ffd98a' : '#ffb9ab'
+    // The stomach kneads slowly, and stops.
+    const off = ease(3.45, 3.95, t); belly.sx = 1 + 0.035 * Math.sin(t * 3) * (1 - off); belly.sy = 1 - 0.035 * Math.sin(t * 3) * (1 - off); const tone = (l) => `rgb(${l.map(([a, c]) => Math.round(lerp(a, c, off))).join()})`; stomach.color = tone([[242, 92], [160, 124], [60, 130]]); gut.color = tone([[217, 88], [154, 118], [98, 124]]); stomach.glow = 0.35 * (1 - off) + 0.02
+  })
+  // The bang, seen: three rings that run over the head.
+  for (let i = 0; i < 3; i++) { const q = m.ball({ r: 1, sides: 72, x: 0.62, y: 1.86, z: -0.7, stuff: 'shell', color: '#ffffff', clear: 0.2, glow: 1.1, show: 0, grow: 0.05 }); const at = BANG - 0.12 + i * 0.07; tl.set(q, { show: 1 }, at); tl.fromTo(q, { grow: 0.05, clear: 0.13 }, { grow: 1.5, clear: 0.0, duration: 0.55, ease: 'power1.out' }, at); tl.set(q, { show: 0 }, at + 0.56) }
+  s.hit('a door slams somewhere behind', BANG); s.hit('a sharp breath in', BANG + 0.18); s.hit('a heart beats hard and fast', 2.35)
+  s.check('the heart glows on the left side of the chest, larger and brighter than everything else', 2.6); s.check('the stomach has gone grey and still', 4.3)
+
+  m.pin('.heart', () => m.where(beat, [0.042, 1.236, 0.07]), { x: 742, y: 236, line: true, at: 2.15, out: 3.2, to: 'left' })
+  m.pin('.air', () => [-0.085, 1.36, 0], { x: 70, y: 236, line: true, at: 2.85, out: 4.0, to: 'right' })
+  m.pin('.belly', () => [0.05, 1.075, 0.06], { x: 84, y: 1236, line: true, at: 3.6, out: 4.6, to: 'right' })
+
+  m.camera({ far: 2.68, turn: -9 }, { at: 0, dur: BANG, ease: 'sine.out' })
+  tl.to(m.cam, { shake: 1.6, duration: 0.05 }, BANG); tl.to(m.cam, { shake: 0, duration: 0.4 }, BANG + 0.1)
+  m.camera({ look: [0.005, 1.285, 0], far: 1.72, turn: 8, up: 1 }, { at: BANG + 0.25, dur: 0.95, ease: 'power2.inOut' })
+  m.camera({ look: [0.005, 1.265, 0], far: 1.66, turn: 16 }, { at: 2.65, dur: 1.95, ease: 'sine.inOut' })
+  m.camera({ look: [0, 1.225, 0], far: 2.7, turn: 6, up: 2 }, { at: 4.45, dur: 1.1, ease: 'sine.inOut' })
+  m.camera({ look: [0, 1.225, 0], far: 2.62, turn: 0 }, { at: 5.55, dur: D - 5.55, ease: 'sine.out' })
+})
+</script>

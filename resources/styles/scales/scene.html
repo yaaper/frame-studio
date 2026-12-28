@@ -1,0 +1,130 @@
+<style>
+.frame{background:#2a2621}
+.n{margin:0;width:200px;font:400 150px/0.92 "Reel Serif";color:#fff1d8;white-space:nowrap;text-align:center;text-shadow:0 0 5px rgba(24,16,8,.55),0 3px 22px rgba(24,16,8,.95),0 0 46px rgba(24,16,8,.6)}
+.n b{font-weight:400}
+.tag{margin:0;width:320px;text-align:center;font:400 50px/1.02 "Reel Serif";color:#fff1d8;text-shadow:0 0 4px rgba(24,16,8,.5),0 2px 14px rgba(24,16,8,.95)}
+.unit{position:absolute;left:84px;top:142px;margin:0;font:400 50px/1.08 "Reel Serif";color:#f0dcb8;text-shadow:0 2px 14px rgba(24,16,8,.8)}
+.late{left:auto;right:84px;text-align:right;opacity:0}
+</style>
+<div class="frame" data-scene="scene-001">
+  <canvas class="wx set"></canvas>
+  <p class="n left" data-el="left">9</p>
+  <p class="n right" data-plain><b>0</b></p>
+  <p class="tag birds" data-el="birds">wild birds<br>and mammals</p>
+  <p class="tag ants" data-el="ants">ants</p>
+  <p class="unit" data-el="unit">One piece: a million<br>tonnes of carbon</p>
+  <p class="unit late" data-plain>One piece: a million<br>tonnes of carbon</p>
+</div>
+<script>
+RM.scene('scene-001', (s) => {
+  const { tl, D } = s
+  const { lerp, clamp } = s.util
+  const m = s.model('.set', {
+    light: 'evening', blur: 0.22, camera: { look: [-0.2, 1.92, 0], far: 11.2, turn: 18, up: 13, fov: 30 },
+    sun: { from: [-7, 4.2, 4.5], color: '#ffd19a', power: 3.7, soft: 0.07 },
+    world: { fill: 0.82, sky: '#93a6b6', soil: '#7a5c42', back: ['#2a2621', '#2a2621'], glow: 0.4, corners: 1, reach: 0.4, edges: 0.36, contrast: 0.24, gloss: 1.1 }
+  })
+  const WOOD = '#5b2f1d'; const BRASS = '#dba544'
+  const brass = (kind, o) => m[kind]({ color: BRASS, stuff: 'gold', rough: 0.24, ...o })
+
+  // ---- the room: a wall, a table, and a window outside the picture that the light comes through ------
+  m.box({ w: 14, h: 11, d: 0.1, y: -3, z: -1.75, color: '#6f7f80', stuff: 'plaster', wide: true })
+  const panes = []; for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) panes.push({ x: -1.1 + i * 1.05, y: 1.9 + j * 1.25, w: 0.93, h: 1.13 })
+  m.wall({ w: 9, h: 10, d: 0.08, x: -4, y: 0, z: 2.75, turn: 90, holes: panes, color: '#6b6c66' })
+  m.box({ w: 6.4, h: 0.13, d: 2.7, y: -0.13, z: -0.1, color: '#5a3d2a', stuff: 'planks', size: 0.66, round: 0.03 }); m.box({ w: 6, h: 1.6, d: 2.4, y: -1.75, z: -0.1, color: '#4d2d1c', stuff: 'wood' })
+  for (const i of [-1, 0, 1]) { m.box({ w: 1.72, h: 0.66, d: 0.05, x: i * 1.86, y: -0.94, z: 1.1, round: 0.02, color: '#6a3f27', stuff: 'wood' }); m.box({ w: 1.5, h: 0.46, d: 0.05, x: i * 1.86, y: -0.84, z: 1.12, round: 0.02, color: '#74462b', stuff: 'wood' }); brass('ball', { r: 0.05, x: i * 1.86, y: -0.56, z: 1.17 }); m.tube({ closed: true, r: 0.016, points: Array.from({ length: 14 }, (_, k) => [i * 1.86 + Math.cos(k / 14 * 6.283) * 0.1, -0.66 + Math.sin(k / 14 * 6.283) * 0.1, 1.19]), color: BRASS, stuff: 'gold', rough: 0.25 }) }
+  m.lamp({ x: -1.6, y: 1.6, z: 5, color: '#ffc58a', power: 7, reach: 7, aim: [0, -0.7, 1], angle: 34 })
+  m.lamp({ x: -2.6, y: 4.6, z: 5.2, color: '#ffdcae', power: 11, reach: 14 }); m.lamp({ x: 2.8, y: 2.2, z: 5, color: '#a9c0d6', power: 5, reach: 12 })
+
+  // ---- the balance -------------------------------------------------------------------------------
+  const PIVOT = 4.05; const ARM = 1.14; const DROP = 2.62
+  const stand = m.group({ name: 'balance' })
+  for (const i of [-1, 1]) for (const j of [-1, 1]) brass('ball', { in: stand, r: 0.075, x: i * 0.72, y: 0.05, z: j * 0.28, sy: 0.75 })
+  m.box({ in: stand, w: 1.62, h: 0.2, d: 0.74, y: 0.08, round: 0.02, color: WOOD, stuff: 'wood', rough: 0.35 }); m.box({ in: stand, w: 1.74, h: 0.045, d: 0.84, y: 0.27, round: 0.02, color: '#6d3a22', stuff: 'wood', rough: 0.3 })
+  m.box({ in: stand, w: 0.86, h: 0.12, d: 0.02, y: 0.12, z: 0.372, round: 0.008, color: '#7a4428', stuff: 'wood', rough: 0.35 }); brass('ball', { in: stand, r: 0.03, y: 0.18, z: 0.4 })
+  m.turned({ in: stand, y: 0.315, profile: [[0.27, 0], [0.27, 0.04], [0.2, 0.07], [0.12, 0.13], [0.1, 0.2], [0.15, 0.27], [0.15, 0.31], [0.085, 0.38], [0.07, 0.5], [0.095, 1.2], [0.075, 1.75], [0.055, 1.85], [0.1, 1.92], [0.1, 1.97], [0.05, 2.04]], color: BRASS, stuff: 'gold', rough: 0.24 })
+  m.turned({ in: stand, y: 2.33, profile: [[0.05, 0], [0.062, 0.3], [0.05, 1.2], [0.09, 1.3], [0.09, 1.36], [0.05, 1.44], [0.05, 1.7]], color: BRASS, stuff: 'gold', rough: 0.24 })
+  m.turned({ in: stand, y: PIVOT + 0.12, profile: [[0.05, -0.14], [0.05, 0.06], [0.1, 0.1], [0.06, 0.16], [0.09, 0.24], [0.1, 0.31], [0.055, 0.4], [0.015, 0.47], [0.02, 0.53], [0, 0.56]], color: BRASS, stuff: 'gold', rough: 0.22 })
+  // The dial, and the needle that hangs from the beam.
+  const R = 1.5
+  const arc = (a0, a1, r0, n = 24) => Array.from({ length: n + 1 }, (_, i) => { const a = (a0 + (a1 - a0) * i / n) * Math.PI / 180; return [Math.sin(a) * r0, -Math.cos(a) * r0] })
+  m.slab({ in: stand, points: [...arc(-21, 21, R + 0.14), ...arc(21, -21, R - 0.13)], d: 0.03, round: 0.008, y: PIVOT, z: 0.13, color: '#cdb88c', stuff: 'paint' })
+  for (let i = -4; i <= 4; i++) { const a = i * 4.2 * Math.PI / 180; const big = i === 0; m.box({ in: stand, w: big ? 0.02 : 0.01, h: big ? 0.17 : 0.09, d: 0.004, round: 0, x: Math.sin(a) * (R + 0.05), y: PIVOT - Math.cos(a) * (R + 0.05) - 0.02, z: 0.147, lean: i * 4.2, color: big ? '#b8321f' : '#3a2417', stuff: 'plain' }) }
+
+  const beam = m.group({ y: PIVOT, z: 0.02 })
+  const up = []; const low = []; for (let i = -20; i <= 20; i++) { const x = i / 20 * (ARM + 0.06); const k = Math.abs(i) / 20; up.push([x, 0.035 + 0.13 * (1 - k) ** 1.5 + 0.03 * Math.sin(k * 3.1416 * 2) ** 2]); low.push([x, -0.03 - 0.05 * (1 - k) ** 2]) }
+  m.slab({ in: beam, points: [...up, ...low.reverse()], d: 0.09, round: 0.02, color: BRASS, stuff: 'gold', rough: 0.26 })
+  brass('cyl', { in: beam, r: 0.13, h: 0.17, tip: 90, z: -0.085, y: 0.04 }); m.cyl({ in: beam, r: 0.05, h: 0.2, tip: 90, z: -0.1, y: 0.04, color: '#6b6f73', stuff: 'chrome', rough: 0.2 })
+  for (const i of [-1, 1]) brass('ball', { in: beam, r: 0.055, x: i * (ARM + 0.09) })
+  m.bar({ in: beam, r: 0.006, r2: 0.017, h: 1.36, y: -1.49, z: 0.15, color: '#8c2a1c', stuff: 'paint', rough: 0.3 }); m.slab({ in: beam, points: [[-0.03, 0.14], [0.03, 0.14], [0, 0]], d: 0.012, y: -1.55, z: 0.155, color: '#8c2a1c', stuff: 'paint' }); brass('box', { in: beam, w: 0.03, h: 0.03, d: 0.16, y: -0.14, z: 0.09 })
+
+  const PAN = 0.68
+  const hang = [-1, 1].map((side) => {
+    const g = m.group({ name: side < 0 ? 'left-pan' : 'right-pan' })
+    m.tube({ in: g, closed: true, r: 0.014, points: Array.from({ length: 10 }, (_, i) => [Math.cos(i / 10 * 6.283) * 0.05, -0.05 + Math.sin(i / 10 * 6.283) * 0.06, 0]), color: BRASS, stuff: 'gold', rough: 0.25 }); brass('ball', { in: g, r: 0.04, y: -0.14, sy: 0.8 })
+    for (let c = 0; c < 4; c++) {
+      const a = (c * 90 + 38 + (c % 2) * 14) * Math.PI / 180; const [x, z] = [Math.cos(a) * (PAN - 0.02), -Math.sin(a) * (PAN - 0.02)]; const from = [0, -0.16, 0]; const to = [x, -DROP + 0.1, z]; const n = 21
+      const flat = Math.hypot(x, z); const tall = from[1] - to[1]; const tip = Math.atan2(flat, tall) * 57.296; const turn = Math.atan2(x, z) * 57.296
+      const line = m.group({ in: g, y: -0.16, turn, tip: -tip }); const long = Math.hypot(flat, tall)
+      for (let i = 0; i < n; i++) m.tube({ in: line, closed: true, bend: false, sides: 6, r: 0.0085, points: Array.from({ length: 10 }, (_, k) => { const b = k / 10 * 6.283; return [+(Math.cos(b) * 0.022).toFixed(4), +(Math.sin(b) * 0.074).toFixed(4), 0] }), y: -(i + 0.5) / n * long, turn: i % 2 * 90, color: BRASS, stuff: 'gold', rough: 0.3 })
+      brass('ball', { in: g, r: 0.03, x, z, y: -DROP + 0.09 })
+    }
+    m.turned({ in: g, y: -DROP, profile: [[0, 0], [0.3, 0.012], [0.52, 0.045], [PAN - 0.02, 0.1], [PAN + 0.015, 0.105], [PAN + 0.015, 0.125], [PAN - 0.03, 0.125], [0.5, 0.07], [0.3, 0.036], [0, 0.026]], sides: 64, color: BRASS, stuff: 'gold', rough: 0.2 })
+    return m.group({ in: g, y: -DROP + 0.035 }).in && { g, floor: m.group({ in: g, y: -DROP + 0.035 }) }
+  })
+
+  // ---- carved pieces: every one of them stands for a million tonnes of carbon ----------------------
+  const PALE = '#efd6a4'; const DARK = '#33211a'
+  const carve = ({ tone = PALE, ...o }, build) => { const g = m.group({ in: hang[0].floor, ...o }); const p = (kind, q) => m[kind]({ in: g, color: tone, stuff: 'wood', rough: 0.5, sides: 18, ...q }); build(p, (x, y, z, r = 0.009) => m.ball({ in: g, r, x, y, z, color: DARK, sides: 8, rough: 0.2 })); return g }
+  const legs = (p, x, z, r, h) => { for (const i of [-1, 1]) for (const j of [-1, 1]) p('cyl', { r, r2: r * 1.1, h, x: i * x, z: j * z, round: 0.004 }) }
+  const elephant = (p, eye) => { legs(p, 0.085, 0.05, 0.032, 0.13); p('ball', { r: 0.125, y: 0.2, sx: 1.2, sy: 0.95, sz: 0.88 }); p('ball', { r: 0.085, x: 0.17, y: 0.26 }); for (const j of [-1, 1]) { p('ball', { r: 0.082, x: 0.135, y: 0.26, z: j * 0.085, sx: 0.28, sy: 1.1, sz: 0.85, turn: j * -28 }); p('bar', { r: 0.008, r2: 0.004, h: 0.075, x: 0.225, y: 0.2, z: j * 0.034, lean: -68, color: '#fff4dc' }); eye(0.235, 0.285, j * 0.045) } p('tube', { r: 0.024, points: [[0.23, 0.25, 0], [0.275, 0.19, 0], [0.285, 0.12, 0], [0.31, 0.07, 0], [0.35, 0.08, 0]] }); p('bar', { r: 0.006, h: 0.09, x: -0.15, y: 0.14, lean: 12 }) }
+  const giraffe = (p, eye) => { legs(p, 0.07, 0.035, 0.015, 0.2); p('ball', { r: 0.075, y: 0.25, sx: 1.4, sy: 0.9, sz: 0.8 }); p('bar', { r: 0.038, r2: 0.024, h: 0.32, x: 0.075, y: 0.27, lean: -14 }); p('bar', { r: 0.032, r2: 0.02, h: 0.09, x: 0.15, y: 0.61, lean: -112 }); for (const j of [-1, 1]) { p('bar', { r: 0.006, h: 0.045, x: 0.145, y: 0.63, z: j * 0.016 }); eye(0.18, 0.62, j * 0.026, 0.007) } }
+  const deer = (p, eye) => { legs(p, 0.075, 0.03, 0.012, 0.17); p('ball', { r: 0.075, y: 0.215, sx: 1.55, sy: 0.82, sz: 0.75 }); p('bar', { r: 0.034, r2: 0.024, h: 0.13, x: 0.095, y: 0.235, lean: -32 }); p('bar', { r: 0.032, r2: 0.016, h: 0.08, x: 0.165, y: 0.375, lean: -108 }); for (const j of [-1, 1]) { p('tube', { r: 0.008, points: [[0.155, 0.39, j * 0.015], [0.12, 0.47, j * 0.07], [0.14, 0.55, j * 0.1], [0.17, 0.6, j * 0.085]] }); p('bar', { r: 0.007, r2: 0.004, h: 0.075, x: 0.124, y: 0.475, z: j * 0.073, lean: -38 }); p('bar', { r: 0.007, r2: 0.004, h: 0.06, x: 0.14, y: 0.54, z: j * 0.098, tip: j * 40 }); eye(0.19, 0.385, j * 0.025, 0.007) } }
+  const bear = (p, eye) => { legs(p, 0.08, 0.045, 0.034, 0.1); p('ball', { r: 0.115, y: 0.165, sx: 1.25, sy: 0.92, sz: 0.85 }); p('ball', { r: 0.068, x: 0.155, y: 0.2 }); p('ball', { r: 0.034, x: 0.215, y: 0.185 }); eye(0.247, 0.192, 0, 0.012); for (const j of [-1, 1]) { p('ball', { r: 0.022, x: 0.145, y: 0.262, z: j * 0.044 }); eye(0.208, 0.222, j * 0.03) } }
+  const lion = (p, eye) => { legs(p, 0.08, 0.035, 0.02, 0.12); p('ball', { r: 0.085, y: 0.175, sx: 1.5, sy: 0.85, sz: 0.75 }); p('ball', { r: 0.105, x: 0.125, y: 0.23, sx: 0.6, color: '#8a4f28' }); p('ball', { r: 0.06, x: 0.18, y: 0.235 }); p('ball', { r: 0.028, x: 0.228, y: 0.218 }); eye(0.254, 0.228, 0, 0.01); for (const j of [-1, 1]) eye(0.226, 0.255, j * 0.028); p('tube', { r: 0.007, points: [[-0.12, 0.19, 0], [-0.18, 0.15, 0], [-0.2, 0.2, 0]] }); p('ball', { r: 0.018, x: -0.2, y: 0.21, color: '#8a4f28' }) }
+  const hare = (p, eye) => { p('ball', { r: 0.08, y: 0.085, sx: 1.25 }); p('ball', { r: 0.05, x: 0.085, y: 0.18 }); for (const j of [-1, 1]) { p('bar', { r: 0.013, r2: 0.017, h: 0.13, x: 0.07, y: 0.215, z: j * 0.02, lean: 12, tip: j * 7 }); eye(0.125, 0.192, j * 0.026); p('ball', { r: 0.02, x: 0.1, y: 0.02, z: j * 0.035, sx: 1.5 }) } p('ball', { r: 0.026, x: -0.1, y: 0.075, color: '#fff4dc' }) }
+  const whale = (p, eye) => { p('ball', { r: 0.12, y: 0.115, sx: 1.6, sy: 0.92, sz: 0.95 }); p('tube', { r: 0.034, points: [[-0.13, 0.12, 0], [-0.22, 0.15, 0], [-0.28, 0.24, 0]] }); for (const j of [-1, 1]) { p('ball', { r: 0.062, x: -0.285, y: 0.265, z: j * 0.05, sy: 0.28, sx: 0.7, turn: j * 24, tip: j * -12 }); eye(0.14, 0.13, j * 0.082); p('ball', { r: 0.05, x: 0.04, y: 0.055, z: j * 0.12, sy: 0.25, sx: 0.8, tip: j * 20 }) } p('box', { w: 0.13, h: 0.006, d: 0.15, x: 0.13, y: 0.085, round: 0.002, color: DARK }) }
+  const owl = (p, eye) => { p('ball', { r: 0.085, y: 0.115, sy: 1.35 }); for (const j of [-1, 1]) { p('ball', { r: 0.033, x: 0.062, y: 0.185, z: j * 0.034, sx: 0.4, color: '#fff4dc' }); eye(0.077, 0.185, j * 0.034, 0.012); p('ball', { r: 0.075, x: -0.012, y: 0.105, z: j * 0.052, sx: 0.75, sy: 1.15, sz: 0.5, color: '#8a4f28' }); p('bar', { r: 0.014, r2: 0.003, h: 0.035, x: 0.025, y: 0.215, z: j * 0.042 }) } p('bar', { r: 0.011, r2: 0.002, h: 0.028, x: 0.082, y: 0.165, lean: -140, color: '#d08a2e' }) }
+  const goose = (p, eye) => { for (const j of [-1, 1]) p('cyl', { r: 0.007, h: 0.07, z: j * 0.03, color: '#d08a2e' }); p('ball', { r: 0.085, y: 0.125, sx: 1.45, sy: 0.9, sz: 0.85 }); for (const j of [-1, 1]) p('ball', { r: 0.07, x: -0.03, y: 0.14, z: j * 0.052, sx: 1.4, sy: 0.75, sz: 0.4, color: '#c9945a' }); p('tube', { r: 0.02, points: [[0.09, 0.15, 0], [0.13, 0.21, 0], [0.115, 0.28, 0], [0.13, 0.33, 0]] }); p('ball', { r: 0.034, x: 0.14, y: 0.34 }); p('bar', { r: 0.013, r2: 0.005, h: 0.045, x: 0.165, y: 0.337, lean: -96, color: '#d08a2e' }); for (const j of [-1, 1]) eye(0.155, 0.35, j * 0.028, 0.007) }
+  carve({ x: -0.06, z: -0.4, y: 0.03, turn: -10, grow: 1.25, tone: '#bd8a40' }, giraffe); carve({ x: 0.36, z: -0.3, y: 0.04, turn: -20, grow: 1.2, tone: '#a5653a' }, deer); carve({ x: -0.4, z: -0.16, y: 0.03, turn: -152, grow: 1.25, tone: '#93877a' }, elephant)
+  carve({ x: 0.03, z: -0.06, y: 0.0, turn: -30, grow: 1.15, tone: '#6d432b' }, bear); carve({ x: 0.45, z: 0.1, y: 0.04, turn: -52, grow: 1.15, tone: '#dcae62' }, lion); carve({ x: -0.44, z: 0.2, y: 0.05, turn: -96, grow: 1.12, tone: '#b98a55' }, owl)
+  carve({ x: 0.0, z: 0.31, y: 0.01, turn: -14, grow: 1.05, tone: '#64798a' }, whale); carve({ x: 0.33, z: 0.45, y: 0.045, turn: -62, grow: 1.08, tone: '#ead9b8' }, hare); carve({ x: -0.23, z: 0.53, y: 0.05, turn: -148, grow: 1.08, tone: '#f1e6cc' }, goose)
+
+  const LACK = '#c0301d'
+  const ant = (o) => {
+    const g = m.group({ in: hang[1].floor, ...o }); const p = (kind, q) => m[kind]({ in: g, color: LACK, stuff: 'plastic', rough: 0.16, sides: 14, ...q })
+    p('ball', { r: 0.062, x: -0.12, y: 0.085, sx: 1.4, sides: 20 }); p('ball', { r: 0.018, x: -0.035, y: 0.075 }); p('ball', { r: 0.036, x: 0.02, y: 0.08, sx: 1.35 }); p('ball', { r: 0.05, x: 0.115, y: 0.1, sx: 1.05, sides: 18 })
+    for (const j of [-1, 1]) { for (const [x, d] of [[-0.02, -0.09], [0.02, 0.01], [0.055, 0.1]]) p('tube', { r: 0.0085, sides: 6, bend: false, points: [[x, 0.075, j * 0.025], [x + d * 0.55, 0.125, j * 0.085], [x + d, 0.004, j * 0.15]] }); p('tube', { r: 0.0065, sides: 6, bend: false, points: [[0.145, 0.13, j * 0.02], [0.18, 0.185, j * 0.05], [0.24, 0.165, j * 0.065]] }); p('bar', { r: 0.009, r2: 0.004, h: 0.03, x: 0.155, y: 0.085, z: j * 0.016, lean: -100, tip: j * -20 }); m.ball({ in: g, r: 0.011, x: 0.135, y: 0.118, z: j * 0.036, color: '#1a0d0a', rough: 0.1, sides: 8 }) }
+    return g
+  }
+  const PLACE = [[0.35, 0.075, 0.12, -40], [-0.34, 0.075, 0.15, -150], [0.02, 0.07, 0.36, -70], [0.12, 0.07, -0.35, 20], [-0.3, 0.075, -0.24, 160], [0.36, 0.08, -0.24, 60], [-0.04, 0.0, 0.04, -20], [0.2, 0.15, 0.23, -100], [-0.2, 0.16, 0.2, -30], [0.2, 0.17, -0.08, -60], [-0.14, 0.18, -0.12, -165], [0.02, 0.27, 0.1, -48]]
+  const LAND = [-1, -1, -1, 0.6, 0.9, 1.2, 1.5, 1.8, 2.1, 3.95, 4.2, 4.45]; const FALL = 0.46
+  PLACE.forEach(([x, y, z, turn], i) => {
+    const a = ant({ x, y, z, turn, grow: 1.22 }); if (LAND[i] < 0) return
+    tl.set(a, { show: 0 }, 0); tl.set(a, { show: 1 }, LAND[i] - FALL); tl.fromTo(a, { x: x + 0.3, tip: 70, lean: 40 }, { x, tip: 0, lean: 0, duration: FALL, ease: 'none' }, LAND[i] - FALL); tl.fromTo(a, { z: 1.05 }, { z, duration: FALL, ease: 'power3.in' }, LAND[i] - FALL); tl.fromTo(a, { y: 4.6 }, { y, duration: FALL, ease: 'power2.in' }, LAND[i] - FALL)
+  })
+
+  // ---- the beam answers --------------------------------------------------------------------------
+  // Nine pieces on the left from the start. The difference decides where it wants to stand, its own weight how long it swings.
+  const N = 9; const each = 4.2; const STOP = 15.5; const path = []; { let a = -STOP; let v = 0; const h = 1 / 240; for (let k = 0; k <= D * 240 + 2; k++) { const t = k * h; const n = LAND.filter((q) => q <= t).length; const want = clamp((n - N) * each, -STOP - 4, STOP + 4); const push = LAND.some((q) => q > 0 && Math.abs(q - t) < h / 2) ? 9 : 0; v += (20 * (want - a) - 2.5 * v) * h + push; a += v * h; if (a < -STOP) { a = -STOP; v = Math.abs(v) * 0.2 } if (a > STOP) { a = STOP; v = -Math.abs(v) * 0.25 } path.push([a, v]) } }
+  const count = s.$('.right b')
+  m.each((t) => {
+    const k = clamp(t, 0, D) * 240; const i = Math.floor(k); const [p, q] = [path[i], path[i + 1] || path[i]]; const a = lerp(p[0], q[0], k - i); const v = lerp(p[1], q[1], k - i)
+    beam.lean = -a; const r = a * Math.PI / 180
+    hang.forEach(({ g }, j) => { const u = j ? 1 : -1; g.x = u * ARM * Math.cos(r); g.y = PIVOT - u * ARM * Math.sin(r); g.z = 0.02; g.lean = -v * 0.035; g.turn = Math.sin(t * 1.3 + j * 2) * 2.5 })
+    count.textContent = LAND.filter((l) => l <= t).length
+  })
+  s.hit('small lacquered pieces click into a brass pan, one after another', 0.6); s.hit('the ninth piece lands, the beam stands level', 2.1); s.hit('three more clicks, and the chains groan', 3.95); s.hit('the pan goes down heavily and the beam swings', 4.7)
+  s.check('nine against nine: the needle stands on the red mark and the beam is level', 3.6); s.check('the pan with the red ants hangs clearly lower', 6.3)
+
+  // What a piece is worth stands where the beam is not.
+  tl.to('.unit:not(.late)', { opacity: 0, duration: 0.3 }, 3.75); tl.to('.late', { opacity: 1, duration: 0.4 }, 4.75)
+
+  // Dust in the light.
+  m.air({ n: 26, w: 4, h: 5, d: 2.4, z: 0.6, y: 0.2, size: 0.007, fall: -0.05, drift: 0.12, color: '#ffe2b0', glow: 0.7 })
+  m.camera({ far: 13, look: [0, 1.84, 0], turn: 7, up: 11.5 }, { at: 0.3, dur: 2.5 })
+  m.camera({ far: 12.8, look: [-0.05, 1.82, 0], turn: -7, up: 13 }, { at: 3.5, dur: D - 3.5 })
+  m.pin('.left', () => m.where(hang[0].g, [0, -1.25, 0]), { dx: -100, dy: -60 }); m.pin('.right', () => m.where(hang[1].g, [0, -1.25, 0]), { dx: -100, dy: -60 })
+  m.pin('.birds', () => m.where(hang[0].g, [0, -DROP, PAN]), { dx: -160, dy: 36 }); m.pin('.ants', () => m.where(hang[1].g, [0, -DROP, PAN]), { dx: -160, dy: 36 })
+})
+</script>

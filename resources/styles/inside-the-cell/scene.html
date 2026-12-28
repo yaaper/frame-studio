@@ -1,0 +1,83 @@
+<style>
+.frame{background:#2a0a16}
+</style>
+<div class="frame" data-scene="scene-001">
+  <canvas class="wx set"></canvas>
+</div>
+<script>
+RM.scene('scene-001', (s) => {
+  const { tl, D } = s
+  const { lerp, clamp } = s.util
+  const r = s.util.mulberry(12)
+  // One unit is ten nanometres. Colour does not exist at this size, so it is ours: warm for the world, cool for the one who works.
+  const m = s.model('.set', { light: 'dark', blur: 0.3, camera: { look: [0, 1.7, 0], far: 8.6, turn: 38, up: 10, fov: 30 }, sun: { from: [-3, 7, 5], color: '#ffd9ad', power: 1.9, soft: 0.5, reach: 12 }, world: { back: ['#35101f', '#8f3a2a'], horizon: [0.05, 0.95], halo: 0.7, haloAt: 0.62, sky: '#ffb089', soil: '#7a2436', fill: 0.62, fog: 0.032, fogFrom: 9, glow: 0.6, edges: 0.45, colour: 1.08, corners: 0.8, reach: 0.6 } })
+
+  // Soft bodies: round pieces that melt into each other and get one skin.
+  const { melt, limb, egg, sum, skin, body } = m
+
+
+  // ---- the track: 13 strings of beads, 25 nm wide. Two kinds of beads take turns, a pair is 8 nm long ----
+  const PAIR = 0.8; const RING = 1.05; const TAU = 6.283185; const linear = (c) => [1, 3, 5].map((i) => (parseInt(c.slice(i, i + 2), 16) / 255) ** 2.2)
+  const [ONE, TWO] = [linear('#d98667'), linear('#bd5a4a')]
+  // Which bead is next to a point: string, place on the string, kind.
+  const bead = (x, y, z, ds = 0, dn = 0) => { const k = (((Math.round((Math.atan2(z, x) / TAU) * 13) + ds) % 13) + 13) % 13; const w = (k / 13) * TAU; const lift = k * 0.092; const n = Math.round((y - lift) / 0.4) + dn; const d = [x - Math.cos(w) * RING, y - lift - n * 0.4, z - Math.sin(w) * RING]; return { d: Math.hypot(...d) - 0.235, kind: ((n % 2) + 2) % 2 } }
+  const beads = (x, y, z) => { let v = 9; for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) v = melt(v, bead(x, y, z, i, j).d, 0.12); return v + 0.013 * Math.sin(x * 23 + 1) * Math.sin(y * 7.853982 * 3) * Math.sin(z * 21) }
+  const piece = skin('track', beads, [-1.38, -0.045, -1.38], [1.38, 0.85, 1.38], 0.045, (x, y, z) => (bead(x, y, z).kind ? TWO : ONE))
+  const track = (o, pairs) => { const g = m.group(o); for (let i = 0; i < pairs; i++) body(piece, { in: g, y: (i - pairs / 2) * PAIR, turn: 180, color: '#ffffff', rough: 0.6 }); return g }
+  const road = track({ lean: -90, name: 'track' }, 60); const TOP = RING + 0.21
+
+  // ---- the walker: two feet of 7 by 4.5 nm, a neck, a stalk of two strands wound round each other ----
+  const MINT = '#a9ecd9'; const DEEP = '#4fb8a6'
+  const lump = skin('foot', (x, y, z) => sum([egg([0, 0.24, 0], [0.33, 0.24, 0.235]), egg([0.2, 0.17, 0.06], [0.17, 0.15, 0.15]), egg([-0.17, 0.3, -0.05], [0.18, 0.17, 0.16]), egg([0.02, 0.4, 0.05], [0.16, 0.13, 0.14])], 0.08)(x, y, z) + 0.012 * Math.sin(x * 19) * Math.sin(y * 21 + 1) * Math.sin(z * 20), [-0.45, -0.1, -0.35], [0.45, 0.65, 0.35], 0.026)
+  const feet = [MINT, DEEP].map((color, i) => { const g = m.group({ name: i ? 'foot-2' : 'foot-1' }); body(lump, { in: g, color, rough: 0.42, glow: 0.12 }); return g })
+  const NECK = 1.02; const rider = m.group({ name: 'walker' })
+  // The stalk is 70 nm long and bends in the middle.
+  const spine = (k) => [-0.9 * k * k - 0.5 * Math.sin(k * Math.PI), 0.1 + 6.2 * k, 0.25 * Math.sin(k * 5)]
+  const strand = (q, k) => { const p = spine(k); const w = q + k * 14.8; return [p[0] + Math.cos(w) * 0.085, p[1], p[2] + Math.sin(w) * 0.085] }
+  const start = [strand(0, 0), strand(Math.PI, 0)]; const fuel = m.ball({ r: 0.06, sides: 14, color: '#ffd45e', glow: 1.7, shadow: false })
+  for (const [q, c] of [[0, MINT], [Math.PI, DEEP]]) m.tube({ in: rider, bend: false, sides: 10, r: 0.075, points: Array.from({ length: 150 }, (_, i) => strand(q, i / 149)), color: c, rough: 0.4, glow: 0.1 })
+  const tail = m.group({ in: rider, x: spine(1)[0], y: spine(1)[1], z: spine(1)[2] }); for (const [x, y, z, q, c] of [[0.18, 0, 0.12, 0.2, MINT], [-0.2, 0.05, -0.08, 0.21, DEEP], [0.02, 0.16, -0.16, 0.18, MINT], [-0.05, 0.12, 0.2, 0.17, DEEP]]) m.ball({ in: tail, x, y, z, r: q, color: c, rough: 0.42, glow: 0.1 })
+  // Two short straps tie the feet to the neck. They are set for every frame.
+  const LINKS = 6; const straps = feet.map((_, i) => ({ bars: Array.from({ length: LINKS }, () => m.cyl({ r: 0.068, h: 1, round: 0, sides: 20, color: i ? DEEP : MINT, rough: 0.42, glow: 0.1 })), knobs: Array.from({ length: LINKS + 1 }, () => m.ball({ r: 0.0705, sides: 20, color: i ? DEEP : MINT, rough: 0.42, glow: 0.1 })) }))
+  const span = (n, a, b) => { const d = b.map((v, i) => v - a[i]); const l = Math.hypot(...d); Object.assign(n, { x: a[0], y: a[1], z: a[2], sy: l, turn: Math.atan2(d[0], d[2]) * 57.2958, tip: Math.acos(clamp(d[1] / l, -1, 1)) * 57.2958 }) }
+
+  // ---- the load: a bubble of 80 nm, its skin made of two layers, full of cargo ----
+  const load = m.group({ in: tail, y: 4.1, name: 'load' }); const RL = 4
+  for (let i = 0; i < 74; i++) { const p = [r() - 0.5, r() - 0.5, r() - 0.5]; const l = Math.hypot(...p) || 1; const q = 2.95 * Math.cbrt(r()); m.ball({ in: load, x: p[0] / l * q, y: p[1] / l * q, z: p[2] / l * q, r: 0.42 + r() * 0.3, sides: 18, color: ['#ff9d5c', '#f06a4a', '#ffc27a', '#d9486a'][i % 4], rough: 0.45, glow: 0.22 }) }
+  m.ball({ in: load, r: RL - 0.45, sides: 64, stuff: 'shell', color: '#ff9a52', clear: 0.28, glow: 1.3 }); m.ball({ in: load, r: RL, sides: 72, stuff: 'shell', color: '#ffbe6e', clear: 0.36, glow: 1.7 })
+  for (let i = 0; i < 26; i++) { const a = r() * 6.283; const b = Math.acos(2 * r() - 1); const n = [Math.sin(b) * Math.cos(a), Math.cos(b), Math.sin(b) * Math.sin(a)]; if (n[1] < -0.86) continue; for (const [q, w] of [[RL - 0.05, 0.3], [RL + 0.22, 0.22]]) m.ball({ in: load, x: n[0] * q, y: n[1] * q, z: n[2] * q, r: w * (0.8 + r() * 0.4), sides: 14, color: i % 3 ? '#e07a8a' : '#c9577f', rough: 0.5 }) }
+
+  // ---- walking: the foot behind swings past the one in front, 16 nm, so that the whole goes on by 8 ----
+  const PACE = 0.44; const SPEED = PAIR / PACE
+  const step = (t) => { const n = Math.floor(t / PACE); const k = clamp((t / PACE - n) / 0.72); const e = k < 0.5 ? 4 * k ** 3 : 1 - (2 - 2 * k) ** 3 / 2; return { n, e, high: Math.sin(Math.PI * e) } }
+  // The walker stays in the middle, the track runs away under it.
+  m.each((t) => {
+    const { n, e, high } = step(t + 0.2); const base = n * PAIR - SPEED * (t + 0.2) - PAIR * 0.6; const mover = n % 2; road.x = 6.4 - SPEED * (t + 0.2) - PAIR * 0.6 + 0.4
+    const front = [base + PAIR, TOP, 0]; const move = [base - 0 + 2 * PAIR * e, TOP + 0.42 * high, (mover ? -1 : 1) * 0.42 * high]
+    Object.assign(feet[mover], { x: move[0], y: move[1], z: move[2], lean: 26 * high * (e < 0.5 ? 1 : -0.5) }); Object.assign(feet[1 - mover], { x: front[0], y: front[1], z: front[2], lean: 0 })
+    const mid = base + PAIR * (0.5 + e); const neck = [mid, TOP + NECK + 0.1 * high, 0]
+    Object.assign(rider, { x: neck[0], y: neck[1], z: neck[2], lean: 5 * Math.sin(t * 1.9) + 3 * high, turn: 8 * Math.sin(t * 1.1) }); tail.lean = -rider.lean * 0.6; load.turn = t * 5
+    feet.forEach((f, i) => { const a = m.where(f, [-0.08, 0.46, 0]); const c = m.where(rider, start[i]); const b = [(a[0] + c[0]) / 2 + 0.16, a[1] + (c[1] - a[1]) * 0.42, (a[2] + c[2]) / 2 + (i ? -0.1 : 0.1)]; const at = (k) => a.map((v, j) => (1 - k) ** 2 * v + 2 * k * (1 - k) * b[j] + k * k * c[j]); for (let q = 0; q <= LINKS; q++) { const u = at(q / LINKS); Object.assign(straps[i].knobs[q], { x: u[0], y: u[1], z: u[2] }); if (q) span(straps[i].bars[q - 1], at((q - 1) / LINKS), u) } })
+    // One grain of fuel for each step: it settles on the foot in front, and that lets the other one go.
+    const wait = clamp(((t + 0.2) / PACE - n - 0.5) / 0.5); const gone = clamp(((t + 0.2) / PACE - n) / 0.3); const to = [front[0] + 0.24, TOP + 0.4, 0.2]
+    const next = [move[0] + 0.24, TOP + 0.4, 0.2]; const h = 1 - wait * wait * (3 - 2 * wait); if (wait > 0) Object.assign(fuel, { x: next[0] + h * 0.9, y: next[1] + h * 0.8, z: next[2] + h * 0.9, grow: Math.min(1, wait * 4), glow: 1.7 }); else Object.assign(fuel, { x: to[0], y: to[1], z: to[2], grow: 1 - gone, glow: 1.7 + 3 * (1 - gone) })
+  })
+
+  // ---- the crowd: other proteins, other tracks, a wall of skin far behind. Everything drifts, nothing stands still ----
+  const kinds = [0, 1, 2].map((q) => skin(`crowd ${q}`, (x, y, z) => sum([egg([0, 0, 0], [0.55, 0.42, 0.45]), egg([0.35, 0.25 - q * 0.2, 0.1], [0.38, 0.34, 0.3]), egg([-0.3, -0.2 + q * 0.22, -0.12], [0.36, 0.3, 0.36])], 0.3)(x, y, z) + 0.022 * Math.sin(x * 9 + q) * Math.sin(y * 9.5) * Math.sin(z * 9), [-0.85, -0.8, -0.75], [0.95, 0.8, 0.75], 0.05))
+  const crowd = []
+  for (let i = 0; i < 80; i++) { const near = i < 7; const z = near ? 3.5 + r() * 5 : -5 - r() ** 0.8 * 26; const wide = 3 + Math.abs(z) * 0.42; const o = { x: (r() * 2 - 1) * wide * (near ? 0.8 : 1), y: near ? -2 + r() * 12 : -5 + r() * 22, z, grow: 0.35 + r() ** 2 * (near ? 0.5 : 1.7), turn: r() * 360, tip: r() * 360, color: ['#a8392f', '#8f2438', '#c25a34', '#74203f', '#b8443a'][i % 5], rough: 0.6, shadow: false }; crowd.push({ n: body(kinds[i % 3], o), o, a: r() * 6.28, v: 0.35 + r() * 0.5 }) }
+  for (const [x, y, z, lean, turn] of [[-4, 9, -17, -64, 20], [6, 3.5, -22, -100, -12], [0, 16, -26, -84, 30]]) m.cyl({ x, y, z, r: 1.25, h: 60, lean, turn, pivot: [0, 30, 0], color: '#a8483c', rough: 0.7, shadow: false })
+  // A power station of the cell, far larger than all of this. Only its back is in the picture.
+  const back = m.group({ x: 2, y: -17.5, z: -7, lean: 97, turn: 14, name: 'mitochondrion' }); m.bar({ in: back, y: -28, r: 13.6, h: 56, sides: 96, color: '#8a2a3a', rough: 0.42, shadow: false })
+  for (let i = 0; i < 90; i++) { const w = r() * 1.1; body(kinds[i % 3], { in: back, x: Math.cos(w) * 13.6, z: Math.sin(w) * 13.6 * (r() < 0.5 ? 1 : -1), y: -16 + r() * 32, grow: 0.5 + r() * 0.7, turn: r() * 360, tip: r() * 360, color: ['#b84a42', '#a23650', '#cf7048'][i % 3], rough: 0.5, shadow: false }) }
+  m.each((t) => { for (const c of crowd) { c.n.x = c.o.x + 0.22 * Math.sin(t * c.v * 2.1 + c.a) - t * SPEED * 0.25; c.n.y = c.o.y + 0.22 * Math.sin(t * c.v * 1.7 + c.a * 2); c.n.turn = c.o.turn + t * 14 * c.v } })
+
+  m.camera({ look: [0, 1.75, 0], far: 7.8, turn: 30 }, { at: 0, dur: 3.3, ease: 'sine.inOut' })
+  m.camera({ look: [-0.6, 5.9, 0], far: 47, turn: 26, up: 6 }, { at: 3.45, dur: 1.65, ease: 'power2.inOut' })
+  m.camera({ look: [-0.6, 5.9, 0], far: 45, turn: 21 }, { at: 5.1, dur: D - 5.1, ease: 'sine.out' })
+  tl.to(m.world, { fogFrom: 44, fog: 0.03, duration: 1.7, ease: 'power2.inOut' }, 3.5); tl.to(m.cam, { blur: 0.2, duration: 1.7 }, 3.5)
+  s.hit('a soft wet foot sets down', 0.56); s.hit('another soft step', 1.0); s.hit('a deep slow rush as everything becomes large', 3.7)
+  s.check('one foot stands on the track while the other swings past it', 1.3); s.check('the small walker stands under a load many times its size', 6)
+})
+</script>

@@ -53,7 +53,7 @@ R is the near arm and leg, L the far one.
 ## Camera and depth
 
 Give SVG groups or HTML layers `data-depth`. 0 never moves, 1 moves fully, above 1 is foreground.
-`s.camera({ zoom: 1.15, x: 40, y: 80 }, { at, dur, ease })`. `x, y` pan toward that offset in px. `shake: 6` for impact, back to 0 after.
+`s.camera({ zoom: 1.15, x: 40, y: 80 }, { at, dur, ease })`. `x, y` pan toward that offset, in px of the unzoomed picture. `shake: 6` for impact, back to 0 after.
 Oversize layers by 200 px on each side so edges never show.
 
 ## Text

@@ -1,0 +1,146 @@
+<style>
+.frame{background:#07384a}
+.big{position:absolute;left:0;right:0;top:1636px;margin:0;text-align:center;font:800 190px/1 "Reel Text";color:#fff1dc;letter-spacing:-.025em;font-variant-numeric:tabular-nums;white-space:nowrap}
+.big i{font-style:normal;font-weight:600;font-size:.42em;letter-spacing:-.01em;margin-left:.2em;color:#8fc3cc}
+.day{position:absolute;left:0;top:0;margin:0;width:420px;white-space:nowrap;text-align:center;font:800 58px/1 "Reel Text";color:#ffd23c;letter-spacing:-.01em}
+.stamp{position:absolute;left:0;top:0;width:10px;height:10px;opacity:0}
+</style>
+<div class="frame" data-scene="scene-001">
+  <canvas class="wx crowd"></canvas>
+  <canvas class="stamp" width="1000" height="1000"></canvas>
+  <p class="day a" data-el="day-1"></p>
+  <p class="day b" data-el="day-2"></p>
+  <p class="big pairs" data-el="pairs" data-plain><b>253</b><i>pairs</i></p>
+  <p class="big rooms" data-el="rooms" data-plain><b>51</b><i>of 100 rooms</i></p>
+</div>
+<script>
+RM.scene('scene-001', (s) => {
+  const { tl } = s
+  const { lerp, clamp, mulberry } = s.util
+  const PI = Math.PI
+  const ease = (a, b, t) => { const q = clamp((t - a) / (b - a), 0, 1); return q * q * (3 - 2 * q) }
+  const out = (a, b, t) => 1 - (1 - clamp((t - a) / (b - a), 0, 1)) ** 3
+  const GROUND = '#07384a'; const SHADE = '#042836'; const FLOOR = '#0b4a5f'; const HOT = '#f0492e'; const LIT = '#ffd23c'
+  const SHIRTS = ['#fff1dc', '#fff1dc', '#fff1dc', '#ffb59e', '#ff9d8c', '#7fdcd2', '#4fb9d6']
+  const SKIN = ['#f0c19c', '#c98d68', '#8a5636', '#e3aa80']
+  const HAIR = ['#2a1a14', '#5a3420', '#1b181b', '#a5672f', '#3d261c', '#d9a24e']
+
+  // ---- an honest hundred rooms: 23 birthdays each, drawn by lot ------------------------------------------
+  const N = 23; const ROOMS = 100; const ME = 44
+  const draw = (seed) => { const r = mulberry(seed); return Array.from({ length: ROOMS }, () => Array.from({ length: N }, () => Math.floor(r() * 365))) }
+  const same = (l) => { const p = []; for (let i = 0; i < N; i++) for (let j = 0; j < i; j++) if (l[i] === l[j]) p.push([j, i]); return p }
+  let seed = 1; let days; let pairs
+  for (;; seed++) { days = draw(seed); pairs = days.map(same); if (pairs.filter((p) => p.length).length === 51 && pairs[ME].length === 1) break }
+  const date = (d) => { const M = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]; let i = 0; while (d >= M[i]) d -= M[i++]; return `${d + 1} ${['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'][i]}` }
+
+  // ---- where they stand -------------------------------------------------------------------------------------
+  // First as a number, seen from high above. The digits are thick strokes, filled with people.
+  const arc = (x, y, rx, ry, a, b, n = 26) => Array.from({ length: n + 1 }, (_, i) => { const q = ((a + ((b - a) * i) / n) * PI) / 180; return [x + Math.cos(q) * rx, y + Math.sin(q) * ry] })
+  const two = [...arc(280, 520, 152, 200, -168, 28), [385, 690], [135, 1330], [462, 1330]]
+  const three = [...arc(785, 545, 148, 225, -160, 76), ...arc(780, 1075, 165, 262, -78, 158)]
+  const off = (p, l) => { let b = 1e9; for (let i = 0; i + 1 < l.length; i++) { const [a, c] = [l[i], l[i + 1]]; const [dx, dy] = [c[0] - a[0], c[1] - a[1]]; const u = clamp(((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / (dx * dx + dy * dy || 1), 0, 1); b = Math.min(b, Math.hypot(p[0] - a[0] - dx * u, p[1] - a[1] - dy * u)) } return b }
+  const TOTAL = N * ROOMS; const rnd = mulberry(5)
+  const fill = (pitch) => { const r = mulberry(9); const l = []; for (let y = 200, k = 0; y < 1440; y += pitch * 0.87, k++) for (let x = 20 + (k % 2) * pitch * 0.5; x < 1070; x += pitch) { const p = [x, y]; if (Math.min(off(p, two), off(p, three)) < 82) l.push([x + (r() - 0.5) * pitch * 0.35, y + (r() - 0.5) * pitch * 0.35]) } return l }
+  let pitch = 28; let start = fill(pitch); while (start.length < TOTAL) { pitch -= 0.1; start = fill(pitch) }
+  while (start.length > TOTAL) start.splice(Math.floor(rnd() * start.length), 1)
+  // Then in rooms, ten rows of ten. Everybody goes to a room that is near.
+  const COL = 102; const ROW = 126; const RING = 41
+  const room = (i) => [540 + ((i % 10) - 4.5) * COL, 212 + Math.floor(i / 10) * ROW]
+  const people = []
+  const byY = start.slice().sort((a, b) => a[1] - b[1])
+  for (let j = 0; j < 10; j++) {
+    const row = byY.slice(j * 230, j * 230 + 230).sort((a, b) => a[0] - b[0])
+    for (let i = 0; i < 10; i++) {
+      const k = j * 10 + i; const c = room(k); const mine = row.slice(i * 23, i * 23 + 23)
+      const mid = mine.reduce((q, p) => [q[0] + p[0] / 23, q[1] + p[1] / 23], [0, 0]); mine.sort((a, b) => Math.atan2(a[1] - mid[1], a[0] - mid[0]) - Math.atan2(b[1] - mid[1], b[0] - mid[0]))
+      mine.forEach((p, q) => { const a = -PI + ((q + 0.5) / N) * 2 * PI; people.push({ k, q, a, from: p, to: [c[0] + Math.cos(a) * RING, c[1] + Math.sin(a) * RING], go: 0.5 + rnd() * 0.35, len: 1.0 + rnd() * 0.35, r1: rnd(), r2: rnd(), shirt: SHIRTS[Math.floor(rnd() * SHIRTS.length)], skin: SKIN[Math.floor(rnd() * SKIN.length)], hair: HAIR[Math.floor(rnd() * HAIR.length)], hit: false }) })
+    }
+  }
+  // Who shares a birthday in room k, by place on the ring. In our room they stand far apart, so that both can be seen.
+  const seat = pairs.map((l, k) => (k === ME ? [[6, 18]] : l))
+  for (let k = 0; k < ROOMS; k++) for (const p of seat[k]) for (const q of p) people[k * N + q].hit = true
+  const spot = (q, c = [0, 0], r = RING) => { const a = -PI + ((q + 0.5) / N) * 2 * PI; return [c[0] + Math.cos(a) * r, c[1] + Math.sin(a) * r] }
+  s.$('.day.a').textContent = s.$('.day.b').textContent = date(days[ME][pairs[ME][0][0]])
+
+  // All 253 lines of a room, drawn once and used for the small ones.
+  const st = s.$('.stamp').getContext('2d'); st.translate(500, 500); st.scale(10, 10); st.strokeStyle = '#fff1dc'; st.lineWidth = 0.16; st.globalAlpha = 0.5
+  for (let i = 0; i < N; i++) for (let j = 0; j < i; j++) { const [a, b] = [spot(i), spot(j)]; st.beginPath(); st.moveTo(...a); st.lineTo(...b); st.stroke() }
+
+  // ---- when -----------------------------------------------------------------------------------------------------
+  const LINES = [1.95, 3.05]; const FOUND = 3.35; const BACK = [4.15, 5.35]
+  const hotAt = people.length ? Array.from({ length: ROOMS }, (_, k) => { const [a, b] = [room(k), room(ME)]; return k === ME ? FOUND : 4.75 + Math.hypot(a[0] - b[0], a[1] - b[1]) / 900 + mulberry(k + 3)() * 0.35 }) : []
+  const see = (t) => { const i = ease(0.55, 1.85, t); const o = ease(BACK[0], BACK[1], t); const v = i * (1 - o); const z = Math.exp(Math.log(10.2) * v) * (1 + 0.03 * ease(1.9, 4.1, t) * (1 - o)); const c = room(ME); const w = i < 1 && o === 0 ? i : 1 - o
+    // Where the middle of our room is in the picture.
+    return { z, x: lerp(c[0], 540, w), y: lerp(c[1], 770, w), c } }
+
+  s.canvas(s.$('.crowd'), (g, t, W, H) => {
+    g.setTransform(W / 1080, 0, 0, H / 1920, 0, 0); g.fillStyle = GROUND; g.fillRect(0, 0, 1080, 1920)
+    const v = see(t); const X = (x) => (x - v.c[0]) * v.z + v.x; const Y = (y) => (y - v.c[1]) * v.z + v.y
+    // The floors of the rooms, and what turns red.
+    // Close to our room the others are out of sight.
+    const others = 1 - ease(5, 9, v.z); const floor = ease(1.1, 1.9, t)
+    for (let k = 0; k < ROOMS; k++) {
+      const c = room(k); const [x, y, r] = [X(c[0]), Y(c[1]), 47.5 * v.z]; const seen = k === ME ? 1 : others; if (seen < 0.01) continue; if (x + r < 0 || x - r > 1080 || y + r < 0 || y - r > 1920) continue
+      g.globalAlpha = floor * seen; g.fillStyle = FLOOR; g.beginPath(); g.arc(x, y, r * (0.7 + 0.3 * floor), 0, 7); g.fill(); g.globalAlpha = 1
+      const hot = seat[k].length ? out(hotAt[k], hotAt[k] + (k === ME ? 0.55 : 0.3), t) : 0
+      if (hot > 0) { g.save(); g.beginPath(); g.arc(x, y, r, 0, 7); g.clip(); g.fillStyle = HOT; for (const q of seat[k][0]) { const p = spot(q, c); g.beginPath(); g.arc(X(p[0]), Y(p[1]), r * 2.02 * hot, 0, 7); g.fill() } g.restore() }
+      // The lines between all of them.
+      if (k !== ME) { const web = ease(BACK[0], BACK[1], t); if (web > 0) { g.globalAlpha = web * seen * (hot > 0 ? 0.75 : 0.5); g.drawImage(s.$('.stamp'), x - 50 * v.z, y - 50 * v.z, 100 * v.z, 100 * v.z); g.globalAlpha = 1 } }
+      else {
+        const all = clamp((t - LINES[0]) / (LINES[1] - LINES[0]), 0, 1) * 253; const dim = 1 - 0.55 * out(FOUND, FOUND + 0.3, t)
+        g.strokeStyle = '#fff1dc'; g.lineWidth = Math.max(0.16 * v.z * 1.25, 0.3); let n = 0
+        for (let i = 1; i < N; i++) for (let j = 0; j < i; j++, n++) { const u = clamp((all - n) / 9, 0, 1); if (u <= 0) continue; const [a, b] = [spot(i, c), spot(j, c)]; g.globalAlpha = 0.62 * dim; g.beginPath(); g.moveTo(X(a[0]), Y(a[1])); g.lineTo(X(lerp(a[0], b[0], u)), Y(lerp(a[1], b[1], u))); g.stroke() }
+        g.globalAlpha = 1
+      }
+      if (hot > 0) { g.strokeStyle = LIT; g.lineCap = 'round'; g.lineWidth = (k === ME ? lerp(1.5, 2.6, ease(BACK[0], BACK[1], t)) : 2.6) * v.z * hot; for (const [i, j] of seat[k]) { const [a, b] = [spot(i, c), spot(j, c)]; g.beginPath(); g.moveTo(X(a[0]), Y(a[1])); g.lineTo(X(b[0]), Y(b[1])); g.stroke() } }
+    }
+    // The people. Seen from above: shoulders, a head, two feet when they walk.
+    const size = lerp(pitch * 0.43, 3.9, ease(0.6, 1.8, t))
+    const list = []
+    for (const p of people) {
+      if (p.k !== ME && others < 0.01) continue
+      const u = ease(p.go, p.go + p.len, t); const w = u * (1 - u) * 4
+      const [dx, dy] = [p.to[0] - p.from[0], p.to[1] - p.from[1]]; const far = Math.hypot(dx, dy) || 1; const step = (far * u) / 7 + p.r1 * 6
+      const calm = 0.05 * size; const wob = Math.sin(step * PI) * 0.16 * size * Math.min(1, w * 2)
+      const x = X(p.from[0] + dx * u - (dy / far) * (wob + Math.sin(u * PI) * far * 0.1 * (p.r2 - 0.5)) + Math.sin(t * (1.6 + p.r1) + p.r2 * 40) * calm); const y = Y(p.from[1] + dy * u + (dx / far) * wob + Math.cos(t * (1.3 + p.r2) + p.r1 * 40) * calm)
+      const hot = p.hit ? out(hotAt[p.k], hotAt[p.k] + 0.3, t) : 0; const pop = p.hit ? Math.max(0, 1 - Math.abs(t - hotAt[p.k] - 0.16) / 0.18) : 0
+      const r = size * v.z * (1 + hot * 0.22 + pop * 0.3); if (x < -r * 2 || x > 1080 + r * 2 || y < -r * 2 || y > 1920 + r * 2) continue
+      // They look where they go, then into the middle of the ring.
+      const idle = p.r1 * 6.28 + Math.sin(t * 0.9 + p.r2 * 20) * 0.5; const way = Math.atan2(dy, dx); const mid = p.a + PI + Math.sin(t * 1.4 + p.r1 * 30) * 0.12
+      const turn = u <= 0.02 ? idle : u < 0.9 ? way : way + Math.atan2(Math.sin(mid - way), Math.cos(mid - way)) * ease(0.9, 1, u)
+      list.push([x, y, p.k === ME ? r : r * others, turn, hot, p, w, step])
+    }
+    g.fillStyle = SHADE; g.globalAlpha = 0.75; g.beginPath(); for (const [x, y, r] of list) { g.moveTo(x + r * 1.35, y + r * 0.5); g.arc(x + r * 0.4, y + r * 0.5, r * 0.95, 0, 7) } g.fill(); g.globalAlpha = 1
+    for (const [x, y, r, turn, hot, p, w, step] of list) {
+      const shirt = hot > 0.5 ? LIT : p.shirt
+      // From far away a person is a dot. Closer, the dot turns into shoulders and a head.
+      const k = ease(14, 23, r)
+      if (k <= 0) { g.fillStyle = shirt; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); continue }
+      g.save(); g.translate(x, y); g.rotate(turn)
+      if (w > 0.05) { g.fillStyle = '#16232b'; for (const q of [-1, 1]) { g.beginPath(); g.ellipse(Math.sin(step * PI) * q * r * 0.62 * Math.min(1, w * 2) * k, q * r * 0.34, r * 0.34, r * 0.2, 0, 0, 7); g.fill() } }
+      g.strokeStyle = shirt; g.lineCap = 'round'; g.lineWidth = r * 0.34 * k
+      for (const q of [-1, 1]) { const f = (w > 0.05 ? Math.sin(step * PI) * -q * 0.4 * Math.min(1, w * 2) : 0.34) * k; g.beginPath(); g.moveTo(0, q * r * 0.8); g.lineTo(r * f, q * r * 0.86); g.stroke(); g.fillStyle = p.skin; g.beginPath(); g.arc(r * (f + 0.16), q * r * 0.85, r * 0.15 * k, 0, 7); g.fill() }
+      g.fillStyle = shirt; g.beginPath(); g.ellipse(-r * 0.02, 0, r * lerp(1, 0.4, k), r * 0.98, 0, 0, 7); g.fill()
+      g.fillStyle = p.skin; g.beginPath(); g.ellipse(r * 0.17, 0, r * 0.47 * k, r * 0.44 * k, 0, 0, 7); g.fill()
+      g.fillStyle = p.hair; g.beginPath(); g.ellipse(r * 0.04, 0, r * 0.5 * k, r * 0.5 * k, 0, 0, 7); g.fill()
+      g.restore()
+    }
+    // While the crowd walks through the words, it is dimmed there.
+    const calm = ease(0.3, 0.6, t) * (1 - ease(1.5, 1.8, t))
+    if (calm > 0) { const q = g.createLinearGradient(0, 1370, 0, 1630); for (const [o, a] of [[0, 0], [0.28, 0.86], [0.72, 0.86], [1, 0]]) q.addColorStop(o, `rgba(7,56,74,${a * calm})`); g.fillStyle = q; g.fillRect(0, 1370, 1080, 260) }
+    // The dates go with the two.
+    for (const [q, cls] of [[seat[ME][0][0], '.day.a'], [seat[ME][0][1], '.day.b']]) { const p = spot(q, v.c, 54.5); const el = s.$(cls); el.style.translate = `${(X(p[0]) - 210).toFixed(1)}px ${(Y(p[1]) - 29).toFixed(1)}px`; el.style.opacity = (out(FOUND + 0.1, FOUND + 0.35, t) * (1 - ease(BACK[0] - 0.05, BACK[0] + 0.2, t))).toFixed(3) }
+    s.$('.pairs b').textContent = String(Math.round(clamp((t - LINES[0]) / (LINES[1] - LINES[0]), 0, 1) * 253))
+    let n = 0; for (let k = 0; k < ROOMS; k++) if (seat[k].length && t >= hotAt[k] + 0.12) n++
+    s.$('.rooms b').textContent = String(n)
+  })
+  tl.fromTo('.pairs', { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.3, ease: 'power3.out' }, LINES[0]); tl.to('.pairs', { opacity: 0, duration: 0.25 }, BACK[0])
+  tl.fromTo('.rooms', { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.35, ease: 'power3.out' }, 4.75)
+  s.hit('hundreds of feet start walking', 0.6)
+  s.hit('threads are drawn between them, quicker and quicker', LINES[0])
+  s.hit('two of them match', FOUND)
+  s.hit('one room after the other lights up', 4.8)
+  s.check('two people on the ring are lit and both have the same date', FOUND + 0.6)
+  s.check('51 of the hundred rooms are red, and the number says so', 6.5)
+})
+</script>

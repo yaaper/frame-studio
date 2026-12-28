@@ -5,6 +5,8 @@ import os from 'node:os'
 import path from 'node:path'
 import { call, launch, plant, root } from '../test/app.ts'
 
+// Video and pictures count colours by different tables. Without this, reds get dark.
+const colours = 'in_color_matrix=bt709:in_range=tv:out_color_matrix=bt601'
 const home = fs.mkdtempSync(path.join(os.tmpdir(), 'reel-looks-'))
 const all = {
   'living-scrapbook': [7.4, 5.2, [[0.2, 2.6, 'The ticket says the suitcase is here.'], [3.4, 2.6, 'So where is it?']]],
@@ -34,6 +36,16 @@ const all = {
   'metro-map': [6.8, 6.1, [[0.2, 2.1, "I had my whole line planned."], [4.3, 2.4, "Everything I love is on the wrong train."]]],
   'paper-globe': [6.8, 6.3, [[0.3, 2.5, "This T-shirt began in a field."], [4.6, 2.1, "33,000 km later, it came home."]]],
   flyover: [6.8, 4.5, [[0.2, 2.3, "In 1875 a man swam to France."], [4.2, 2.4, "The tide made it almost twice as far."]]],
+  'data-skyline': [6.8, 5.8, [[0.25, 2.2, "Five months in Mumbai: eight millimetres of rain."], [3.5, 2.9, "Then the monsoon comes."]]],
+  scales: [6.8, 5.9, [[0.2, 2.5, "Every wild bird and mammal on Earth."], [3.7, 2.8, "And every ant."]]],
+  'pipes-and-flow': [6.8, 3.7, [[0.25, 2.3, "My salary comes in on the first."], [4.7, 2, "One leak I never looked at."]]],
+  'number-race': [7, 6.8, [[1.65, 1.6, "The slower ones start earlier."], [3.4, 1.7, "The cheetah needs 5.95 seconds."]]],
+  'dot-crowd': [7, 6.6, [[0.15, 1.7, "23 people in one room."], [2, 2, "Do two share a birthday?"]]],
+  'big-and-small': [7, 6.85, [[3.75, 1.3, "Nothing alive is taller."], [5.8, 1.2, "And this fell from the sky."]]],
+  'exploded-view': [7, 2.6, [[0.7, 2.1, "All this for one click."], [3.85, 1, "None of it writes without this."]]],
+  blueprint: [7, 6.6, [[0.2, 2.2, "The plan was perfect."], [3, 1.35, "Except for one sum."], [5, 2, "It ends under the guard's chair."]]],
+  'glass-body': [7, 2.8, [[0.15, 1.2, "It is quiet. Then a door slams."], [4.75, 2.1, "It was only the wind. Your heart doesn't know that yet."]]],
+  'inside-the-cell': [7, 5.6, [[0.2, 2, "Two feet. Eight nanometres a step."], [2.4, 1.7, "In you it takes a hundred a second."], [4.8, 2, "And look what it is carrying."]]],
   'ink-line': [6, 4.6, []], silhouette: [6.5, 4.4, []], 'kinetic-type': [7, 6.4, []]
 } as Record<string, [number, number, [number, number, string][]]>
 // Name some looks to redraw only those.
@@ -59,10 +71,10 @@ for (const [s, [, at]] of Object.entries(looks)) {
   const r = await page.evaluate(() => (window as any).last)
   if (!r.file) throw new Error(r.error)
   const out = path.join(root, 'resources/styles', s)
-  execFileSync('ffmpeg', ['-v', 'error', '-y', '-i', r.file, '-an', '-vf', 'fps=20,scale=432:-2:flags=lanczos', '-c:v', 'libwebp_anim', '-q:v', '58', '-compression_level', '4', '-loop', '0', path.join(out, 'preview.webp')])
+  execFileSync('ffmpeg', ['-v', 'error', '-y', '-i', r.file, '-an', '-vf', `fps=20,scale=432:-2:flags=lanczos:${colours}:out_range=tv,format=yuv420p`, '-c:v', 'libwebp_anim', '-q:v', '58', '-compression_level', '4', '-loop', '0', path.join(out, 'preview.webp')])
   execFileSync('ffmpeg', ['-v', 'error', '-y', '-i', r.file, '-vn', '-c:a', 'libmp3lame', '-b:a', '96k', '-ar', '44100', path.join(out, 'preview.mp3')])
-  execFileSync('ffmpeg', ['-v', 'error', '-y', '-ss', String(at), '-i', r.file, '-frames:v', '1', '-vf', 'scale=102:-2:flags=area', '-q:v', '3', path.join(out, 'thumb.jpg')])
-  execFileSync('ffmpeg', ['-v', 'error', '-y', '-ss', String(at), '-i', r.file, '-frames:v', '1', '-vf', 'scale=540:-2', '-q:v', '3', path.join(out, 'poster.jpg')])
+  execFileSync('ffmpeg', ['-v', 'error', '-y', '-ss', String(at), '-i', r.file, '-frames:v', '1', '-vf', `scale=102:-2:flags=area:${colours}:out_range=pc`, '-q:v', '3', path.join(out, 'thumb.jpg')])
+  execFileSync('ffmpeg', ['-v', 'error', '-y', '-ss', String(at), '-i', r.file, '-frames:v', '1', '-vf', `scale=540:-2:${colours}:out_range=pc`, '-q:v', '3', path.join(out, 'poster.jpg')])
 }
 await app.close()
 fs.rmSync(home, { recursive: true, force: true })

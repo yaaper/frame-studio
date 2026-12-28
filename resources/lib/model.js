@@ -98,10 +98,10 @@
     const rings = points.map((p, i) => {
       side = unit(sub(side, dir[i].map((v) => v * dot(side, dir[i]))))
       const other = cross(dir[i], side)
-      return Array.from({ length: seg + 1 }, (_, k) => { const a = (k / seg) * Math.PI * 2; const m = [0, 1, 2].map((j) => side[j] * Math.cos(a) + other[j] * Math.sin(a)); return [p.map((v, j) => v + m[j] * r), m, k / seg, i / n] })
+      return Array.from({ length: seg + 1 }, (_, k) => { const a = (k / seg) * Math.PI * 2; const m = [0, 1, 2].map((j) => side[j] * Math.cos(a) + other[j] * Math.sin(a)); return [p.map((v, j) => v + m[j] * r), m, k / seg, i / (closed ? n : n - 1)] })
     })
     for (let i = 0; i + (closed ? 0 : 1) < n; i++) for (let k = 0; k < seg; k++) { const [a, b] = [rings[i], rings[(i + 1) % n]]; quad(put, a[k], a[k + 1], b[k + 1], b[k]) }
-    if (!closed) for (const [ring, d, p] of [[rings[0], dir[0].map((v) => -v), points[0]], [rings[n - 1], dir[n - 1], points[n - 1]]]) for (let k = 0; k < seg; k++) { const [a, b] = d === dir[n - 1] ? [ring[k], ring[k + 1]] : [ring[k + 1], ring[k]]; put(p, d); put(a[0], d); put(b[0], d) }
+    if (!closed) for (const [ring, d, p] of [[rings[0], dir[0].map((v) => -v), points[0]], [rings[n - 1], dir[n - 1], points[n - 1]]]) for (let k = 0; k < seg; k++) { const [a, b] = d === dir[n - 1] ? [ring[k], ring[k + 1]] : [ring[k + 1], ring[k]]; const w = d === dir[n - 1] ? 1 : 0; put(p, d, 0, w); put(a[0], d, 0, w); put(b[0], d, 0, w) }
   })
   const area = (l) => l.reduce((s, p, i) => { const q = l[(i + 1) % l.length]; return s + p[0] * q[1] - q[0] * p[1] }, 0) / 2
   /** Cuts an outline into triangles, ear by ear. */
@@ -168,18 +168,18 @@
   // Without a word about them, pictures are read coarsely. Some graphics chips take that literally, and depth then comes in steps.
   const HEAD = '#version 300 es\nprecision highp float;precision highp int;precision highp sampler2D;precision highp sampler2DShadow;\n'
   const PLACE = `layout(location=0)in vec3 p;layout(location=1)in vec3 n;layout(location=2)in vec2 u;layout(location=3)in vec3 c;
-layout(location=4)in vec4 r0;layout(location=5)in vec4 r1;layout(location=6)in vec4 r2;layout(location=7)in vec4 k;layout(location=8)in vec4 m;layout(location=9)in vec4 x;`
+layout(location=4)in vec4 r0;layout(location=5)in vec4 r1;layout(location=6)in vec4 r2;layout(location=7)in vec4 k;layout(location=8)in vec4 m;layout(location=9)in vec4 x;layout(location=10)in vec4 y;`
   const CLIP = 'uniform vec4 uCut;'
-  const VERT = `${PLACE}uniform mat4 uSee;uniform vec2 uSnap;out vec3 W0,N,L,LN;out vec2 U;out vec4 K,M;flat out vec4 X;
+  const VERT = `${PLACE}uniform mat4 uSee;uniform vec2 uSnap;out vec3 W0,N,L,LN;out vec2 U;out vec4 K,M;flat out vec4 X,Y;
 void main(){vec4 q=vec4(p,1.);vec3 W=vec3(dot(r0,q),dot(r1,q),dot(r2,q));W0=W;vec3 a=vec3(r0.x,r1.x,r2.x),b=vec3(r0.y,r1.y,r2.y),d=vec3(r0.z,r1.z,r2.z);
-N=cross(b,d)*n.x+cross(d,a)*n.y+cross(a,b)*n.z;L=p;LN=n;U=u;K=vec4(k.rgb*c,k.a);M=m;X=x;gl_Position=uSee*vec4(W,1.);
+N=cross(b,d)*n.x+cross(d,a)*n.y+cross(a,b)*n.z;L=p;LN=n;U=u;K=vec4(k.rgb*c,k.a);M=m;X=x;Y=y;gl_Position=uSee*vec4(W,1.);
 if(uSnap.x>0.){vec2 s=gl_Position.xy/gl_Position.w;gl_Position.xy=(floor(s*uSnap*.5+.5)/(uSnap*.5))*gl_Position.w;}}`
   const NOISE = `float h1(float a){return fract(sin(a*91.17)*43758.5453);}float h2(vec2 a){return fract(sin(dot(a,vec2(127.1,311.7)))*43758.5453);}float h3(vec3 a){return fract(sin(dot(a,vec3(127.1,311.7,74.7)))*43758.5453);}
 float n3(vec3 a){vec3 i=floor(a),f=fract(a);f=f*f*(3.-2.*f);return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z);}
 float fb(vec3 a){return n3(a)*.55+n3(a*2.1+7.)*.3+n3(a*4.3+3.)*.15;}
 float ign(vec2 a){return fract(52.9829189*fract(dot(a,vec2(.06711056,.00583715))));}`
   const GROUND = 'uniform vec3 uTop,uLow;uniform vec4 uBack;vec3 back(vec2 s){float a=smoothstep(uBack.x,uBack.y,s.y);vec3 b=mix(uLow,uTop,a);float d=length((s-vec2(.5,uBack.w))*vec2(.8,1.));return b*(1.+uBack.z*(1.-smoothstep(.0,.75,d)));}'
-  const FRAG = `in vec3 W0,N,L,LN;in vec2 U;in vec4 K,M;flat in vec4 X;out vec4 O;
+  const FRAG = `in vec3 W0,N,L,LN;in vec2 U;in vec4 K,M;flat in vec4 X,Y;out vec4 O;
 uniform vec3 uEye,uSunD,uSunC,uSky,uSoil;uniform mat4 uSunM,uSpotM;uniform sampler2DShadow uSunS,uSpotS;uniform vec4 uSoft;uniform vec2 uSize;uniform int uTaps;
 uniform int uLamps;uniform vec4 uLP[8],uLC[8],uLA[8];uniform vec4 uFog;uniform sampler2D uPic;uniform float uHasPic,uFacets,uGloss,uToon;uniform vec3 uCutC,uCutC2,uCutN;uniform int uSpotOn;uniform float uGraze;
 ${CLIP}${NOISE}${GROUND}
@@ -188,7 +188,7 @@ float a=ign(gl_FragCoord.xy)*6.2832,o=0.;c.z-=uGraze*(q.w>1.0001?1./(q.w*q.w):1.
 vec3 room(vec3 r,float ro){float y=r.y;vec3 c=mix(uSoil,uSky,smoothstep(-.35-ro,.35+ro,y));
 float a=smoothstep(.55-ro*.4,.62+ro*.5,1.-abs(r.x*.8+r.z*.35-.45)*1.6)*smoothstep(-.1,.35,y)*(1.-smoothstep(.75,1.,y));float b=smoothstep(.72-ro*.4,.8+ro*.4,1.-abs(r.x+.75)*1.9)*smoothstep(-.3,.1,y);
 return c*1.1+(uSunC*.55+uSky*1.4)*(a*1.1+b*.5)*(1.-ro*.72)*uGloss;}
-void main(){vec3 col=K.rgb;float ro=M.x,me=M.y,gl=M.z;int kind=int(M.w+.5);bool cap=false;vec3 W=W0;
+void main(){vec3 col=K.rgb;float ro=M.x,me=M.y,gl=M.z;int kind=int(M.w+.5);bool cap=false;if(U.y>Y.x-1e-4||U.y<Y.z)discard;vec3 W=W0;
 #ifdef CUT
 if(dot(uCut.xyz,W)>uCut.w)discard;cap=!gl_FrontFacing;
 if(cap){vec3 e=W-uEye;W=uEye+e*(uCut.w-dot(uCut.xyz,uEye))/dot(uCut.xyz,e);}
@@ -209,6 +209,8 @@ else if(kind==10){float w=max(.06,X.w);float i=floor(f.y/w);float o=h1(i+s)*3.;f
 else if(kind==11){float a=n3(L*90.+s),b=fb(L*5.+s);bump=a*.012;col*=.62+.5*b+.3*(a-.5);}
 if(bump!=0.){vec3 dx=dFdx(W0),dy=dFdy(W0);float bx=dFdx(bump),by=dFdy(bump);vec3 r1=cross(dy,n),r2=cross(n,dx);float de=dot(dx,r1);vec3 nb=abs(de)*n-sign(de)*(bx*r1+by*r2);if(dot(nb,nb)>1e-20)n=normalize(nb);}
 if(uHasPic>.5){vec4 t=texture(uPic,U);col*=t.rgb;if(t.a<.5&&K.a>.99)discard;gl*=dot(t.rgb,vec3(.33));if(K.a<=.99)pa=t.a;}
+if(kind==14){float w=U.y*Y.w-Y.y,b=fract(w);float e=smoothstep(.0,.18,b)*(1.-smoothstep(.42,.6,b));col*=mix(.42,1.25,e);gl*=mix(.35,1.3,e);}
+if(kind==13){float nv=min(abs(dot(n,v)),1.),e=pow(1.-nv,1.7);vec3 q=col*(gl*e+.10+.35*max(dot(n,uSunD),0.)*e)+uSunC*pow(max(dot(reflect(-v,n),uSunD),0.),60.)*.35;float mx=max(q.r,max(q.g,q.b)),al=clamp(K.a*(.25+1.9*e),0.,1.);O=vec4(q/(1.+mx),al);return;}
 if(kind==12){float nv=min(abs(dot(n,v)),1.),s=smoothstep(-.25,.5,dot(n,uSunD));float e=pow(1.-nv,2.2)*smoothstep(0.,.42,nv)*s*2.4;vec3 q=col*gl*e;float mx=max(q.r,max(q.g,q.b));O=vec4(q/(1.+mx)/max(.001,min(e,1.)),clamp(e,0.,1.));return;}
 if(cap){n=uCutN;col=(X.x>1.5?uCutC2:uCutC)*(.97+.05*fb(W*30.));ro=.85;me=0.;gl=0.;}
 float a=max(.03,ro*ro),nv=clamp(dot(n,v),.02,1.);vec3 f0=mix(vec3(.04),col,me),dc=col*(1.-me);vec3 o=vec3(0.);
@@ -223,7 +225,7 @@ float mx=max(o.r,max(o.g,o.b));O=vec4(o/(1.+mx),cap?.4:al2*pa);}`
   const DEEP = 'uniform sampler2D uD;uniform vec2 uNF;float far(vec2 s){float z=texture(uD,s).r*2.-1.;return 2.*uNF.x*uNF.y/(uNF.y+uNF.x-z*(uNF.y-uNF.x));}'
   const PROGRAMS = {
     set: [VERT, FRAG], cut: [VERT, `#define CUT\n${FRAG}`],
-    shadow: [`${PLACE}uniform mat4 uSee;out vec3 W;flat out float C;void main(){vec4 q=vec4(p,1.);W=vec3(dot(r0,q),dot(r1,q),dot(r2,q));C=x.x;gl_Position=uSee*vec4(W,1.);}`, `in vec3 W;flat in float C;${CLIP}void main(){if(C>.5&&dot(uCut.xyz,W)>uCut.w)discard;}`],
+    shadow: [`${PLACE}uniform mat4 uSee;out vec3 W;out float T;flat out float C;flat out vec2 Z;void main(){vec4 q=vec4(p,1.);W=vec3(dot(r0,q),dot(r1,q),dot(r2,q));C=x.x;T=u.y;Z=y.xz;gl_Position=uSee*vec4(W,1.);}`, `in vec3 W;in float T;flat in float C;flat in vec2 Z;${CLIP}void main(){if(T>Z.x-1e-4||T<Z.y)discard;if(C>.5&&dot(uCut.xyz,W)>uCut.w)discard;}`],
     back: [FULL, `in vec2 S;out vec4 O;${GROUND}void main(){vec3 o=back(S);O=vec4(o/(1.+max(o.r,max(o.g,o.b))),1.);}`],
     // How much of the sky a point can see, from the depth alone. That is what makes small things sit on the ground.
     corner: [FULL, `in vec2 S;out vec4 O;${DEEP}${NOISE}uniform vec2 uPx,uView;uniform float uReach;
@@ -332,7 +334,7 @@ O=vec4(c,1.);}`]
     g.bindVertexArray(x.v); g.bindBuffer(g.ARRAY_BUFFER, g.createBuffer()); g.bufferData(g.ARRAY_BUFFER, s.data, g.STATIC_DRAW)
     let o = 0
     for (const [i, n] of [[0, 3], [1, 3], [2, 2], [3, 3]]) { g.enableVertexAttribArray(i); g.vertexAttribPointer(i, n, g.FLOAT, false, STRIDE * 4, o * 4); o += n }
-    for (let i = 4; i < 10; i++) { g.enableVertexAttribArray(i); g.vertexAttribDivisor(i, 1) }
+    for (let i = 4; i < 11; i++) { g.enableVertexAttribArray(i); g.vertexAttribDivisor(i, 1) }
     G.shapes.set(s.id, x)
     return x
   }
@@ -350,7 +352,7 @@ O=vec4(c,1.);}`]
   // ---- what things are made of ---------------------------------------------------------------------
   /** Roughness, metal, grain. `grain` picks a pattern in the program. */
   const STUFF = {
-    plain: [0.6, 0, 0], paint: [0.42, 0, 0], plaster: [0.92, 0, 1], wood: [0.55, 0, 2], cloth: [0.95, 0, 3], metal: [0.32, 1, 4], chrome: [0.08, 1, 0], card: [0.9, 0, 5], concrete: [0.9, 0, 6], clay: [0.62, 0, 7], brick: [0.9, 0, 8], tiles: [0.35, 0, 9], planks: [0.55, 0, 10], grass: [1, 0, 11], plastic: [0.28, 0, 0], rubber: [0.8, 0, 0], glass: [0.05, 0, 0], gold: [0.22, 1, 0], skin: [0.6, 0, 0], leather: [0.45, 0, 5], air: [1, 0, 12]
+    plain: [0.6, 0, 0], paint: [0.42, 0, 0], plaster: [0.92, 0, 1], wood: [0.55, 0, 2], cloth: [0.95, 0, 3], metal: [0.32, 1, 4], chrome: [0.08, 1, 0], card: [0.9, 0, 5], concrete: [0.9, 0, 6], clay: [0.62, 0, 7], brick: [0.9, 0, 8], tiles: [0.35, 0, 9], planks: [0.55, 0, 10], grass: [1, 0, 11], plastic: [0.28, 0, 0], rubber: [0.8, 0, 0], glass: [0.05, 0, 0], gold: [0.22, 1, 0], skin: [0.6, 0, 0], leather: [0.45, 0, 5], air: [1, 0, 12], shell: [0.2, 0, 13], stream: [0.35, 0, 14]
   }
   /** Sets of light that work. A scene picks one and changes what it needs. */
   const LIGHT = {
@@ -409,7 +411,8 @@ O=vec4(c,1.);}`]
     const add = (s, given, more) => {
       const o = Object.fromEntries(Object.entries(given).filter(([, v]) => v !== undefined))
       const stuff = o.stuff ? known('stuff', o.stuff, STUFF) : STUFF.plain
-      const n = Object.assign({ x: 0, y: 0, z: 0, turn: 0, tip: 0, lean: 0, grow: 1, sx: 1, sy: 1, sz: 1, color: '#d8d2c4', glow: 0, clear: o.stuff === 'glass' ? 0.12 : 1, rough: stuff[0], metal: stuff[1], show: 1, shadow: o.stuff !== 'glass', cut: false }, more, o, { shape: s, kind: stuff[2], seed: (nodes.length * 7.13 + seed) % 61, along: 0, size: o.size || 0.3 })
+      const n = Object.assign({ x: 0, y: 0, z: 0, turn: 0, tip: 0, lean: 0, grow: 1, sx: 1, sy: 1, sz: 1, color: '#d8d2c4', glow: 0, upto: 1, from: 0, flow: 0, beats: 8, clear: o.stuff === 'glass' ? 0.12 : o.stuff === 'shell' ? 0.4 : 1, rough: stuff[0], metal: stuff[1], show: 1, shadow: !['glass', 'shell'].includes(o.stuff), cut: false }, more, o, { shape: s, kind: stuff[2], seed: (nodes.length * 7.13 + seed) % 61, along: 0, size: o.size || 0.3 })
+      if (o.stuff === 'shell' && o.glow === undefined) n.glow = 1.2
       if (o.along === 'y') n.along = 1; else if (o.along === 'z') n.along = 2
       if (n.in && !n.in.isNode && n.in.node) n.in = n.in.node
       if (n.in && n.in.cut) n.cut = n.in.cut
@@ -471,8 +474,8 @@ O=vec4(c,1.);}`]
       cam, sun, world, tl,
       group: (o = {}) => add(null, Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined))),
       box: (o = {}) => { const [w, h, d] = [o.w ?? 1, o.h ?? 1, o.d ?? 1]; const long = o.along || (h > w && h > d ? 'y' : d > w ? 'z' : 'x'); return add(boxShape(w, h, d, o.round ?? Math.min(0.012, Math.min(w, h, d) * 0.12)), Object.assign({}, o, { along: long })) },
-      cyl: (o = {}) => { const { r = 0.5, h = 1 } = o; const r2 = o.r2 ?? r; const e = Math.min(o.round ?? 0.01, h * 0.3, Math.max(r, r2) * 0.5); return add(turned([[0, 0], [Math.max(0, r - e), 0], [r, Math.min(e, h / 2)], [r2, h - Math.min(e, h / 2)], [Math.max(0, r2 - e), h], [0, h]], o.sides || 40, o.sides && o.sides < 9 ? 1 : 50), Object.assign({ along: 'y' }, o)) },
-      ball: (o = {}) => add(ballShape(o.r ?? 0.5, o.sides || 32), o),
+      cyl: (o = {}) => { const { r = 0.5, h = 1 } = o; const r2 = o.r2 ?? r; const e = Math.min(o.round ?? 0.01, h * 0.3, Math.max(r, r2) * 0.5); return add(turned([[0, 0], [Math.max(0, r - e), 0], [r, Math.min(e, h / 2)], [r2, h - Math.min(e, h / 2)], ...(o.open ? [[r2, h]] : [[Math.max(0, r2 - e), h], [0, h]])], o.sides || 40, o.sides && o.sides < 9 ? 1 : 50), Object.assign({ along: 'y' }, o)) },
+      ball: (o = {}) => (o.paint ? add(globeShape(o.r ?? 0.5, 48, 24), Object.assign({}, o, withPaint(o, 2, 1))) : add(ballShape(o.r ?? 0.5, o.sides || 32), o)),
       bar: (o = {}) => add(barShape(o.r ?? 0.05, o.r2 ?? o.r ?? 0.05, o.h ?? 1, o.sides || 20), Object.assign({ along: 'y' }, o)),
       /** A thing turned on a lathe: vases, lamps, bottles, bells. */
       turned: (o) => add(turned(o.profile, o.sides || 48, o.crease ?? 42), Object.assign({ along: 'y' }, o)),
@@ -552,20 +555,20 @@ O=vec4(c,1.);}`]
       const deep = (x) => { const a = x.a; return Math.hypot(a[12] - V.eye[0], a[13] - V.eye[1], a[14] - V.eye[2]) }
       glass.sort((a, b) => deep(b) - deep(a))
       const runs = [...groups.values(), ...glass.map((x) => [x])]
-      const data = new Float32Array(list.length * 24); let at = 0
+      const data = new Float32Array(list.length * 28); let at = 0
       const batches = runs.map((l) => {
         const first = at
         for (const { n, a, color, tint, bright, clear } of l) {
           let c = light(color || n.color); if (tint) { const t0 = light(tint[0]); c = c.map((v, k) => lerp(v, t0[k], tint[1])) } if (bright != null) c = c.map((v) => v * bright)
-          const o = at * 24
-          data.set([a[0], a[4], a[8], a[12], a[1], a[5], a[9], a[13], a[2], a[6], a[10], a[14], c[0], c[1], c[2], clear, n.rough, n.metal, n.glow, n.kind, n.cut ? (n.cut === 2 ? 2 : 1) : 0, n.seed, n.along, n.size], o)
+          const o = at * 28
+          data.set([a[0], a[4], a[8], a[12], a[1], a[5], a[9], a[13], a[2], a[6], a[10], a[14], c[0], c[1], c[2], clear, n.rough, n.metal, n.glow, n.kind, n.cut ? (n.cut === 2 ? 2 : 1) : 0, n.seed, n.along, n.size, n.upto >= 1 ? 9e9 : n.upto, n.flow, n.from <= 0 ? -9e9 : n.from, n.beats], o)
           at++
         }
         const n = l[0].n
         return { x: gpu(n.shape), first, count: l.length, cut: !!n.cut && !!world.cut, pic: n.picture, clear: l[0].clear < 0.995, some: !l[0].flip && l.some((q) => q.n.shadow !== false) }
       })
       g.bindBuffer(g.ARRAY_BUFFER, G.feed); g.bufferData(g.ARRAY_BUFFER, data, g.DYNAMIC_DRAW)
-      const run = (b) => { g.bindVertexArray(b.x.v); g.bindBuffer(g.ARRAY_BUFFER, G.feed); for (let i = 0; i < 6; i++) g.vertexAttribPointer(4 + i, 4, g.FLOAT, false, 96, b.first * 96 + i * 16); g.drawArraysInstanced(g.TRIANGLES, 0, b.x.count, b.count) }
+      const run = (b) => { g.bindVertexArray(b.x.v); g.bindBuffer(g.ARRAY_BUFFER, G.feed); for (let i = 0; i < 7; i++) g.vertexAttribPointer(4 + i, 4, g.FLOAT, false, 112, b.first * 112 + i * 16); g.drawArraysInstanced(g.TRIANGLES, 0, b.x.count, b.count) }
       const cut = world.cut ? [...unit(world.cut.slice(0, 3)), world.cut[3]] : [0, 1, 0, 1e6]
       const [W, H] = world.pixels ? [world.pixels, Math.round((world.pixels * FH) / FW)] : [Math.round(face.width * L.scale), Math.round(face.height * L.scale)]
       G.out = L.plain && !world.pixels ? [W, H] : [face.width, face.height]

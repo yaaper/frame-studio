@@ -488,6 +488,129 @@
       "light": true
     },
     {
+      "id": "pipes-and-flow",
+      "name": "Pipes and flow",
+      "family": "Cutaways",
+      "blurb": "A system as glass tubes, tanks and taps on a tiled wall. Coloured liquid runs in, collects, runs out, and drips where nobody looks.",
+      "goodFor": "Money, energy, supply chains, information, the body, anything that comes in and goes out",
+      "technique": "Glass and brass on glazed tiles, one bright liquid that is never lost, levels that rise and fall together, taps that turn, one leak",
+      "fonts": [
+        {
+          "family": "Reel Text",
+          "weight": "700"
+        },
+        {
+          "family": "Reel Hand",
+          "weight": "600"
+        }
+      ],
+      "captionFont": "Reel Text",
+      "captionColor": "#173f3b",
+      "captionY": 0.8,
+      "captionLook": "strip",
+      "captionAccent": "#e8541a",
+      "captionSize": 54,
+      "captionCaps": false,
+      "narrated": true,
+      "light": true,
+      "prompt": "My salary comes in on the first and leaves through five taps: rent, food, travel, power, fun. I know every one of them. Then follow the pipe down to the one small leak I never looked at, and show how much has collected under it."
+    },
+    {
+      "id": "exploded-view",
+      "name": "Exploded view",
+      "family": "Cutaways",
+      "blurb": "One thing we all own comes apart in mid-air. Every part hangs in its order, turns once, and goes home with a click.",
+      "goodFor": "Products, machines, what something is made of, what one missing part does",
+      "technique": "Real parts on one axis against a single strong colour, hard studio light, thin labels, a camera that flies along the row",
+      "fonts": [
+        {
+          "family": "Reel Wide",
+          "weight": "700"
+        }
+      ],
+      "captionFont": "Reel Wide",
+      "captionColor": "#ffffff",
+      "captionY": 0.8,
+      "captionLook": "strip",
+      "captionAccent": "#ffe14d",
+      "captionSize": 56,
+      "captionCaps": false,
+      "narrated": true,
+      "light": true,
+      "prompt": "A click pen has been in your hand ten thousand times. Take it apart in the air, name what makes the click, and end on the smallest part, without which nothing in it works."
+    },
+    {
+      "id": "blueprint",
+      "name": "Blueprint",
+      "family": "Cutaways",
+      "blurb": "White lines on blue paper, drawn with ruler and compass while we watch. Then a red pencil finds the mistake.",
+      "goodFor": "Buildings, inventions, plans, escapes, heists, what was meant and what was built",
+      "technique": "Plan and section of the same place, true to one scale, dimensions that add up, folds and pinholes, one red pencil",
+      "fonts": [
+        {
+          "family": "Reel Wide",
+          "weight": "500"
+        }
+      ],
+      "captionFont": "Reel Wide",
+      "captionColor": "#143a70",
+      "captionY": 0.775,
+      "captionLook": "strip",
+      "captionAccent": "#d8402c",
+      "captionSize": 52,
+      "captionCaps": false,
+      "narrated": true,
+      "prompt": "A tunnel from a rented cellar into a vault, and a plan that everybody signed. One sum on it is wrong by two metres. Let the red pencil find it, and show where they came up instead."
+    },
+    {
+      "id": "glass-body",
+      "name": "Glass body",
+      "family": "Cutaways",
+      "blurb": "A person made of glass, standing quite still. Inside, the parts that matter light up, one after the other.",
+      "goodFor": "Health, emotions, food, sleep, sport, what happens in us in one second",
+      "technique": "One seamless skin of glass, organs of the right size in the right place, pulses that run along nerves and vessels",
+      "fonts": [
+        {
+          "family": "Reel Text",
+          "weight": "600"
+        }
+      ],
+      "captionFont": "Reel Text",
+      "captionColor": "#ffffff",
+      "captionY": 0.79,
+      "captionLook": "plain",
+      "captionAccent": "#ffb29a",
+      "captionSize": 58,
+      "captionCaps": false,
+      "narrated": true,
+      "light": true,
+      "prompt": "A door slams behind you. Show what one second does to a body: the nerve that is faster than thought, the heart, the airways, the stomach that has to wait. In the end it was only the wind."
+    },
+    {
+      "id": "inside-the-cell",
+      "name": "Inside the cell",
+      "family": "Cutaways",
+      "blurb": "A warm, crowded world smaller than light can show. Soft shapes drift, membranes shine, and something tiny does heavy work.",
+      "goodFor": "Biology, medicine, viruses, how small things do large work",
+      "technique": "Proteins as soft lumps in their true proportions, membranes one can look through, haze, a shallow lens, slow drifting",
+      "fonts": [
+        {
+          "family": "Reel Text",
+          "weight": "600"
+        }
+      ],
+      "captionFont": "Reel Text",
+      "captionColor": "#fff2dc",
+      "captionY": 0.8,
+      "captionLook": "plain",
+      "captionAccent": "#8fe3cf",
+      "captionSize": 58,
+      "captionCaps": false,
+      "narrated": true,
+      "light": true,
+      "prompt": "Right now, inside every nerve you have, something with two feet is walking. Follow its steps, find out how fast it really goes, and then show what it is pulling."
+    },
+    {
       "id": "war-table",
       "name": "War table",
       "family": "Maps",
@@ -796,6 +919,141 @@
       "narrated": false,
       "prompt": "A calendar app that sorts a full week by itself. Show the mess first as ten coloured blocks, then let them find their place on the phone.",
       "light": true
+    },
+    {
+      "id": "data-skyline",
+      "name": "Data skyline",
+      "family": "Charts",
+      "blurb": "Numbers as the towers of a city by the water at dusk. Every tower is one value, true in height, and it goes up when its number is spoken.",
+      "goodFor": "Money, months and years, budgets, comparisons with one outlier",
+      "technique": "Towers with windows that can be counted, a painted evening sky, water that mirrors it all, a camera that has to pull back",
+      "fonts": [
+        {
+          "family": "Reel Wide",
+          "weight": "700"
+        },
+        {
+          "family": "Reel Text",
+          "weight": "500"
+        }
+      ],
+      "captionFont": "Reel Text",
+      "captionColor": "#fff6e8",
+      "captionY": 0.8,
+      "captionLook": "strip",
+      "captionAccent": "#6fe6e4",
+      "captionSize": 54,
+      "captionCaps": false,
+      "narrated": true,
+      "light": true,
+      "prompt": "Mumbai gets 2,500 mm of rain a year, and nearly all of it in four months. Build the year as twelve towers by the water. Let five months stay empty plots, then let June go up, and July, until the camera has to back away."
+    },
+    {
+      "id": "scales",
+      "name": "Scales",
+      "family": "Charts",
+      "blurb": "One old balance of brass and dark wood in a quiet room. What is compared goes into the pans, and the beam gives its answer with weight.",
+      "goodFor": "Two things against each other, choices, justice, costs and benefits, surprising comparisons",
+      "technique": "A balance that swings by a real calculation, carved pieces that all weigh the same, window light from the side, a needle that shows the balance",
+      "fonts": [
+        {
+          "family": "Reel Serif",
+          "weight": "400"
+        }
+      ],
+      "captionFont": "Reel Serif",
+      "captionColor": "#fff1d8",
+      "captionY": 0.8,
+      "captionLook": "plain",
+      "captionAccent": "#e2563c",
+      "captionSize": 62,
+      "captionCaps": false,
+      "narrated": true,
+      "light": true,
+      "prompt": "All the ants of the world on one side, all wild birds and mammals on the other. Every piece stands for a million tonnes of carbon. Put the ants in one after the other, let the beam stand level at nine, and then add the last three."
+    },
+    {
+      "id": "number-race",
+      "name": "Number race",
+      "family": "Charts",
+      "blurb": "Quantities run against each other on a red track. Every lane fills behind its runner, and the lead changes hands.",
+      "goodFor": "Comparisons, records, rankings, growth over years, who overtakes whom",
+      "technique": "Lanes as bars, runners at their heads, true times and distances, one raised camera that runs along",
+      "fonts": [
+        {
+          "family": "Reel Wide",
+          "weight": "700"
+        },
+        {
+          "family": "Reel Wide",
+          "weight": "900"
+        }
+      ],
+      "captionFont": "Reel Wide",
+      "captionColor": "#ffffff",
+      "captionY": 0.79,
+      "captionLook": "spoken",
+      "captionAccent": "#ffd21f",
+      "captionSize": 58,
+      "captionCaps": false,
+      "narrated": true,
+      "light": true,
+      "prompt": "The fastest man needs 9.58 seconds for 100 metres, the fastest woman 10.49, a cheetah in a zoo 5.95. Give the slower ones a head start and let all three run in real time. Who is first at the line?"
+    },
+    {
+      "id": "dot-crowd",
+      "name": "Dot crowd",
+      "family": "Charts",
+      "blurb": "Every dot is one person, seen from above. They stand about, form a number, and walk to where they belong.",
+      "goodFor": "Statistics about people, chance, elections, health, one in a thousand",
+      "technique": "Thousands of small people on one flat deep colour, numbers made of them, groups that form and light up",
+      "fonts": [
+        {
+          "family": "Reel Text",
+          "weight": "600"
+        },
+        {
+          "family": "Reel Text",
+          "weight": "800"
+        }
+      ],
+      "captionFont": "Reel Text",
+      "captionColor": "#fff1dc",
+      "captionY": 0.78,
+      "captionLook": "words",
+      "captionAccent": "#ffd23c",
+      "captionSize": 60,
+      "captionCaps": false,
+      "narrated": true,
+      "prompt": "23 people are in a room. How likely is it that two of them share a birthday? Show the 253 pairs between them, then a hundred such rooms, and light up those where it happens."
+    },
+    {
+      "id": "big-and-small",
+      "name": "Big and small",
+      "family": "Charts",
+      "blurb": "Things stand side by side at their true size. The camera pulls back, and what was huge becomes small beside the next one.",
+      "goodFor": "Sizes, distances, nature, records, amounts of money as piles",
+      "technique": "True metres on one long yellow ground, low side light, long shadows, one zoom from millimetres to kilometres",
+      "fonts": [
+        {
+          "family": "Reel Poster",
+          "weight": "400"
+        },
+        {
+          "family": "Reel Text",
+          "weight": "700"
+        }
+      ],
+      "captionFont": "Reel Text",
+      "captionColor": "#24170c",
+      "captionY": 0.8,
+      "captionLook": "strip",
+      "captionAccent": "#d9301f",
+      "captionSize": 54,
+      "captionCaps": false,
+      "narrated": true,
+      "light": true,
+      "prompt": "How large was the stone that ended the dinosaurs? Start with an ant of 5 millimetres, pull back to a person, a blue whale of 30 metres and the tallest living tree, 116 metres. Then put the stone beside them, 10 kilometres."
     },
     {
       "id": "cartoon-world",

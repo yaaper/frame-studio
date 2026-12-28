@@ -1,0 +1,25 @@
+{
+  "man": {
+    "outfit": "shirt",
+    "shirt": "#e9e4d6",
+    "sleeve": "#7a4a30",
+    "skin": "#7a4a30",
+    "trousers": "#7a4a30",
+    "shoes": "#ffffff",
+    "hair": "none",
+    "hairColor": "#17110e",
+    "tall": 1.95
+  },
+  "woman": {
+    "outfit": "shirt",
+    "shirt": "#1f56dd",
+    "sleeve": "#a0663f",
+    "skin": "#a0663f",
+    "trousers": "#a0663f",
+    "shoes": "#ffffff",
+    "hair": "none",
+    "hairColor": "#1a120e",
+    "tall": 1.7,
+    "girth": 0.9
+  }
+}

@@ -160,6 +160,32 @@ fn the_earth_is_true_and_people_can_be_made_of_anything() {
     let seen = checks::inspect(&p, &p.scenes[0], &scene, &h.join("earth"));
     assert_eq!((seen.errors, seen.warnings.into_iter().filter(|w| w.contains("wrong:") || w.contains("GL")).collect::<Vec<_>>()), (Vec::<String>::new(), Vec::<String>::new()));
 }
+/// A tube grows along its way, something runs along it, and a skin lets one see what lies inside.
+#[test]
+fn tubes_fill_and_skins_can_be_looked_through() {
+    let _one = ONE.lock().unwrap_or_else(|e| e.into_inner());
+    let h = home();
+    let id = bring("the-3-am-cringe-replay");
+    let p = store::project(&id).unwrap();
+    let scene = r##"<style>.frame{background:#000}</style><div class="frame"><canvas class="wx set"></canvas></div><script>RM.scene("scene-001",(s)=>{
+        const m = s.model('.set', { light: 'studio', blur: 0, camera: { look: [0, 1, 0], far: 10, turn: 0, up: 0, fov: 40 }, world: { back: ['#000000', '#000000'], glow: 0, corners: 0, edges: 0, grain: 0 } })
+        const tube = m.tube({ points: [[-1, 0.4, 0], [1, 0.4, 0]], r: 0.15, bend: false, color: '#ff2010', upto: 0 }); s.tl.to(tube, { upto: 1, duration: 1, ease: 'none' }, 0.5)
+        const run = m.tube({ points: [[-1, -0.4, 0], [1, -0.4, 0]], r: 0.15, bend: false, stuff: 'stream', beats: 2, color: '#40ff40', glow: 0.5 }); s.tl.to(run, { flow: 0.5, duration: 1, ease: 'none' }, 0.5)
+        m.ball({ r: 0.7, y: 2, stuff: 'shell', color: '#60a0ff' }); m.ball({ r: 0.2, y: 2, color: '#ff2010', glow: 0.4 })
+        const { egg, limb, sum, skin, body } = m; const make = () => skin('bean', sum([egg([0, 0, 0], [0.3, 0.3, 0.3]), limb([0, 0, 0], [0.5, 0, 0], 0.2, 0.1)], 0.1), [-0.4, -0.4, -0.4], [0.7, 0.4, 0.4], 0.04)
+        const bean = make(); if (make() !== bean) throw new Error('one shape was made twice'); body(bean, { y: -1.2, color: '#ffffff' })
+        const c = s.$('.set'); const at = (x, y) => { const [u, v] = m.project([x, y, 0.1]); const k = c.width / s.W; return Array.from(c.getContext('2d').getImageData(Math.round(u * k), Math.round(v * k), 1, 1).data) }
+        let first = null
+        s.onLate((t) => { const [near, far, heart] = [at(-0.8, 0.4), at(0.8, 0.4), at(0, 2)]
+            if (t < 0.45 && near[0] > 40) throw new Error('wrong: the tube is there too early ' + near)
+            if (t > 0.8 && t < 1.2 && !(near[0] > 90 && far[0] < 40)) throw new Error('wrong: half way at ' + t + ' ' + near + ' | ' + far)
+            if (t > 1.6 && far[0] < 90) throw new Error('wrong: the tube does not arrive ' + far)
+            if (at(0, -1.2)[0] < 90 || at(0.45, -1.2)[0] < 90 || at(-0.5, -1.2)[0] > 40) throw new Error('wrong: the soft body is not where it should be')
+            if (!(heart[0] > heart[2] + 40)) throw new Error('wrong: the skin hides what is inside ' + heart)
+            const light = [-0.75, -0.25, 0.25, 0.75].map((x) => at(x, -0.4)[1]).join(); if (t < 0.4) first = light; if (t > 1.6 && light === first) throw new Error('wrong: nothing runs along the tube') }) })</script>"##;
+    let seen = checks::inspect(&p, &p.scenes[0], scene, &h.join("tubes"));
+    assert_eq!((seen.errors, seen.warnings.into_iter().filter(|w| w.contains("wrong:") || w.contains("GL")).collect::<Vec<_>>()), (Vec::<String>::new(), Vec::<String>::new()));
+}
 #[test]
 fn exports_the_right_frames_with_sound() {
     let _one = ONE.lock().unwrap_or_else(|e| e.into_inner());
@@ -176,6 +202,14 @@ fn exports_the_right_frames_with_sound() {
     let j: Value = serde_json::from_slice(&run::run(run::ffprobe(), &["-v", "error", "-show_entries", "stream=codec_name,width,height,pix_fmt", "-of", "json", &file]).out).unwrap();
     assert_eq!((j["streams"][0]["width"].as_u64(), j["streams"][0]["height"].as_u64(), j["streams"][1]["codec_name"].as_str()), (Some(720), Some(1280), Some("aac")));
     assert!(!store::at(&id, "film-export.html").exists());
+    // The cover has the colours of the film. Pictures count them by another table than video.
+    let cover = file.replace("a test.mp4", "a test cover.jpg");
+    let seen = |f: &str, how: &str| run::run(run::ffmpeg(), &["-v", "error", "-i", f, "-frames:v", "1", "-vf", &format!("{how}scale=6:10:flags=area,format=rgb24"), "-f", "rawvideo", "-"]).out;
+    let (a, b) = (seen(&file, "scale=in_color_matrix=bt709:in_range=tv,format=rgb24,"), seen(&cover, "scale=in_color_matrix=bt601:in_range=pc,format=rgb24,"));
+    assert_eq!((a.len(), b.len()), (180, 180));
+    let worst = a.iter().zip(&b).map(|(x, y)| (i32::from(*x) - i32::from(*y)).abs()).max().unwrap();
+    // This film has little red in it. With the wrong table it is 4 away, with the right one 1.
+    assert!(worst <= 2, "the cover is {worst} away from the film");
     println!("{} frames in {:.1} s, settings in {}", s.frame, s.elapsed, settings::user_dir("").display());
 }
 /// Plays the ffmpeg of a device with one graphics card and no other chip. CHIP says what is wrong with that card.

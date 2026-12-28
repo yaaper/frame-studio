@@ -1,0 +1,115 @@
+<style>
+.frame{background:#b9d8cc}
+</style>
+<div class="frame" data-scene="scene-001">
+  <canvas class="wx set"></canvas>
+</div>
+<script>
+RM.scene('scene-001', (s) => {
+  const { tl, D } = s
+  const { lerp, clamp, smooth } = s.util
+  const m = s.model('.set', {
+    light: 'day', blur: 0.12, camera: { look: [0.05, 5.1, 0.4], far: 10.8, turn: 10, up: 3, fov: 30 },
+    sun: { from: [-4.5, 7, 7.5], color: '#ffe9c8', power: 2.3, soft: 0.1 },
+    world: { fill: 0.55, sky: '#d6ecec', soil: '#8a7a5e', back: ['#b9d8cc', '#b9d8cc'], glow: 0.35, corners: 1, reach: 0.4, edges: 0.3, contrast: 0.3, gloss: 1.1 }
+  })
+  const Z = 0.5; const JUICE = '#ff6a13'; const TOP = '#f8791f'
+  const brass = (kind, o) => m[kind]({ color: '#d9a441', stuff: 'gold', rough: 0.24, ...o })
+  const glass = (kind, o) => m[kind]({ color: '#5d9c93', stuff: 'shell', glow: 0.55, clear: 0.5, ...o })
+  // Glass without a lid, with one long light on it.
+  const jar = (r, h, x, y) => { m.turned({ x, y, z: Z, profile: [[r, 0], [r, h]], color: '#5d9c93', stuff: 'shell', glow: 0.55, clear: 0.5 }); m.bar({ x: x - Math.sin(0.62) * r, y: y + h * 0.1, z: Z + Math.cos(0.62) * r, r: r * 0.03, h: h * 0.7, color: '#ffffff', stuff: 'plain', glow: 0.35, clear: 0.24, shadow: false, sides: 8 }) }
+  const wet = (o) => m.tube({ color: JUICE, stuff: 'stream', glow: 0.35, rough: 0.12, sides: 14, beats: 5, ...o })
+  const plate = (text, o) => { const g = m.group(o); const [w, h] = [o.w, o.h]; m.box({ in: g, w, h, d: 0.03, round: 0.012, color: '#f3ecd8', stuff: 'paint', rough: 0.18 }); m.card({ in: g, w: w * 0.98, h: h * 0.96, y: h * 0.02, z: 0.0165, stuff: 'plain', rough: 0.2, sharp: 1.6, paint: (c, W, H) => { c.fillStyle = '#f3ecd8'; c.fillRect(0, 0, W, H); c.strokeStyle = '#1d5a54'; c.lineWidth = H * 0.045; c.beginPath(); c.roundRect(H * 0.08, H * 0.08, W - H * 0.16, H * 0.84, H * 0.12); c.stroke(); c.fillStyle = '#14403c'; let z = H * 0.62; c.font = `700 ${z}px "Reel Text"`; const l = c.measureText(text).width; if (l > W * 0.82) { z *= W * 0.82 / l; c.font = `700 ${z}px "Reel Text"` } c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(text, W / 2, H * 0.53) } }); for (const i of [-1, 1]) brass('ball', { in: g, r: 0.014, x: i * (w / 2 - 0.045), y: h / 2, z: 0.018, sz: 0.5 }); return g }
+
+  // ---- the wall ----------------------------------------------------------------------------------
+  m.box({ w: 12, h: 8, d: 0.1, y: 1.62, z: -0.05, color: '#a9d6c8', stuff: 'tiles', size: 0.42, rough: 0.2, round: 0, wide: true })
+  m.box({ w: 12, h: 0.16, d: 0.16, y: 1.5, z: -0.03, color: '#e9b44c', stuff: 'paint', rough: 0.2, round: 0.05 })
+  m.box({ w: 12, h: 2.0, d: 0.1, y: -0.5, z: -0.04, color: '#1f6f68', stuff: 'tiles', size: 0.42, rough: 0.16, round: 0, wide: true })
+  m.box({ w: 12, h: 0.1, d: 8, y: -0.6, z: 3.9, color: '#c3d2c4', stuff: 'tiles', size: 0.6, rough: 0.3, round: 0, wide: true })
+
+  // ---- in: from the left, through the big valve, into the tank ---------------------------------------
+  const inY = 6.72
+  glass('tube', { points: [[-3, inY, Z], [-1.16, inY, Z]], bend: false, r: 0.088 }); const wait = wet({ points: [[-3, inY, Z], [-1.05, inY, Z]], bend: false, r: 0.062, beats: 6 }); tl.fromTo(wait, { flow: 0 }, { flow: 6, duration: 1.7, ease: 'none' }, 0.3); for (const x of [-1.9, -1.13, -0.76]) brass('cyl', { r: 0.145, h: 0.07, x: x + 0.035, y: inY, z: Z, lean: 90 })
+  const inlet = [[-0.76, inY, Z], [-0.4, inY, Z], [-0.12, inY, Z], [0, inY - 0.12, Z], [0, inY - 0.3, Z]]
+  glass('tube', { points: inlet, r: 0.088 }); const run = wet({ points: inlet, r: 0.062, beats: 3, upto: 0 }); brass('cyl', { r: 0.12, h: 0.09, y: inY - 0.38, z: Z })
+  brass('ball', { r: 0.17, x: -0.95, y: inY, z: Z }); const wheel = m.group({ name: 'wheel', x: -0.95, y: inY, z: Z + 0.34 }); brass('cyl', { r: 0.03, h: 0.32, x: -0.95, y: inY, z: Z + 0.02, tip: 90 })
+  m.tube({ in: wheel, closed: true, r: 0.034, points: Array.from({ length: 16 }, (_, i) => [Math.cos(i / 16 * 6.283) * 0.27, Math.sin(i / 16 * 6.283) * 0.27, 0]), color: '#c8281e', stuff: 'paint', rough: 0.22 }); for (let i = 0; i < 5; i++) m.bar({ in: wheel, r: 0.02, h: 0.25, lean: i * 72, color: '#c8281e', stuff: 'paint', rough: 0.22 }); m.ball({ in: wheel, r: 0.055, sz: 0.7, color: '#c8281e', stuff: 'paint', rough: 0.22 })
+
+  const RT = 0.56; const T0 = 4.62; const TH = 1.55
+  brass('turned', { y: T0 - 0.2, z: Z, profile: [[0.1, 0], [0.12, 0.05], [0.32, 0.09], [RT + 0.06, 0.15], [RT + 0.06, 0.22], [RT - 0.02, 0.22]] }); brass('turned', { y: T0 + TH, z: Z, profile: [[RT - 0.02, 0], [RT + 0.06, 0], [RT + 0.06, 0.07], [0.34, 0.13], [0.13, 0.17]] })
+  jar(RT + 0.02, TH, 0, T0)
+  for (const i of [-1, 1]) { brass('cyl', { r: 0.02, h: TH + 0.1, x: i * (RT + 0.045), y: T0 - 0.03, z: Z - 0.05, sides: 12 }); brass('box', { w: 0.05, h: 0.07, d: Z, x: i * (RT + 0.045), y: T0 + 0.1, z: Z / 2 - 0.05 }); brass('box', { w: 0.05, h: 0.07, d: Z, x: i * (RT + 0.045), y: T0 + TH - 0.2, z: Z / 2 - 0.05 }) }
+  for (let i = 1; i < 7; i++) m.box({ w: i % 2 ? 0.09 : 0.16, h: 0.012, d: 0.004, x: 0.24, y: T0 + i * 0.2, z: Z + RT * 0.93, turn: 24, round: 0, color: '#14403c', stuff: 'plain', shadow: false })
+  const pool = (r, y, x = 0) => { const g = m.group({ x, y, z: Z }); const body = m.cyl({ in: g, r, h: 1, round: 0, color: JUICE, stuff: 'plastic', rough: 0.12, glow: 0.32, sides: 48 }); const top = m.cyl({ in: g, r: r * 0.995, h: 0.012, round: 0.004, color: TOP, stuff: 'plastic', rough: 0.08, glow: 0.4, sides: 48 }); return { at: 0, set(v, stir = 0, t = 0) { this.at = v; body.show = v > 0.004 ? 1 : 0; top.show = body.show; body.sy = Math.max(0.001, v - 0.004); top.y = v - 0.012; top.lean = Math.sin(t * 9) * stir * 2.2; top.tip = Math.cos(t * 7.3) * stir * 1.6 } } }
+  const tank = pool(RT - 0.015, T0)
+  const float = m.ball({ r: 0.085, x: -0.27, z: Z + 0.2, color: '#f3ecd8', stuff: 'paint', rough: 0.2 }); const belt = m.cyl({ r: 0.0865, h: 0.035, x: -0.27, z: Z + 0.2, color: '#1d5a54', stuff: 'paint' })
+  plate('Salary', { x: -1.16, y: 5.5, z: 0.03, w: 0.86, h: 0.33, name: 'salary' })
+  const cal = m.group({ x: 1.13, y: 5.2, z: 0.03, grow: 0.9, name: 'calendar' }); m.box({ in: cal, w: 0.82, h: 0.98, d: 0.07, round: 0.015, color: '#f3ecd8', stuff: 'card' }); m.box({ in: cal, w: 0.84, h: 0.2, d: 0.09, y: 0.82, round: 0.015, color: '#c8281e', stuff: 'paint', rough: 0.25 })
+  const leaf = (n) => (c, W, H) => { c.fillStyle = '#f3ecd8'; c.fillRect(0, 0, W, H); c.fillStyle = '#14403c'; c.font = `800 ${H * 0.86}px "Reel Text"`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(n, W / 2, H * 0.54) }
+  m.card({ in: cal, w: 0.8, h: 0.8, y: 0.01, z: 0.037, stuff: 'card', paint: leaf('1') }); const old = m.card({ in: cal, w: 0.8, h: 0.8, y: 0.01, z: 0.044, stuff: 'card', paint: leaf('31') })
+  tl.to(old, { tip: -70, lean: 24, y: -0.5, z: 0.7, duration: 0.45, ease: 'power2.in' }, 0.12); tl.to(old, { y: -5.2, x: 0.5, lean: 60, tip: -20, duration: 0.8, ease: 'power1.in' }, 0.57); tl.set(old, { show: 0 }, 1.4)
+
+  // ---- out: one pipe with five taps ----------------------------------------------------------------
+  const PY = 3.92; const X = [-1.56, -0.78, 0, 0.78, 1.56]; const NAMES = ['Rent', 'Food', 'Travel', 'Power', 'Fun']; const FULL = [1.18, 0.86, 0.58, 0.44, 0.34]
+  const RJ = 0.3; const S = 1.84; const JH = 1.34
+  brass('cyl', { r: 0.1, h: 0.5, y: PY, z: Z })
+  glass('tube', { points: [[-1.95, PY, Z], [1.86, PY, Z]], bend: false, r: 0.088 }); brass('cyl', { r: 0.115, h: 0.1, x: 1.94, y: PY, z: Z, lean: 90 })
+  const mains = [wet({ points: [[0, PY, Z], [-1.93, PY, Z]], bend: false, r: 0.06, upto: 0 }), wet({ points: [[0, PY, Z], [1.86, PY, Z]], bend: false, r: 0.06, upto: 0 })]
+  for (const x of [-1.17, 1.17]) { brass('box', { w: 0.07, h: 0.26, d: 0.04, x, y: PY - 0.13, z: 0.02 }); brass('cyl', { r: 0.02, h: Z, x, y: PY, z: 0, tip: 90 }); brass('cyl', { r: 0.105, h: 0.06, x: x + 0.03, y: PY, z: Z, lean: 90 }) }
+  m.box({ w: 4.16, h: 0.09, d: 0.82, y: S - 0.09, z: 0.42, color: '#f3ecd8', stuff: 'paint', rough: 0.16, round: 0.03 }); for (const x of [-1.17, 0, 1.17]) m.slab({ points: [[0, 0], [0.62, 0], [0.62, -0.05], [0.05, -0.42], [0, -0.42]], d: 0.05, x, y: S - 0.09, z: 0.0, turn: -90, color: '#d9a441', stuff: 'gold', rough: 0.3 })
+  const taps = X.map((x, i) => {
+    brass('ball', { r: 0.125, x, y: PY, z: Z }); brass('cyl', { r: 0.065, h: 0.3, x, y: PY - 0.36, z: Z }); brass('turned', { x, y: PY - 0.58, z: Z, profile: [[0.04, 0], [0.05, 0.02], [0.055, 0.1], [0.1, 0.16], [0.1, 0.24], [0.065, 0.28]] })
+    const h = m.group({ x, y: PY - 0.38, z: Z + 0.17 }); brass('cyl', { r: 0.026, h: 0.17, x, y: PY - 0.38, z: Z + 0.02, tip: 90 }); for (const a of [0, 90]) { m.bar({ in: h, r: 0.022, h: 0.2, x: a ? 0.1 : 0, y: a ? 0 : -0.1, lean: a, color: '#f3ecd8', stuff: 'paint', rough: 0.15 }) } m.ball({ in: h, r: 0.034, color: '#1d5a54', stuff: 'paint', rough: 0.2 })
+    jar(RJ + 0.018, JH, x, S); m.tube({ closed: true, r: 0.016, points: Array.from({ length: 16 }, (_, k) => [Math.cos(k / 16 * 6.283) * (RJ + 0.02), 0, Math.sin(k / 16 * 6.283) * (RJ + 0.02)]), x, y: S + JH, z: Z, color: '#cfe6dc', stuff: 'plastic', rough: 0.14 }); m.cyl({ r: RJ + 0.03, h: 0.03, x, y: S, z: Z, color: '#cfeee6', stuff: 'plastic', clear: 0.7, rough: 0.1 })
+    plate(NAMES[i], { x, y: S - 0.42, z: Z + 0.3, w: 0.68, h: 0.27, tip: -4 })
+    return { x, h, pool: pool(RJ - 0.012, S + 0.03, x), jet: m.cyl({ r: 0.03, r2: 0.036, h: 1, round: 0, x, z: Z, color: JUICE, stuff: 'plastic', rough: 0.1, glow: 0.35 }), on: 2.0 + Math.abs(i - 2) * 0.09 + i * 0.05 }
+  })
+
+  // ---- the pipe that goes on, down behind everything -----------------------------------------------
+  const LX = -0.62; const LY = 1.12
+  const down = [[-1.9, PY, Z], [-1.99, PY - 0.03, Z], [-2.03, PY - 0.16, Z - 0.02], [-2.03, 2.6, Z - 0.05], [-2.03, 1.5, Z - 0.05], [-2.03, LY + 0.14, Z - 0.02], [-1.92, LY, Z], [-1.76, LY, Z], [LX - 0.1, LY, Z]]
+  glass('tube', { points: down, r: 0.08 }); wet({ points: down, r: 0.05, beats: 14 })
+  brass('cyl', { r: 0.115, h: 0.09, x: LX - 0.02, y: LY, z: Z, lean: 90 }); brass('cyl', { r: 0.085, h: 0.2, x: LX + 0.14, y: LY, z: Z, lean: 90 }); brass('ball', { r: 0.085, x: LX + 0.14, y: LY, z: Z }); for (const x of [-1.5]) { brass('cyl', { r: 0.02, h: Z, x, y: LY, z: 0, tip: 90 }); brass('cyl', { r: 0.1, h: 0.05, x: x + 0.025, y: LY, z: Z, lean: 90 }) }
+  const RV = 0.47; const VH = 0.92; const VY = -0.5
+  jar(RV + 0.02, VH, LX, VY); m.tube({ closed: true, r: 0.022, points: Array.from({ length: 20 }, (_, k) => [Math.cos(k / 20 * 6.283) * (RV + 0.02), 0, Math.sin(k / 20 * 6.283) * (RV + 0.02)]), x: LX, y: VY + VH, z: Z, color: '#cfe6dc', stuff: 'plastic', rough: 0.14 })
+  const vat = pool(RV - 0.01, VY + 0.02, LX)
+  const drop = m.turned({ profile: [[0, -0.035], [0.024, -0.026], [0.033, -0.004], [0.024, 0.022], [0.008, 0.05], [0, 0.066]], x: LX, z: Z, color: JUICE, stuff: 'plastic', rough: 0.08, glow: 0.4 })
+  const tag = m.group({ x: LX + 0.16, y: LY - 0.07, z: Z + 0.1, name: 'tag' }); m.tube({ in: tag, r: 0.006, points: [[0, 0.06, -0.02], [0.05, -0.02, 0.02], [0.1, -0.08, 0]], color: '#e6d6b0', stuff: 'cloth' })
+  m.slab({ in: tag, points: [[0.04, -0.12], [0.13, -0.05], [0.86, -0.05], [0.86, -0.36], [0.13, -0.36], [0.04, -0.29]], d: 0.012, color: '#f6e3ad', stuff: 'card' }); m.card({ in: tag, w: 0.7, h: 0.3, x: 0.49, y: -0.355, z: 0.0075, stuff: 'card', sharp: 2, paint: (c, W, H) => { c.fillStyle = '#f6e3ad'; c.fillRect(0, 0, W, H); c.fillStyle = '#b3261c'; let z = H * 0.6; c.font = `700 ${z}px "Reel Hand"`; z *= Math.min(1, W * 0.9 / c.measureText('free trial').width); c.font = `700 ${z}px "Reel Hand"`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('free trial', W / 2, H * 0.52) } })
+
+  // ---- how much is where -------------------------------------------------------------------------
+  // What leaves the tank arrives in the glasses. AREA turns a level into an amount.
+  const A = Math.PI * (RT - 0.015) ** 2; const J = Math.PI * (RJ - 0.012) ** 2; const RATE = 0.86; const REST = 0.05
+  const sum = FULL.reduce((a, b) => a + b, 0) * J; const IN = [0.62, 1.95]; const taken = (q, t) => clamp((t - q.on) * RATE, 0, FULL[taps.indexOf(q)])
+  const fall = (top, t0, t) => top - 7.5 * Math.max(0, t - t0) ** 2
+  const pour = m.cyl({ r: 0.05, r2: 0.06, h: 1, round: 0, z: Z, color: JUICE, stuff: 'plastic', rough: 0.1, glow: 0.35 })
+  const jet = (n, top, level, on, off, t) => { const a = Math.max(level, fall(top, on, t)); const b = t > off ? Math.max(level, fall(top, off, t)) : top; n.show = t > on && b - a > 0.01 ? 1 : 0; n.y = a; n.sy = Math.max(0.01, b - a) }
+  const OVER = 5.4; const DROPS = [0.35, 1.5, 2.7, 3.9, 4.65, OVER, 6.15, 6.95]; const LEVEL = VH - 0.055
+  m.each((t) => {
+    const inn = clamp((t - IN[0] - 0.12) / (IN[1] - IN[0])); let out = 0; for (const q of taps) out += taken(q, t) * J
+    const v = REST + (sum * inn + sum * 0.02 * inn - out) / A; const busy = (t > IN[0] && t < IN[1] + 0.4 ? 1 : 0.25) * (t < 4.6 ? 1 : 0.2); tank.set(v, busy, t)
+    float.y = T0 + v + 0.025 + Math.sin(t * 8) * 0.012 * busy; belt.y = float.y - 0.0175; float.lean = belt.lean = Math.sin(t * 6) * 6 * busy
+    jet(pour, inY - 0.34, T0 + v, IN[0], IN[1], t)
+    for (const [i, q] of taps.entries()) { const off = q.on + FULL[i] / RATE; const l = clamp((t - q.on - 0.3) * RATE, 0, FULL[i]); q.pool.set(l, t > q.on && t < off + 0.5 ? 0.8 : 0.06, t + i); jet(q.jet, PY - 0.57, S + 0.03 + l, q.on, off, t); q.h.lean = 90 * (smooth(clamp((t - q.on + 0.12) / 0.2)) - smooth(clamp((t - off + 0.05) / 0.2))) }
+    // The drop swells, lets go and falls. Nobody stops it.
+    const next = DROPS.find((d) => d > t - 0.02) ?? 99; const f = 0.33; const grow = smooth(clamp((t - next + 1.1) / (1.1 - f))); const gone = clamp((t - next + f) / f); drop.show = next < 90 ? 1 : 0; drop.grow = 0.25 + 0.95 * grow; drop.y = lerp(LY - 0.13, VY + LEVEL, gone * gone)
+    const last = [...DROPS].reverse().find((d) => d <= t); const ring = last === undefined ? 0 : Math.exp(-(t - last) * 4); vat.set(LEVEL + (t > OVER ? 0.02 : 0) + ring * 0.008, 0.1 + ring * 1.2, t)
+  })
+  tl.to(wheel, { lean: -300, duration: 0.6, ease: 'power2.inOut' }, 0.2); tl.to(wheel, { lean: -20, duration: 0.5, ease: 'power2.inOut' }, 1.7)
+  tl.fromTo(run, { upto: 0 }, { upto: 1, duration: 0.28, ease: 'none' }, 0.36); tl.fromTo(run, { flow: 0 }, { flow: 7, duration: 2, ease: 'none' }, 0.3); tl.to(run, { from: 1, duration: 0.3, ease: 'none' }, 1.9); tl.set(run, { show: 0 }, 2.2)
+  for (const q of mains) { tl.fromTo(q, { upto: 0 }, { upto: 1, duration: 0.3, ease: 'power1.out' }, 1.72); tl.fromTo(q, { flow: 0 }, { flow: 9, duration: 2.6, ease: 'sine.out' }, 1.7) }
+  s.hit('an iron wheel squeaks open', 0.25); s.hit('liquid pours into a large glass tank', 0.8); s.hit('five taps turn, five jets run into glasses', 2.05); s.hit('a single drop falls into a full glass', 4.65); s.hit('the glass runs over onto the tiles', 5.75)
+  s.check('five glasses filled to different heights, and the tank above nearly empty', 3.75); s.check('under the leaking joint with the tag a large glass runs over', 6.2)
+
+  // It runs over: a tongue down the side, and a puddle.
+  const lip = [[LX + 0.2, VY + VH + 0.012, Z + 0.4], [LX + 0.235, VY + VH + 0.012, Z + 0.47], [LX + 0.24, VY + VH - 0.08, Z + 0.475], [LX + 0.235, VY + 0.4, Z + 0.475], [LX + 0.24, VY + 0.02, Z + 0.48], [LX + 0.25, VY - 0.05, Z + 0.52]]
+  const spill = wet({ points: lip, r: 0.03, beats: 3, upto: 0 }); tl.fromTo(spill, { upto: 0 }, { upto: 1, duration: 0.42, ease: 'power1.in' }, OVER); tl.set(spill, { show: 0 }, 0); tl.set(spill, { show: 1 }, OVER); tl.fromTo(spill, { flow: 0 }, { flow: 3, duration: 1.2, ease: 'none' }, OVER)
+  const blot = Array.from({ length: 44 }, (_, i) => { const a = i / 44 * 6.283; const k = 0.5 + Math.sin(a * 2 + 0.6) * 0.045 + Math.sin(a * 3 + 2) * 0.04 + Math.sin(a * 5 + 1) * 0.022; return [+(Math.cos(a) * k).toFixed(4), +(Math.sin(a) * k).toFixed(4)] })
+  const wetFloor = m.group({ x: LX + 0.32, y: VY + 0.008, z: Z + 0.98, sx: 0.01, sz: 0.01 }); m.slab({ in: wetFloor, points: blot, d: 0.022, round: 0.009, tip: -90, color: '#f0560c', stuff: 'plastic', rough: 0.24, glow: 0.12 }); tl.set(wetFloor, { show: 0 }, 0); tl.set(wetFloor, { show: 1 }, OVER + 0.36); tl.fromTo(wetFloor, { sx: 0.01, sz: 0.01 }, { sx: 1.22, sz: 1.1, duration: D - OVER - 0.36, ease: 'power2.out' }, OVER + 0.36)
+
+  m.camera({ look: [0.04, 5.02, 0.4], far: 10.6, turn: 6 }, { at: 0, dur: 1.5 })
+  m.camera({ look: [-0.1, 3.6, 0.4], far: 14.3, turn: -5, up: 3.5 }, { at: 1.5, dur: 1.5 })
+  m.camera({ look: [-0.44, 0.36, 0.4], far: 6.9, turn: 11, up: 9 }, { at: 3.9, dur: 1.1, ease: 'power2.inOut' })
+  m.camera({ look: [-0.4, 0.33, 0.4], far: 6.4, turn: 5 }, { at: 5, dur: D - 5, ease: 'sine.out' })
+})
+</script>

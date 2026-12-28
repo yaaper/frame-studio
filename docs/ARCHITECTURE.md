@@ -63,6 +63,8 @@ All of this was written for this project. `engine/src/film.rs` joins the scenes 
 - **Precision.** `precision highp sampler2D` has to be there. Without it some graphics chips read depth coarsely, and flat walls get stripes. Other chips hide the mistake.
 - **Things are no elements.** A thing with a `name`, and every person, gets an empty frame on the page that lies where it is in the picture. Clicking, moving, turning and colouring by hand happen to that frame, and `byHand` does the same to the thing.
 
+Bodies without a seam, such as organs, are sums of round pieces that melt into each other (`m.skin` in `things.js`). The skin is found once in a grid of cells and kept for the whole film, because that takes up to a second.
+
 People can be made of four things (`BODIES` in `things.js`): the normal figure, clay, a turned wooden peg and a match. The globe (`m.earth`) and the raised coasts (`m.relief`) take their shapes from `atlas.js`, so a film with one of them loads the maps too.
 
 `world: { print }` turns a set into a cut-out photograph in printed dots with a clear ground, which is what Collage desk is made of. `world: { cut }` saws things open.

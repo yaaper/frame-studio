@@ -34,17 +34,30 @@ Everything stands on its `y`: a box of `h: 0.7` with `y: 0` reaches up to 0.7. B
 | | |
 |---|---|
 | `m.box({ w, h, d, round })` | `round` is the radius of the edges |
-| `m.cyl({ r, r2, h, sides })` | `r2` at the top. 5 or 6 sides for a coarse look |
-| `m.ball({ r })`, `m.bar({ r, r2, h })` | A bar has round ends |
+| `m.cyl({ r, r2, h, sides })` | `r2` at the top. 5 or 6 sides for a coarse look. `open: true` leaves the lid off, for glasses and jars |
+| `m.ball({ r })`, `m.bar({ r, r2, h })` | A bar has round ends. A ball takes `paint` like a card: once around it from left to right, bottom to top |
 | `m.turned({ profile: [[r, y], …] })` | Turned on a lathe, from the bottom to the top: bottles, bells, lamps |
-| `m.tube({ points: [[x, y, z], …], r, closed })` | Bent softly through its points. `bend: false` for corners |
+| `m.tube({ points: [[x, y, z], …], r, closed })` | Bent softly through its points. `bend: false` for corners. Move `upto` from 0 to 1 and it grows along its way, `from` takes it away again from the start |
 | `m.slab({ points: [[x, y], …], d, round })` | An outline with a thickness, its middle at z = 0 |
 | `m.wall({ w, h, d, holes: [{ x, y, w, h }] })` | |
 | `m.card({ w, h, paint: (g, w, h, t) => … })` | A picture painted on a sheet that faces +z. `live: true` paints again for every frame. `sharp: 2` for more detail |
 | `m.ground({ color })`, `m.land({ w, d, points, height: (x, z) => y, paintBy: (x, z, y) => colour })` | |
 | `m.globe({ r, paint, air })` | A world. See style-deep-space |
 
-`stuff`: plain, paint, plaster, wood, cloth, metal, chrome, gold, card, concrete, clay, brick, tiles, planks, grass, plastic, rubber, glass, leather. Colour comes on top. `size` for the width of tiles and planks.
+Soft bodies, such as organs, animals, stones, dough: round pieces that melt into one skin without a seam.
+
+```js
+const { limb, egg, sum, skin, body } = m
+const bean = skin('bean', sum([egg([0, 0.2, 0], [0.3, 0.2, 0.2]), limb([0.2, 0.2, 0], [0.5, 0.4, 0], 0.12, 0.08)], 0.1), [-0.4, -0.1, -0.3], [0.7, 0.6, 0.3], 0.02)
+body(bean, { x: 1, color: '#c2574a' })
+```
+
+`limb(from, to, r, r2)` and `egg(middle, [rx, ry, rz])` are pieces, the number after the list in `sum` is how softly they melt. `skin(name, shape, corner, corner, cell)` makes the shape once for the whole film, `body` puts it into the set as often as you like. A sixtieth of its size is a good cell. A last argument `(x, y, z) => [r, g, b]` colours it.
+
+`stuff`: plain, paint, plaster, wood, cloth, metal, chrome, gold, card, concrete, clay, brick, tiles, planks, grass, plastic, rubber, glass, leather, shell, stream. Colour comes on top. `size` for the width of tiles and planks.
+
+- `shell` is a skin that one can look through, with an edge that shines: a body, a cell, a bubble. `clear` 0.2 to 0.6, `glow` 0.6 to 2. What lies inside stays visible. A lens would blur it with what is behind, so `blur: 0`, unless something solid is in it.
+- `stream` runs along a tube in pulses: move `flow` on the timeline, 1 is one pulse further, `beats` is how many lie on the tube. Put it into a wider tube of glass.
 
 ## Ready things
 
@@ -70,7 +83,7 @@ What is missing you build from shapes. Six to twelve shapes make a thing that ev
 
 ## People
 
-`m.person(castId, { x, z, turn, pose, sides, y })`. `turn: 0` looks towards you, 90 to the right. Cast fields: `outfit` shirt, suit, coat, uniform, labcoat, robe, dress, apron. `hat` none, fedora, cap, police, beanie, helmet, hardhat, tophat, crown. `hair` none, short, bob, long, ponytail, bun. `extras` glasses, beard, moustache, scarf, backpack. Colours `skin shirt sleeve trousers shoes hairColor hatColor accent gloves`. `tall` in metres, `girth`.
+`m.person(castId, { x, z, turn, pose, sides, y })`. `turn: 0` looks towards you, 90 to the right. Cast fields: `outfit` shirt, suit, coat, uniform, labcoat, robe, dress, apron. `hat` none, fedora, cap, police, beanie, helmet, hardhat, tophat, crown. `hair` none, short, bob, long, ponytail, bun. `extras` glasses, beard, moustache, scarf, backpack. Colours `skin shirt sleeve trousers shoes hairColor hatColor accent gloves`. `tall` in metres, `girth`. `shorts: true` leaves the lower legs bare.
 
 - `pose(name or numbers, { at, dur })`: stand, relaxed, sit, sitSlump, think, reach, offer, point, wave, cheer, carry, slump, lookUp, lookBack, hips, kneel, crouch, scared, push, phone, write, creep. In numbers: `armR: [shoulder, elbow]`, `legR: [hip, knee]`, `outR` lifts an arm to the side, `nod look tilt` for the head, `lean side twist` for the body.
 - How somebody stands in the first picture is given with `pose` in the options, a name or numbers. A `pose` at 0 seconds only arrives after it.
@@ -84,11 +97,11 @@ What is missing you build from shapes. Six to twelve shapes make a thing that ev
 
 ## Light
 
-`light`: day, evening, night, lamp, studio, dark. Change what you need: `sun: { from: [x, y, z], color, power, soft }`, `world: { fill, sky, soil, back: [top, bottom], horizon: [0.3, 0.8] }`. `soft` is the width of a shadow's edge in metres.
+`light`: day, evening, night, lamp, studio, dark. Change what you need: `sun: { from: [x, y, z], color, power, soft }`, `world: { fill, sky, soil, back: [top, bottom], horizon: [0.3, 0.8] }`. `soft` is the width of a shadow's edge in metres. On a very long or wide set shadows get coarse: `reach` and `around: [x, y, z]` in `sun` say how far, and around which point, they are drawn.
 
 `m.lamp({ x, y, z, color, power, reach, aim: [x, y, z], angle, shadow, in })`. Eight at once. One of them may have `shadow: true`. Move `power` on the timeline to switch it.
 
-`world` can also take: `fog` with `fogFrom`, `glow` (how far bright things shine), `corners` (dark where things meet), `bright`, `colour`, `contrast`, `edges` (dark rim of the picture), `grain`, `line` (an ink line around shapes), `wet` (1 mirrors everything in the ground, which has to be `clear` about 0.55 with `shadow: false`), `pixels`, `shades`, `facets` and `snap` (see style-low-poly), `print` and `margin` (see style-collage-desk), `cut` (see style-cutaway).
+`world` can also take: `fog` with `fogFrom`, `glow` (how far bright things shine), `corners` (dark where things meet), `bright`, `colour`, `contrast`, `edges` (dark rim of the picture), `grain`, `line` (an ink line around shapes), `wet` (1 mirrors everything in the ground, which has to be `clear` about 0.55 with `shadow: false`: the clearer it is, the stronger the mirror. Things with `wide: true` are left out), `pixels`, `shades`, `facets` and `snap` (see style-low-poly), `print` and `margin` (see style-collage-desk), `cut` (see style-cutaway).
 
 ## Camera
 

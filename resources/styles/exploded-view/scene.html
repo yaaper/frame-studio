@@ -1,0 +1,78 @@
+<style>
+.frame{background:#e2400f}
+.tag{margin:0;font:600 46px/1.05 "Reel Wide";color:#fff;white-space:nowrap}
+.tag small{display:block;font:500 38px/1.3 "Reel Wide";color:rgba(255,255,255,.86)}
+</style>
+<div class="frame" data-scene="scene-001">
+  <canvas class="wx set"></canvas>
+  <p class="tag cam" data-el="cam-tag">The cam<small>makes the click</small></p>
+  <p class="tag coil" data-el="spring-tag">The spring<small>pushes it back in</small></p>
+  <p class="tag ball" data-el="ball-tag">The ball<small>0.7 mm wide</small></p>
+</div>
+<script>
+RM.scene('scene-001', (s) => {
+  const { tl, D } = s
+  const GROUND = '#e2400f'
+  const m = s.model('.set', { light: 'studio', blur: 0.12, camera: { look: [0.1, 0, 0], far: 21, turn: 0, up: 0, fov: 34 }, sun: { from: [-4, 6, 14], color: '#fff8ee', power: 1.25, soft: 0.05, reach: 19, around: [0, 0, -2] }, world: { back: [GROUND, GROUND], fill: 0.5, sky: '#ffffff', soil: '#ffffff', edges: 0.18, glow: 0.35, grain: 0.02 } })
+  m.box({ w: 120, h: 120, d: 0.4, y: -60, z: -10, color: GROUND, rough: 1, wide: true })
+
+  // One unit is a centimetre. The axis of the pen is y, the point is at 0. Everything stands at its place in the finished pen.
+  const pen = m.group({ name: 'pen' }); const spin = m.group({ in: pen, y: -5 })
+  const TAU = Math.PI * 2; const ring = (n, fn) => Array.from({ length: n }, (_, i) => fn(i / n * TAU, i))
+  const CREAM = '#fbf4e6'; const BLUE = '#1f47d8'
+
+  const nose = m.group({ in: spin, name: 'barrel' })
+  m.turned({ in: nose, profile: [[0.13, 0], [0.2, 0], [0.24, 0.06], [0.5, 1.15], [0.52, 1.3]], color: '#cfd4da', stuff: 'metal', rough: 0.24 })
+  m.turned({ in: nose, profile: [[0.13, 0.02], [0.13, 0.5], [0.46, 1.2], [0.5, 1.6], [0.5, 5.05], [0.58, 5.05], [0.58, 4.62], [0.7, 4.6], [0.72, 4.56], [0.72, 4.3], [0.6, 4.28], [0.6, 1.72], [0.6, 1.4], [0.5, 1.28]], color: CREAM, stuff: 'plastic' })
+  for (let i = 0; i < 5; i++) m.turned({ in: nose, y: 4.68 + i * 0.075, profile: [[0.57, 0], [0.615, 0.03], [0.57, 0.06]], color: CREAM, stuff: 'plastic' })
+  { const p = [[0.6, 1.4], [0.68, 1.42]]; for (let i = 0; i < 9; i++) { const y = 1.5 + i * 0.3; p.push([0.72, y], [0.75, y + 0.04], [0.75, y + 0.17], [0.72, y + 0.21], [0.7, y + 0.25]) } p.push([0.7, 4.24], [0.6, 4.28]); m.turned({ in: nose, profile: p, color: BLUE, stuff: 'rubber', rough: 0.55 }) }
+
+  const coil = m.group({ in: spin })
+  const TURNS = 9; const wire = m.tube({ in: coil, y: 0.62, r: 0.03, sides: 8, bend: false, points: Array.from({ length: TURNS * 18 + 1 }, (_, i) => { const a = i / 18 * TAU; const e = i / (TURNS * 18); return [+(Math.cos(a) * 0.2).toFixed(4), +(e * 1.7).toFixed(4), +(Math.sin(a) * 0.2).toFixed(4)] }), color: '#dfe4ea', stuff: 'chrome', rough: 0.2 })
+
+  const refill = m.group({ in: spin, name: 'refill' })
+  m.turned({ in: refill, y: 0.17, profile: [[0, 0.04], [0.03, 0.0], [0.045, 0.03], [0.1, 0.32], [0.115, 0.36], [0.115, 1.2], [0.14, 1.24], [0.14, 2.1], [0.235, 2.14], [0.25, 2.18], [0.25, 2.5], [0.2, 2.56], [0, 2.56]], color: '#e0a83c', stuff: 'gold', rough: 0.24 })
+  m.cyl({ in: refill, r: 0.185, h: 4.0, y: 2.72, color: '#1a2fc0', stuff: 'plastic' })
+  m.cyl({ in: refill, r: 0.22, h: 4.95, y: 2.7, color: '#e9f0ff', stuff: 'glass', clear: 0.08 })
+
+  const cam = m.group({ in: spin })
+  m.turned({ in: cam, y: 7.5, profile: [[0, -0.35], [0.12, -0.33], [0.15, -0.3], [0.15, 0], [0.33, 0], [0.33, 0.62], [0.2, 0.64], [0.2, 0.95], [0.16, 1.0], [0, 1.0]], color: '#ffd21f', stuff: 'plastic' })
+  ring(4, (a) => { const g = m.group({ in: cam, y: 7.5, turn: a * 360 / TAU }); m.slab({ in: g, points: [[-0.09, 0.02], [0.09, 0.02], [0.09, 0.5], [-0.09, 0.72]], z: 0.38, d: 0.16, round: 0.015, color: '#ffd21f', stuff: 'plastic' }) })
+
+  const top = m.group({ in: spin })
+  m.turned({ in: top, profile: [[0.5, 5.1], [0.6, 5.1], [0.6, 4.62], [0.72, 4.62], [0.72, 9.0], [0.68, 9.2], [0.5, 9.28], [0.42, 9.28], [0.42, 8.9], [0.52, 8.85], [0.52, 5.1]], color: CREAM, stuff: 'plastic' })
+  m.turned({ in: top, profile: [[0.72, 8.72], [0.755, 8.74], [0.755, 8.96], [0.7, 9.0]], color: '#f3f6fa', stuff: 'chrome', rough: 0.2 })
+  m.box({ in: top, w: 0.3, h: 3.2, d: 0.07, y: 5.75, z: 0.9, round: 0.03, color: '#f3f6fa', stuff: 'chrome', rough: 0.22 }); m.box({ in: top, w: 0.3, h: 0.24, d: 0.26, y: 8.74, z: 0.8, round: 0.03, color: '#f3f6fa', stuff: 'chrome', rough: 0.22 }); m.ball({ in: top, r: 0.1, y: 5.9, z: 0.84, color: '#cfd4da', stuff: 'chrome' })
+
+  const knob = m.group({ in: spin })
+  m.turned({ in: knob, profile: [[0.24, 8.45], [0.36, 8.45], [0.45, 8.5], [0.45, 8.66], [0.36, 8.7], [0.36, 10.2], [0.3, 10.32], [0, 10.36]], color: BLUE, stuff: 'plastic' })
+  ring(8, (a) => { const g = m.group({ in: knob, y: 8.46, turn: a * 360 / TAU }); m.slab({ in: g, points: [[-0.135, 0], [0, -0.17], [0.135, 0], [0.135, 0.05], [-0.135, 0.05]], z: 0.33, d: 0.1, color: BLUE, stuff: 'plastic' }) })
+
+  const ball = m.group({ in: spin, name: 'ball' }); m.ball({ in: ball, r: 0.035, y: 0.15, color: '#f4f6fa', stuff: 'chrome', rough: 0.05 })
+
+  // Apart. How far each part goes, so that they hang in order with the same gap. The outer ones start first.
+  const OPEN = 0.35; const HOME = 4.8; const CLICK = 6.0; const IN = 0.45
+  const gone = [[ball, -7.95, 0], [nose, -7.25, 0.02], [coil, -2.35, 0.16], [refill, 0, 0.2], [cam, 1.1, 0.14], [top, 5.5, 0.06], [knob, 7.6, 0]]
+  Object.assign(pen, { tip: -42, lean: -20 }); const at = (y) => m.where(spin, [0, y, 0])
+  for (const [g, y, late] of gone) { tl.to(g, { y, duration: 0.95, ease: 'power3.out' }, OPEN + late); tl.to(g, { y: 0, duration: 0.75, ease: 'power3.in' }, HOME + (0.2 - late)) }
+  tl.fromTo(spin, { turn: -38 }, { turn: 74, duration: D, ease: 'none' }, 0)
+  s.hit('a pen springs apart in the air', OPEN); s.hit('its parts slide home one after the other', HOME + 0.6)
+  // The click: the button goes down, the cam and the refill with it, the spring gets shorter, the point comes out.
+  tl.to(knob, { y: -0.75, duration: 0.09, ease: 'power2.in' }, CLICK - 0.09); tl.to(knob, { y: -IN, duration: 0.12, ease: 'power2.out' }, CLICK)
+  for (const g of [cam, refill, ball]) { tl.to(g, { y: -0.6, duration: 0.09, ease: 'power2.in' }, CLICK - 0.09); tl.to(g, { y: -IN, duration: 0.12, ease: 'power2.out' }, CLICK) }
+  tl.to(wire, { sy: 0.74, duration: 0.09, ease: 'power2.in' }, CLICK - 0.09); tl.to(cam, { turn: 45, duration: 0.12 }, CLICK)
+  s.hit('the click of a pen', CLICK)
+
+  m.pin('.cam', () => m.where(cam, [0, 7.8, 0]), { x: 96, y: 520, line: true, at: 1.25, out: 2.95, color: '#ffffff', to: 'right' })
+  m.pin('.coil', () => m.where(coil, [0, 1.5, 0]), { x: 640, y: 1010, line: true, at: 1.75, out: 2.95, color: '#ffffff', to: 'left' })
+  m.pin('.ball', () => m.where(ball, [0.03, 0.15, 0]), { x: 700, y: 1070, line: true, at: 3.8, out: 4.75, color: '#ffffff', to: 'left' })
+  s.check('seven parts hang on one line, in the order in which they belong', 2.4); s.check('the ball hangs below the open nose, tiny', 4.4)
+
+  m.camera({ look: [-0.5, -1.5, 0], far: 34.5 }, { at: 0.1, dur: 1.4, ease: 'power2.out' })
+  m.camera({ look: [-0.5, -1.5, 0], far: 33 }, { at: 1.5, dur: 1.5, ease: 'none' })
+  m.camera({ look: at(-7.7), far: 1.5 }, { at: 3.0, dur: 1.15, ease: 'power3.inOut' })
+  m.camera({ look: at(-7.72), far: 1.38 }, { at: 4.15, dur: 0.6, ease: 'none' })
+  m.camera({ look: [0.1, 0, 0], far: 21 }, { at: 4.75, dur: 1.0, ease: 'power3.inOut' })
+  m.camera({ look: [-0.3, -0.7, 0], far: 18.5 }, { at: 5.85, dur: D - 5.85, ease: 'power2.out' })
+})
+</script>

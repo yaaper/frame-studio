@@ -71,13 +71,15 @@ pub fn cover_at(p: &Project) -> f64 {
     let Some((c, s)) = p.publish.as_ref().and_then(|k| k.cover.as_ref()).and_then(|c| p.scene(&c.scene_id).map(|s| (c, s))) else { return 0.0 };
     scene_start(p, &s.id) + thumb_time(s.duration, p.fps, c.frame as usize)
 }
+/// Films carry the colours of video, pictures those of an older table. Without a word about it the numbers are only copied, and reds get dark.
+const AS_PICTURE: &str = "scale=in_color_matrix=bt709:in_range=tv:out_color_matrix=bt601:out_range=pc";
 /// Saves the cover and the words next to a finished video. The cover is a frame of that very video.
 pub fn save(p: &Project, video: &Path) -> Res<Vec<String>> {
     let (cover, post) = beside(video);
     // A quarter of a frame early, so rounding never lands on the frame after it.
     let t = (cover_at(p) - 0.25 / p.fps).max(0.0);
     let half = cover.with_file_name(format!(".{}.part.jpg", crate::files::uid(3)));
-    let r = run(ffmpeg(), &["-v", "error", "-y", "-ss", &fixed(t, 4), "-i", &text(video), "-frames:v", "1", "-update", "1", "-q:v", "2", &text(&half)]);
+    let r = run(ffmpeg(), &["-v", "error", "-y", "-ss", &fixed(t, 4), "-i", &text(video), "-frames:v", "1", "-update", "1", "-vf", AS_PICTURE, "-q:v", "2", &text(&half)]);
     if r.code != 0 || !half.exists() { crate::files::remove(&half); return no(format!("The cover could not be made. {}", head(r.err.trim(), 200))) }
     std::fs::rename(&half, &cover)?;
     let mut out = vec![text(&cover)];

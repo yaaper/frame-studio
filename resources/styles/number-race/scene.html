@@ -1,0 +1,196 @@
+<style>
+.frame{background:#a8321f}
+.tag{margin:0;width:440px;text-align:center;font:900 90px/.86 "Reel Wide";font-stretch:78%;color:#fff;white-space:nowrap;font-variant-numeric:tabular-nums;letter-spacing:-.01em;-webkit-text-stroke:.13em #3d0f07;paint-order:stroke fill}
+.tag i{font-style:normal;font-size:.5em;margin-left:.08em}
+.tag small{display:block;font:700 .46em/1.2 "Reel Wide";font-stretch:88%;letter-spacing:0}
+.tag.c{color:#ffd21f}
+.flash{position:absolute;inset:0;background:#fff;opacity:0}
+</style>
+<div class="frame" data-scene="scene-001">
+  <canvas class="wx set"></canvas>
+  <p class="tag w" data-el="tag-woman" data-plain><b>31</b><i>m</i><small>Woman</small></p>
+  <p class="tag h" data-el="tag-man" data-plain><b>21</b><i>m</i><small>Man</small></p>
+  <p class="tag c" data-el="tag-cheetah" data-plain><b>0</b><i>m</i><small>Cheetah</small></p>
+  <div class="flash"></div>
+</div>
+<script>
+RM.scene('scene-001', (s) => {
+  const { tl, D } = s
+  const { lerp, clamp, smooth } = s.util
+  const PI = Math.PI; const DEG = 180 / PI
+  const ease = (a, b, t) => { const q = clamp((t - a) / (b - a), 0, 1); return q * q * (3 - 2 * q) }
+  // ---- the times are true, and nothing is sped up ----------------------------------------------------
+  const GO = 0.12 // the second at which the cheetah starts
+  const HEAD = { man: 3.5, woman: 4.3 } // seconds they may start earlier
+  // Seconds at 0, 10, 20 … 100 m in the 9.58 of Berlin 2009, with 0.146 of reaction.
+  const SPLIT = [0.146, 1.89, 2.88, 3.78, 4.64, 5.47, 6.29, 7.1, 7.92, 8.75, 9.58]
+  const runner = (k) => { const T = SPLIT.map((v) => v * k); const V = T.map((v, i) => (i === 0 ? 0 : 20 / ((T[Math.min(10, i + 1)] - T[i - 1]) * (i === 10 ? 2 : 1)))); return (t) => {
+    if (t <= T[0]) return 0
+    if (t >= T[10]) { const u = t - T[10]; return 100 + V[10] * u - 2.2 * u * u }
+    let i = 0; while (T[i + 1] < t) i++
+    const h = T[i + 1] - T[i]; const u = (t - T[i]) / h; const [a, b] = [i * 10, i * 10 + 10]
+    return (2 * u ** 3 - 3 * u * u + 1) * a + (u ** 3 - 2 * u * u + u) * h * V[i] + (3 * u * u - 2 * u ** 3) * b + (u ** 3 - u * u) * h * V[i + 1]
+  } }
+  const man = runner(1); const woman = runner(10.49 / 9.58)
+  // 5.95 s from a standing start, with 27.2 m/s (98 km/h) as the fastest that the radar saw.
+  const TOP = 27.2; let tau = 2.4; for (let i = 0; i < 40; i++) tau = (5.95 - 100 / TOP) / (1 - Math.exp(-5.95 / tau))
+  const cat = (t) => (t <= 0 ? 0 : t <= 5.95 ? TOP * (t - tau * (1 - Math.exp(-t / tau))) : 100 + (TOP * 0.91) * (t - 5.95) - 9 * (t - 5.95) ** 2)
+  const at = { man: (t) => man(t - GO + HEAD.man), woman: (t) => woman(t - GO + HEAD.woman), cat: (t) => cat(t - GO) }
+  const LINE = GO + 5.95; const STOP = LINE + 0.02 // the photograph
+  const CUT = 5.15 // from behind to the finish
+  const LANE = 1.3; const X = { woman: -LANE, man: 0, cat: LANE }
+
+  const m = s.model('.set', { light: 'day', blur: 0.1, camera: { look: [0.4, 0.4, -8], far: 15, turn: 8, up: 24, fov: 42 },
+    sun: { from: [-7, 8, 3], color: '#fff0d8', power: 2.05, soft: 0.05, reach: 14 }, world: { fill: 0.42, sky: '#dfe3ee', soil: '#9a5a44', back: ['#17513a', '#17513a'], contrast: 0.3, colour: 1.08, edges: 0.3, glow: 0.12 } })
+
+  // ---- the track -------------------------------------------------------------------------------------
+  m.ground({ w: 90, d: 220, y: -0.12, z: -60, color: '#1b5f41' })
+  for (let i = 0; i < 17; i += 2) for (const q of [-1, 1]) m.box({ w: 30, h: 0.02, d: 10, x: q * (LANE * 2.5 + 15.4), y: -0.02, z: 15 - i * 10, color: '#22704c', round: 0, shadow: false, wide: true })
+  const track = m.box({ w: LANE * 5 + 0.1, h: 0.1, d: 170, y: -0.1, z: -60, color: '#b5341d', stuff: 'concrete', round: 0, name: 'track', shadow: false })
+  void track
+  for (let i = -2.5; i <= 2.5; i++) m.box({ w: 0.055, h: 0.006, d: 170, x: i * LANE, y: 0.001, z: -60, color: '#f6efe2', round: 0, shadow: false })
+  const flat = (o) => m.card(Object.assign({ tip: -90, stuff: 'paint', rough: 0.9, clear: 0.98, shadow: false, y: 0.012 }, o))
+  const word = (g, w, h, text, color, size, wide = '78%', y = 0.5) => { g.fillStyle = color; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fontStretch = 'normal'; g.font = `900 ${size}px "Reel Wide"`; try { g.fontStretch = wide === '78%' ? 'condensed' : 'normal' } catch (e) { void e } g.fillText(text, w / 2, h * y) }
+  // Every ten metres a line across and its number beside the lanes.
+  for (let d = 10; d <= 90; d += 10) {
+    for (const i of [-1, 1]) flat({ w: 1.3, h: 1.5, x: i * LANE * 2, z: -d + 1.55, sharp: 0.5, paint: (g, w, h) => word(g, w, h, String(d), '#f6efe2', h * 0.62) })
+    for (const i of [-1, 1]) m.box({ w: LANE, h: 0.006, d: 0.07, x: i * LANE * 2, y: 0.001, z: -d, color: '#f6efe2', round: 0, shadow: false })
+  }
+  m.box({ w: LANE * 5, h: 0.007, d: 0.09, y: 0.002, z: 0, color: '#ffffff', round: 0, shadow: false })
+  // The line that counts.
+  flat({ w: LANE * 5, h: 1.0, z: -100, y: 0.016, sharp: 0.9, name: 'line', paint: (g, w, h) => { const n = 30; const c = w / n; for (let i = 0; i < n; i++) for (let j = 0; j < 4; j++) { g.fillStyle = (i + j) % 2 ? '#15110f' : '#ffffff'; g.fillRect(i * c, (j * h) / 4, c + 1, h / 4 + 1) } } })
+
+  // ---- the bars: each lane fills behind its runner ----------------------------------------------------
+  const COLOR = { woman: '#1446c4', man: '#d6d0c0', cat: '#e59a00' }
+  const bar = {}
+  for (const k of ['woman', 'man', 'cat']) bar[k] = m.box({ w: LANE - 0.1, h: 0.01, d: 1, x: X[k], y: 0.003, color: COLOR[k], round: 0, shadow: false, stuff: 'paint', rough: 0.8, name: `bar-${k}` })
+  // How much earlier they were allowed to start, painted where they started.
+  const early = (x, n, color) => flat({ w: LANE - 0.1, h: 5.4, x, z: -0.5, y: 0.02, paint: (g, w, h) => { g.save(); g.scale(1, 2.3); const v = h / 2.3; word(g, w, v, n, color, w * 0.5, '78%', 0.32); word(g, w, v, 'seconds', color, w * 0.21, '78%', 0.56); word(g, w, v, 'earlier', color, w * 0.21, '78%', 0.7); g.restore() } })
+  early(X.woman, '4.3', '#ffffff'); early(X.man, '3.5', '#a52d18')
+
+  // Behind the line, to be read by the finish camera: the seconds of each for the whole 100 metres.
+  for (const [i, [k, n]] of [['cat', '5.95'], ['man', '9.58'], ['woman', '10.49']].entries()) {
+    const c = flat({ w: LANE - 0.08, h: 1.7, x: X[k], z: -102.95, turn: 180, y: 0.02, clear: 0, name: `time-${k}`, paint: (g, w, h) => { g.save(); g.scale(1, 1.5); word(g, w, h / 1.5, n, k === 'cat' ? '#ffcf2a' : '#fff8ea', w * (n.length > 4 ? 0.315 : 0.385), '78%', 0.42); word(g, w, h / 1.5, 'seconds', k === 'cat' ? '#ffcf2a' : '#fff8ea', w * 0.17, '78%', 0.78); g.restore() } })
+    tl.to(c, { clear: 0.98, duration: 0.1, ease: 'none' }, STOP + 0.14 + i * 0.13)
+  }
+
+  // ---- people, with a sprinter's stride of 2.44 m ------------------------------------------------------
+  const folk = {}
+  const wrap = (a) => { a %= 2 * PI; return a > PI ? a - 2 * PI : a < -PI ? a + 2 * PI : a }
+  m.each((now) => {
+    const t = Math.min(now, STOP)
+    for (const [k, long] of [['man', 2.44], ['woman', 2.12]]) {
+      const p = folk[k]; if (!p) continue; const st = p.state; const d = at[k](t); const f = (d / (long * 2)) * 2 * PI + (k === 'man' ? 0 : 2)
+      st.z = -d; st.turn = 180; st.lean = 9
+      for (const [q, o] of [['R', 0], ['L', PI]]) { const a = f + o; st[`leg${q}0`] = 26 + 54 * Math.cos(a); st[`leg${q}1`] = 14 + 98 * Math.exp(-((wrap(a - 1.62 * PI) / 0.95) ** 2)); const b = a + PI; st[`arm${q}0`] = -8 + 52 * Math.cos(b); st[`arm${q}1`] = 92 + 14 * Math.cos(b); st[`out${q}`] = 9 }
+      st.twist = -9 * Math.cos(f); st.lift = 0.07 * Math.max(0, Math.cos(2 * f - 0.5)); st.nod = 2
+    }
+  })
+  for (const k of ['man', 'woman']) {
+    const p = m.person(k, { x: X[k], z: -at[k](0), turn: 180 }); folk[k] = p; const q = k === 'man' ? 1.95 / 1.72 : 1.7 / 1.72
+    m.turned({ in: p.chest, profile: [[0.02, -0.15], [0.165, -0.14], [0.178, -0.02], [0.165, 0.07], [0.1, 0.08]].map((v) => v.map((n) => +(n * q).toFixed(4))), crease: 89, sz: 0.86, sx: 1.12, color: k === 'man' ? '#17233f' : '#173a9c', stuff: 'cloth' })
+  }
+
+  // Short hair, and a long plait that flies behind her.
+  const R = { man: 0.135 * 1.95 / 1.72, woman: 0.135 * 1.7 / 1.72 }
+  for (const k of ['man', 'woman']) m.ball({ in: folk[k].head, r: R[k] * 0.98, y: R[k] * 1.22, z: -R[k] * 0.16, sx: 0.93, sy: 1.02, sz: 0.98, color: '#17100d', stuff: 'cloth' })
+  const plait = Array.from({ length: 7 }, (_, i) => m.ball({ in: folk.woman.head, r: 0.062 - i * 0.005, sz: 1.3, color: '#17100d', stuff: 'cloth', sides: 14 }))
+  m.each((now) => { const t = Math.min(now, STOP); plait.forEach((n, i) => { n.z = -R.woman * 1.0 - i * 0.066; n.y = R.woman * 1.25 - i * 0.022 + Math.sin(t * 17 - i * 0.8) * 0.011 * i; n.x = Math.sin(t * 9 - i * 0.6) * 0.012 * i }) })
+
+  // ---- the cheetah --------------------------------------------------------------------------------------
+  const FUR = '#e2a24c'; const PALE = '#f6e6c8'; const INK = '#1d1410'
+  const beast = m.group({ x: X.cat, turn: 180, name: 'cheetah' })
+  const spots = (seed, n, size) => (g, w, h) => {
+    const r = s.util.mulberry(seed); g.fillStyle = FUR; g.fillRect(0, 0, w, h)
+    const b = g.createLinearGradient(0, 0, w, 0); for (const [o, c] of [[0, PALE], [0.13, PALE], [0.24, 'rgba(246,230,200,0)'], [0.76, 'rgba(246,230,200,0)'], [0.87, PALE], [1, PALE]]) b.addColorStop(o, c); g.fillStyle = b; g.fillRect(0, 0, w, h)
+    g.fillStyle = INK; const done = []
+    for (let i = 0; i < n * 30 && done.length < n; i++) { const [u, v] = [0.14 + r() * 0.72, 0.1 + r() * 0.8]; const sq = Math.max(0.35, Math.sin(v * PI)); if (done.some(([a, c]) => Math.hypot((a - u) * 2 * sq, c - v) < size * 2.5)) continue; done.push([u, v]); g.beginPath(); g.ellipse(u * w, v * h, (size * h) / sq, size * h * (0.9 + r() * 0.4), r() * 3, 0, 7); g.fill() }
+  }
+  const lump = (o, seed, n, size) => { const g = m.globe({ in: o.in, y: o.y, z: o.z, tip: 90 + (o.tip || 0), r: 0.5, sharp: 768, paint: spots(seed, n, size) }); [g.sx, g.sy, g.sz] = [o.w, o.l, o.h]; g.ball.rough = 0.8; return g }
+  const front = m.group({ in: beast }); const back = m.group({ in: beast })
+  lump({ in: front, l: 0.72, w: 0.27, h: 0.37, y: -0.02, z: 0.1 }, 3, 90, 0.03)
+  lump({ in: back, l: 0.78, w: 0.21, h: 0.27, y: 0.02, z: 0.04 }, 7, 90, 0.03)
+  lump({ in: back, l: 0.46, w: 0.26, h: 0.33, y: 0, z: -0.14 }, 11, 60, 0.036)
+  const neck = m.group({ in: front, y: 0.06, z: 0.36 })
+  const nape = m.bar({ in: neck, r: 0.105, r2: 0.075, h: 0.24, y: 0, tip: 58, color: FUR, rough: 0.8 }); void nape
+  const head = m.group({ in: neck, y: 0.17, z: 0.27 })
+  m.ball({ in: head, r: 0.1, sx: 0.95, sy: 0.92, sz: 1.1, color: FUR, rough: 0.8 })
+  m.ball({ in: head, r: 0.062, y: -0.03, z: 0.09, sx: 1.05, sy: 0.8, sz: 1.05, color: PALE, rough: 0.8 })
+  m.ball({ in: head, r: 0.022, y: -0.005, z: 0.153, sx: 1.2, color: INK })
+  for (const i of [-1, 1]) {
+    m.ball({ in: head, r: 0.036, x: i * 0.065, y: 0.085, z: -0.02, sz: 0.5, color: INK }); m.ball({ in: head, r: 0.028, x: i * 0.062, y: 0.082, z: -0.005, sz: 0.5, color: PALE })
+    m.ball({ in: head, r: 0.02, x: i * 0.045, y: 0.025, z: 0.09, color: '#f0b429', rough: 0.2 }); m.ball({ in: head, r: 0.012, x: i * 0.047, y: 0.026, z: 0.105, color: '#0c0806', rough: 0.1 })
+    m.tube({ in: head, points: [[i * 0.034, 0.012, 0.105], [i * 0.04, -0.02, 0.125], [i * 0.046, -0.05, 0.12]], r: 0.007, color: INK, sides: 8 })
+    for (let j = 0; j < 4; j++) m.ball({ in: neck, r: 0.016, x: i * (0.07 - j * 0.004), y: 0.05 + j * 0.035, z: -0.02 + j * 0.055, color: INK, sides: 8 })
+  }
+  // Tail: rings, thrown about as a rudder.
+  const tail = Array.from({ length: 9 }, (_, i) => m.bar({ in: beast, r: 0.034 - i * 0.001, r2: 0.033 - i * 0.001, h: 0.09, color: i === 8 ? PALE : i > 3 && i % 2 ? INK : FUR, rough: 0.85, sides: 12 }))
+  const leg = (fore, side) => ({ fore, side, a: m.bar({ in: beast, r: fore ? 0.06 : 0.088, r2: fore ? 0.042 : 0.046, h: 1, color: FUR, rough: 0.8 }), b: m.bar({ in: beast, r: 0.04, r2: 0.027, h: 1, color: FUR, rough: 0.8 }), c: m.bar({ in: beast, r: 0.027, r2: 0.025, h: 1, color: PALE, rough: 0.8 }), p: m.ball({ in: beast, r: 0.042, sy: 0.6, sz: 1.35, color: PALE, rough: 0.8 }), dots: Array.from({ length: 5 }, () => m.ball({ in: beast, r: 0.017, color: INK, sides: 8 })) })
+  const legs = [leg(true, -1), leg(true, 1), leg(false, -1), leg(false, 1)]
+  const bone = (n, a, b) => { [n.x, n.y, n.z] = a; const d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]]; const l = Math.hypot(...d); n.sy = l; n.tip = Math.atan2(d[2], d[1]) * DEG }
+  // Strides per second grow with the speed: about 2.4 at the start, 3.6 at the end.
+  const beat = (t) => { let f = 0; const u = Math.max(0, t - GO); const n = 40; for (let i = 0; i < n; i++) { const v = 1 - Math.exp(-((i + 0.5) / n) * u / tau); f += (2.5 + 1.2 * v) * (u / n) } return f }
+  m.each((now) => {
+    const t = Math.min(now, STOP); const go = ease(GO - 0.1, GO + 0.3, t); const f = (beat(t) - beat(STOP)) * 2 * PI - 0.12; const c = Math.cos(f); const wait = 1 - go
+    beast.z = -at.cat(t) - 0.62 * 0
+    // Stretched at c = 1, folded under itself at c = -1.
+    const y = lerp(0.52, 0.6 + 0.05 * Math.sin(f * 2 + 0.6), go); beast.y = 0
+    const bend = lerp(-6, 4 + 17 * -c, go) // back arches when the legs meet
+    Object.assign(front, { y: y + lerp(-0.1, 0.0, go), z: 0.2 - bend * 0.0016, tip: lerp(4, bend * 0.9 + 2, go) }); Object.assign(back, { y: y + 0.02, z: -0.2 + bend * 0.0016, tip: lerp(4, -bend * 1.05, go) })
+    neck.tip = -front.tip * 0.75 + lerp(-14, 4, go); head.tip = lerp(8, -4, go)
+    for (const l of legs) {
+      const h = m.where(l.fore ? front : back, l.fore ? [l.side * 0.1, -0.06, 0.18] : [l.side * 0.095, -0.03, -0.18]); const q = m.where(beast, [0, 0, 0])
+      const hip = [-(h[0] - q[0]), h[1], -(h[2] - q[2])]
+      const o = f + (l.fore ? (l.side > 0 ? 0.25 : -0.2) : PI + (l.side > 0 ? -0.22 : 0.2)); const cc = Math.cos(o); const up = Math.max(0, -Math.sin(o)) // moving forward
+      // Angles in degrees, 0 hangs down, forward is positive.
+      const run = l.fore ? [8 + 62 * cc, 78 * up + 10, 30 * up - 10] : [6 + 58 * cc, -(62 * up + 22), 40 + 30 * up]
+      const still = l.fore ? [l.side > 0 ? 24 : 2, l.side > 0 ? 26 : 16, 4] : [l.side > 0 ? 44 : 30, l.side > 0 ? 88 : 70, l.side > 0 ? 66 : 58]
+      if (!l.fore) still[1] = -still[1]
+      const [a, b, d] = run.map((v, i) => lerp(still[i], v, go) / DEG)
+      const [l1, l2, l3] = l.fore ? [0.27, 0.27, 0.1] : [0.29, 0.29, 0.19]
+      // Front: the wrist folds back. Behind: the knee bends forward, the heel back.
+      const a2 = l.fore ? a - b : a + b; const a3 = l.fore ? a2 - d : a2 + d
+      const down = (p, g, len) => [p[0], p[1] - Math.cos(g) * len, p[2] + Math.sin(g) * len]
+      const k1 = down(hip, a, l1); const k2 = down(k1, a2, l2); const k3 = down(k2, a3, l3)
+      const lift = Math.max(0, 0.03 - k3[1]); if (lift) { k3[1] += lift; k2[1] += lift * 0.7; k1[1] += lift * 0.3 }
+      bone(l.a, hip, k1); bone(l.b, k1, k2); bone(l.c, k2, k3); Object.assign(l.p, { x: k3[0], y: k3[1] - 0.005, z: k3[2] + 0.03, tip: clamp(-a3 * DEG * 0.4, -40, 60) })
+      l.dots.forEach((n, i) => { const u = 0.15 + (i % 3) * 0.3; const [p, r] = i < 3 ? [hip, k1] : [k1, k2]; [n.x, n.y, n.z] = p.map((v, j) => lerp(v, r[j], u)); n.x += l.side * (i < 3 ? (l.fore ? 0.05 : 0.07) - u * 0.02 : 0.03) })
+    }
+    let p = (() => { const h = m.where(back, [0, 0.07, -0.34]); const q = m.where(beast, [0, 0, 0]); return [-(h[0] - q[0]), h[1], -(h[2] - q[2])] })()
+    let g = lerp(150, 104 + 14 * Math.sin(f - 0.8), go)
+    tail.forEach((n, i) => { [n.x, n.y, n.z] = p; const side = go * 14 * Math.sin(t * 5 + i * 0.35) + wait * 10 * Math.sin(t * 7 + i * 0.5); n.tip = 180 + g; n.lean = 0; const L = 0.085; const e = m.where({ x: p[0], y: p[1], z: p[2], turn: side, tip: -g, lean: 0, grow: 1, sx: 1, sy: 1, sz: 1 }, [0, L, 0]); n.turn = side; n.tip = -g; p = e; g += lerp(-9, i < 4 ? 3 : -9, go) })
+  })
+
+  // ---- bars, camera, numbers ----------------------------------------------------------------------------
+  const hold = {}
+  const tags = { woman: s.$('.tag.w'), man: s.$('.tag.h'), cat: s.$('.tag.c') }
+  m.each((now) => {
+    const t = Math.min(now, STOP); const p = { woman: at.woman(t), man: at.man(t), cat: at.cat(t) }
+    for (const k of Object.keys(bar)) { const e = Math.max(0.01, p[k] - (k === 'cat' ? 0.35 : 0)); bar[k].sz = e; bar[k].z = -e / 2 }
+    // Behind the cheetah and along with it. Then one cut, to the other side of the line.
+    if (now < CUT) {
+      const chase = ease(0.1, 2.4, now); const z = p.cat + lerp(2.7, 3.1, chase)
+      Object.assign(m.cam, { lx: lerp(0.05, 0.1, chase), ly: 0.4, lz: -z, far: lerp(17.4, 20, chase), turn: lerp(7, 5, chase), up: lerp(16.8, 16.4, chase), fov: 33, focus: 0 })
+      m.sun.around = [0, 0, -(p.cat + p.man) / 2]; m.sun.reach = Math.max(9, (p.man - p.cat) / 2 + 6)
+    } else {
+      const go = (now - CUT) / (D - CUT)
+      Object.assign(m.cam, { lx: lerp(0.45, -0.3, ease(0, 0.8, go)), ly: 0.6, lz: -lerp(96.6, 100.7, ease(0, 0.6, go)), far: lerp(16, 13.7, ease(0, 1, go)), turn: lerp(170, 162, ease(0.2, 1, go)), up: lerp(24, 19, go), fov: 31, focus: 0 })
+      m.sun.around = [0, 0, -95]; m.sun.reach = 12
+    }
+    for (const [i, k] of ['cat', 'man', 'woman'].entries()) {
+      const n = tags[k]; const px = m.project([X[k], 1, -p[k]])[2]; void i
+      const size = clamp(px * 0.62, 66, 112); n.style.fontSize = `${size.toFixed(1)}px`; if (hold[k]) { hold[k].dy = -size * 1.62; hold[k].dx = -220 + { woman: -42, man: 42, cat: now < CUT ? 44 * (1 - ease(0.8, 1.6, now)) : 0 }[k] * (now < CUT ? 1 : -0.6) }
+      n.firstChild.textContent = String(Math.floor(p[k]))
+    }
+  })
+  const high = { woman: 1.78, man: 2.05, cat: 0.98 }
+  for (const k of Object.keys(tags)) { hold[k] = m.pin(tags[k], (t) => [X[k], high[k], -at[k](Math.min(t, STOP))], { dx: -220, dy: -150 }) }
+  void smooth
+  s.hit('claws bite into the track, the cheetah starts', GO)
+  s.hit('a gallop comes up from behind', CUT + 0.1)
+  s.hit('the shutter of the finish camera, everything stands still', STOP)
+  tl.fromTo('.flash', { opacity: 0 }, { opacity: 0.75, duration: 0.03, ease: 'none' }, STOP - 0.02); tl.to('.flash', { opacity: 0, duration: 0.3, ease: 'power2.out' }, STOP + 0.03)
+  s.check('the cheetah is still in the start, both people are far ahead', 0.1)
+  s.check('the cheetah crosses the line first, just ahead of the man', STOP + 0.5)
+})
+</script>
