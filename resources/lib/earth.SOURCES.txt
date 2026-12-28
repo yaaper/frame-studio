@@ -1,0 +1,5 @@
+The coasts, lakes, rivers and places in earth.js come from Natural Earth 5.2.0-pre at 1:10 million (https://www.naturalearthdata.com), which is in the public domain.
+They were thinned to about half a kilometre, joined where the date changes, and packed by scripts/make-atlas.mjs.
+
+Files used, from https://github.com/nvkelso/natural-earth-vector (geojson): ne_10m_land, ne_10m_minor_islands, ne_10m_lakes,
+ne_10m_rivers_lake_centerlines, ne_10m_populated_places_simple. Borders were left out on purpose.

@@ -16,7 +16,7 @@ description: The Paper theatre look. A small stage of cut coloured paper, jointe
 
 **People** are `look: "paper"`: long limbs, long faces, brass pins. Tell them apart by silhouette first: hat, coat, height, posture. They act with the whole body, and with small turns of the head and the eyelids. Two people do something with their hands between them. For a close-up, or when there is a reference drawing in parts, copy its groups and make a `s.puppet` of them.
 
-**Movement.** Call `s.step(12)`: every drawing holds for a twelfth of a second. Moves are short and then rest. A set may change in view: a piece slides in from the side, swings down on its pin, drops on a thread and trembles. Do that once or twice in a film, when the story jumps, and never at the first frame.
+**Movement.** Call `s.step(12)`: every drawing holds for a twelfth of a second, and only the camera glides. Moves are short and then rest. A set may change in view: a piece slides in from the side, swings down on its pin, drops on a thread and trembles. Do that once or twice in a film, when the story jumps, and never at the first frame.
 
 **Camera.** `s.camera` along the layers, slow, 20 to 90 px, zoom 1 to 1.18. Depth is what makes it a theatre, so let one near piece pass.
 

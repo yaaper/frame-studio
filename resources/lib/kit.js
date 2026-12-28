@@ -584,7 +584,7 @@
           onFrame: (fn) => frame.push(fn),
           /** Runs after every onFrame, so it sees where figures ended up. */
           onLate: (fn) => late.push(fn),
-          /** Hold each drawing: 12 looks drawn by hand, 8 looks rough. */
+          /** Hold each drawing: 12 looks drawn by hand, 8 looks rough. The camera is no drawing and goes on moving in between. */
           step: (fps) => { ctx.held = fps; return ctx },
           figure: (parent, who, opt) => makeFigure(ctx, parent, who, opt || {}),
           svg,
@@ -659,17 +659,18 @@
         const speed = cfg.fit === 'hold' ? 1 : (last - first) / slot
         /** t is seconds since the scene appeared on the timeline. */
         const seek = (t) => {
-          let local = clamp(first + t * speed, first, last)
+          const now = clamp(first + t * speed, first, last)
           // Entrances set by hand are timed from the start of the whole scene.
           const since = first ? t + first / speed : t
-          // Drawn frames: the picture holds for a beat, like animation shot by hand.
-          if (ctx.held) local = Math.floor(local * ctx.held + 1e-4) / ctx.held
+          // Drawn frames: the picture holds for a beat, like animation shot by hand. Only the camera takes no part in it.
+          const local = ctx.held ? Math.floor(now * ctx.held + 1e-4) / ctx.held : now
           tl.seek(local)
+          if (local !== now) tl.seek(now, cam)
           for (const [w, fn, at, dur, ease, from] of presets) fn(w, ease(clamp((since - at) / dur)), from)
           for (const fn of frame) fn(local)
           for (const fn of late) fn(local)
-          const sx = cam.shake ? jit(Math.floor(local * 24), 3) * cam.shake : 0
-          const sy = cam.shake ? jit(Math.floor(local * 24), 9) * cam.shake : 0
+          const sx = cam.shake ? jit(Math.floor(now * 24), 3) * cam.shake : 0
+          const sy = cam.shake ? jit(Math.floor(now * 24), 9) * cam.shake : 0
           for (const l of layers) {
             const k = parseFloat(l.dataset.depth)
             const z = 1 + (cam.zoom - 1) * k

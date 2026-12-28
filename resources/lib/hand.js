@@ -122,8 +122,11 @@
       const [ha, hg] = hs === true || hs === '' ? [52, T.gap] : String(hs || '').split(/[ ,]+/).map(Number)
       const makes = Array.from({ length: T.redraw ? 3 : 1 }, (_, k) => ({ ink: runs.map((r, m) => goOver(r.pts, T, seed + m * 17 + k * 4001, r.closed)).join(''), lines: lines ? hatch(runs.map((r) => r.pts), ha, hg || T.gap, seed + k * 13, T.wander) : '' }))
       node.replaceWith(g)
+      // No stroke of the shading is longer than the shape is wide from corner to corner.
+      const [xs, ys] = [0, 1].map((k) => runs.flatMap((r) => r.pts.map((p) => p[k]))); const reach = (l) => l.reduce((m, v) => Math.max(m, v), -Infinity) - l.reduce((m, v) => Math.min(m, v), Infinity)
+      const across = lines ? Math.ceil(Math.hypot(reach(xs), reach(ys)) * 1.05) : 0
       const longest = Math.max(...runs.map((r) => r.pts.reduce((l, p, j) => l + (j ? Math.hypot(p[0] - r.pts[j - 1][0], p[1] - r.pts[j - 1][1]) : 0), 0))) * 1.16 + 30
-      return { g, under, lines, ink, makes, seed, runs, longest, now: -1 }
+      return { g, under, lines, ink, makes, seed, runs, longest, across, now: -1 }
     })
     const show = (e, k) => { if (e.now === k) return; e.now = k; if (e.ink) e.ink.setAttribute('d', e.makes[k].ink); if (e.lines) e.lines.setAttribute('d', e.makes[k].lines) }
     drawn.forEach((e) => show(e, 0))
@@ -136,7 +139,7 @@
       drawn.forEach((e, i) => {
         const t0 = opt.at + i * each
         if (e.ink) { e.ink.style.strokeDasharray = `${e.longest} ${e.longest}`; tl.fromTo(e.ink, { strokeDashoffset: e.longest }, { strokeDashoffset: 0, duration: dur, ease: 'power1.inOut' }, t0); tl.fromTo(e.ink, { opacity: 0 }, { opacity: T.opacity, duration: 0.01 }, t0) }
-        if (e.lines) { const l = 1400; e.lines.style.strokeDasharray = `${l} ${l}`; tl.fromTo(e.lines, { strokeDashoffset: l, opacity: 0 }, { strokeDashoffset: 0, opacity: 0.62, duration: dur * 0.9, ease: 'power1.in' }, t0 + dur * 0.55) }
+        if (e.lines) { const l = Math.max(1400, e.across); e.lines.style.strokeDasharray = `${l} ${l}`; tl.fromTo(e.lines, { strokeDashoffset: l, opacity: 0 }, { strokeDashoffset: 0, opacity: 0.62, duration: dur * 0.9, ease: 'power1.in' }, t0 + dur * 0.55) }
         if (e.under) tl.fromTo(e.under, { opacity: 0 }, { opacity: 1, duration: dur * 0.4, ease: 'none' }, t0 + dur * 0.35)
       })
       if (opt.tip) tipOver(ctx, drawn, opt, each, dur)

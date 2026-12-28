@@ -1069,6 +1069,16 @@ License of the complete work: You may use GeneralUser GS without restriction for
 License of contained samples: GeneralUser GS inherits the usage rights of the samples contained within, all of which allow full use in music production, including the ability to make profit from musical recordings created with GeneralUser GS. Many of the samples are original, but some were taken from other banks freely (and legally) available on the Internet from various SoundFont websites. Because GeneralUser GS originated as a personal project with no intention for publication, its author cannot be completely sure where all of the samples originated.
 ```
 
+## Map data in `resources/lib/earth.js`
+
+```
+The coasts, lakes, rivers and places in earth.js come from Natural Earth 5.2.0-pre at 1:10 million (https://www.naturalearthdata.com), which is in the public domain.
+They were thinned to about half a kilometre, joined where the date changes, and packed by scripts/make-atlas.mjs.
+
+Files used, from https://github.com/nvkelso/natural-earth-vector (geojson): ne_10m_land, ne_10m_minor_islands, ne_10m_lakes,
+ne_10m_rivers_lake_centerlines, ne_10m_populated_places_simple. Borders were left out on purpose.
+```
+
 ## adler2 2.0.1, anyhow 1.0.105, async-channel 2.5.0, async-executor 1.14.1, async-io 2.7.0, async-lock 3.5.0, async-process 2.6.0, async-recursion 1.2.0, async-signal 0.2.15, async-task 4.8.0, async-trait 0.1.92, atomic-waker 1.1.2, blocking 1.7.0, camino 1.2.6, cargo_metadata 0.19.2, cargo-platform 0.1.9, concurrent-queue 2.5.0, displaydoc 0.2.7, dtoa 1.0.11, dyn-clone 1.0.20, endi 1.1.1, erased-serde 0.4.12, event-listener 5.4.2, event-listener-strategy 0.5.4, fastrand 2.5.0, futures-lite 2.7.0, itoa 1.0.19, linux-raw-sys 0.12.1, once_cell 1.21.4, ordered-stream 0.2.1, parking 2.2.1, pin-project-lite 0.2.19, piper 0.2.5, polling 3.12.0, proc-macro-crate 1.3.1, proc-macro-crate 2.0.2, proc-macro-crate 3.5.0, proc-macro2 1.0.107, quote 1.0.47, rustc-hash 2.1.5, rustix 1.1.7, semver 1.0.28, serde 1.0.230, serde_core 1.0.230, serde_derive 1.0.230, serde_derive_internals 0.29.1, serde_json 1.0.157, serde_repr 0.1.21, serde-untagged 0.1.9, servo_arc 0.4.3, syn 1.0.109, syn 2.0.119, syn 3.0.10, thiserror 1.0.69, thiserror 2.0.24, thiserror-impl 1.0.69, thiserror-impl 2.0.24, typeid 1.0.3, x11 2.21.0, x11-dl 2.21.0, zmij 1.0.23, zvariant_utils 4.2.0
 
 ```

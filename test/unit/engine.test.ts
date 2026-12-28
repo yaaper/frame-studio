@@ -14,4 +14,12 @@ describe('engine', () => {
     expect(run([...ts].reverse())).toEqual(a)
     expect(run([3.1, 0.3, 2.6, 0, 4, 0.9, 2.2, 1.7])).toEqual(a)
   })
+  it('moves one thing on by itself, as the camera does while drawings are held', () => {
+    const [cam, box] = [{ x: 0 }, { x: 0 }]
+    const tl = new Timeline(null); tl.to(cam, { x: 10, duration: 1, ease: 'none' }, 0); tl.to(box, { x: 10, duration: 1, ease: 'none' }, 0)
+    tl.seek(0.5); tl.seek(0.55, cam)
+    expect([cam.x, box.x]).toEqual([5.5, 5])
+    tl.seek(0.5); expect(cam.x).toBe(5)
+    expect(() => tl.seek(0.5, {})).not.toThrow()
+  })
 })

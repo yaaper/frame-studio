@@ -52,6 +52,10 @@ Nothing in a scene makes a sound by itself. Mark every moment where something wo
 
 A thing, a room or a drawn person that several scenes show lies in `parts/` and comes in with `s.place` or `look: 'drawn'`, see reel:shared-drawings. Do not draw it again.
 
+## Maps
+
+A real map of any place comes from `s.atlas`, see reel:maps. Never draw a coast or a country from memory.
+
 ## Editable elements
 
 Give the 3 to 8 things a person would want to change a `data-el="short-id"`, and list them in `scene.json`. Figures made with `s.figure` register themselves under their cast name.

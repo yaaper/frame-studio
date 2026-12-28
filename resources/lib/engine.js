@@ -274,9 +274,11 @@
       if (p === 1) return s.b
       return s.mix(s.ease(p), tr)
     }
-    seek(t) {
+    /** Sets every value for a moment. With `only`, just those of one target. */
+    seek(t, only) {
       if (!this.ready) this.prepare()
-      for (const byKey of this.tracks.values()) {
+      const all = only ? [this.tracks.get(only)].filter(Boolean) : this.tracks.values()
+      for (const byKey of all) {
         let moved = null
         for (const tr of byKey.values()) {
           let cur = null

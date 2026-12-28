@@ -74,7 +74,7 @@ Use either `words` or `split` on an element, once.
 - `s.flicker('.lamp', { at, dur, low })`.
 - `s.util.jit(a, b)` stable noise from -1 to 1. Also `lerp`, `clamp`, `smooth`.
 
-- `s.step(12)` holds every drawing in the scene for 1/12 s, so it moves like drawings on paper. Call it once, first.
+- `s.step(12)` holds every drawing in the scene for 1/12 s, so it moves like drawings on paper. `s.camera` still moves smoothly. Call it once, first.
 
 ## Cartoon people
 
@@ -132,6 +132,10 @@ The world is one element called `world`. Figures, animals and things you `stand`
 - `s.strips('.rain', { count, color, angle, speed, length, width })` paper rain on a `<canvas class="wx rain">`. Clip the canvas to a window with `clip-path:path(…)`.
 - `const p = s.puppet('.stranger', { pins: { head: '312 240', 'arm-right': '420 380' } })` makes a puppet of a drawing in parts, such as a reference drawing: each part turns around its pin. `p.turn('arm-right', -35, { at, dur })`, `p.part('hat')` for the timeline.
 - `s.step(12)` for the whole scene.
+
+## Maps
+
+`const map = s.atlas('.map', { show: ['Portland, Oregon', 'Seattle'], as: 'paper' })` draws the real coasts of any part of the world in the look of the film. `map.route('.way', [places], { times })` leads a line from place to place, `way.carry('.plane')` moves a drawing along it, `map.at(place)`, `map.put('.name', place)`, `map.km(a, b)`. Load reel:maps before you use it.
 
 ## Scrapbook
 

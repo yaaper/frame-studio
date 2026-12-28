@@ -82,7 +82,7 @@
   }
 
   // ---- anything drawn as plain shapes -------------------------------------------------------
-  /** Turns plain SVG shapes into cut paper. On a shape: data-lift, how far it stands off the layer below. */
+  /** Turns plain SVG shapes into cut paper. On a shape: data-lift, how far it stands off the layer below, and data-step, how long one cut is. */
   function cut(ctx, q, opt = {}) {
     const roots = typeof q === 'string' ? ctx.$$(q) : [].concat(q)
     if (!roots.length) throw new Error(`Nothing to cut for ${q}`)
@@ -94,7 +94,7 @@
       let l = 0
       try { l = node.getTotalLength() } catch { return }
       if (!l) return
-      const step = clamp(l / 70, 7, 26)
+      const step = Number(from('data-step')) || clamp(l / 70, 7, 26)
       const n = Math.max(6, Math.round(l / step)); const pts = []
       const d0 = node.getAttribute('d')
       const g = svg('g', { 'data-ready': 1 })

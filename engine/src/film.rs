@@ -107,6 +107,11 @@ pub fn uses(scene: &str, part: &str) -> bool { ['\'', '"', '`'].iter().any(|q| s
 pub fn shares(p: &Project, scene: &str, part: &str) -> bool {
     uses(scene, part) || p.direction.as_ref().and_then(|d| d.get("cast")).and_then(Value::as_object).is_some_and(|c| c.iter().any(|(who, x)| x.get("drawing").and_then(Value::as_str) == Some(part) && uses(scene, who)))
 }
+/// Whether a scene draws a map. The shapes of the world are a megabyte, so only films with a map carry them.
+pub fn maps(scene: &str) -> bool {
+    static CALL: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\batlas\s*\(").unwrap());
+    CALL.is_match(scene)
+}
 /// `?solo=scene-002` plays one scene, `?export` turns on frame marks.
 pub fn page(p: &Project, sources: &IndexMap<String, String>, quality: f64) -> String {
     let style = look(&p.brief.style);
@@ -143,7 +148,8 @@ pub fn page(p: &Project, sources: &IndexMap<String, String>, quality: f64) -> St
         .map(|(c, at)| { let mut v = json!({"id": c.id, "text": c.text.trim(), "start": at, "duration": c.duration}); if !c.at.is_empty() { v["at"] = json!(c.at) } v }).collect();
     // Only the shared drawings that a scene asks for. A film without any gets the same page as before there were any.
     let parts: Map<String, Value> = p.parts.iter().filter(|x| drawn.iter().any(|(_, _, t)| shares(p, t, &x.id))).filter_map(|x| std::fs::read_to_string(crate::store::at(&p.id, &x.file)).ok().map(|t| (x.id.clone(), Value::from(t)))).collect();
-    let extra = if parts.is_empty() { "" } else { "\n<script src=\"assets/lib/drawn.js\"></script>" };
+    let map = drawn.iter().any(|(_, _, t)| maps(t));
+    let extra: String = [(!parts.is_empty(), "drawn"), (map, "earth"), (map, "atlas")].iter().filter(|x| x.0).map(|x| format!("\n<script src=\"assets/lib/{}.js\"></script>", x.1)).collect();
     let mut film = json!({
         "width": p.width, "height": p.height, "fps": p.fps, "quality": quality, "duration": four(end), "order": order, "cast": p.direction.as_ref().and_then(|d| d.get("cast").cloned()).unwrap_or(json!({})), "fonts": used, "scenes": scenes, "layers": shown,
         "captionLook": cs.look, "captionAccent": cs.accent, "captionColor": cs.color, "captions": captions, "audio": mix_list(p)
@@ -243,5 +249,13 @@ mod tests {
         assert_eq!(l(&p), "somebody@1");
         let page = page(&p, &p.scenes.iter().map(|s| (s.id.clone(), "<div class=\"frame\"></div><script></script>".to_string())).collect(), 1.0);
         assert!(page.contains(r#""said":[["somebody",1]]"#));
+    }
+    #[test]
+    fn only_films_with_a_map_carry_the_world() {
+        let p = film();
+        let page = |script: &str| page(&p, &p.scenes.iter().map(|s| (s.id.clone(), format!("<div class=\"frame\"></div><script>{script}</script>"))).collect(), 1.0);
+        let with = page("RM.scene('x',(s)=>{ s.atlas('.map', { show: 'world' }) })");
+        assert!(with.find("lib/paper.js").unwrap() < with.find("lib/earth.js").unwrap() && with.find("lib/earth.js").unwrap() < with.find("lib/atlas.js").unwrap());
+        for none in ["[1].map((x) => x)", "const atlases = 3"] { assert!(!page(none).contains("lib/earth.js"), "{none}") }
     }
 }

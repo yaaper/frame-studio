@@ -16,6 +16,8 @@ Take them in from `/tmp/films/videos/Projects` with **All films → Bring in a f
 - [x] Lines redrawn by hand in pencil, chalk, marker and pen
 - [x] Paper theatre: cut-paper sets, jointed puppets, captions on paper slips
 - [x] Hands that reach the exact point they touch
+- [x] Held drawings with a camera that moves smoothly
+- [~] Real maps of any place in every look, with a route that follows the voice. Drawn and tested without Claude, not yet in a film that Claude made
 - [x] Music written for each film and played by a sampled band, or a track of your own
 - [x] Sounds built for each moment from real recordings
 - [x] Captions that light up the word being said, timed by the pauses of the recording, and date chips

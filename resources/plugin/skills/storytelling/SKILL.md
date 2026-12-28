@@ -31,6 +31,7 @@ Only when the person brought an idea. A finished script already has all this: ke
 ## The plan of a scene
 
 - **picture**: who does what, to which thing, where, and what that shows. Read it with the sound off and all words covered. If it is still clear, draw it. If not, find a thing that can carry it.
+- If the story turns on where something was, how far, or which way, plan that scene as a real map: reel:maps. One or two in a film.
 - **starts** and **ends**: the state of the frame. Who stands on which side, facing where, what is in which hand, what is open, broken, wet or gone. The end of one scene is the start of the next. What is gone stays gone until the story brings it back. A new place or a jump in time is shown: a door, a different light, a coat.
 - **beats**: two to four, with seconds. One action each, with a face and a framing. The last one leaves a picture that can be read in half a second.
 

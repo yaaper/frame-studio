@@ -83,6 +83,35 @@ fn shared_drawings_act_and_are_drawn_again_when_they_change() {
     std::fs::write(studio::stage::path(&id, "parts/ada.svg"), PERSON.replace("#a33", "#3a3")).unwrap();
     assert_ne!(was, studio::stage::mark_of(&id, "scene-001").unwrap().0);
 }
+/// The scene itself says what is wrong, and that comes back as an error or a warning.
+#[test]
+fn maps_are_drawn_in_every_look_and_the_camera_moves_between_held_drawings() {
+    let _one = ONE.lock().unwrap_or_else(|e| e.into_inner());
+    let h = home();
+    let id = bring("the-3-am-cringe-replay");
+    let p = store::project(&id).unwrap();
+    let look = |name: &str, scene: &str| { let seen = checks::inspect(&p, &p.scenes[0], scene, &h.join(name)); (seen.errors, seen.warnings.into_iter().filter(|w| w.contains("wrong:")).collect::<Vec<_>>()) };
+    let fine = (Vec::<String>::new(), Vec::<String>::new());
+    for way in ["plain", "paper", "ink", "pencil", "chalk", "marker", "pen"] {
+        let scene = r##"<style>.frame{background:#eee}</style><div class="frame"><svg class="wx" viewBox="0 0 1080 1920"><g class="m" data-depth="1"></g><g class="w" data-depth="1"></g><g class="p"><path d="M0 -20L40 0L0 20Z"/></g></svg></div><script>RM.scene("scene-001",(s)=>{
+            const m = s.atlas('.m', { show: ['Portland, Oregon', 'Seattle'], as: 'WAY', at: 0.1, dur: 1 }); const r = m.route('.w', ['Portland, Oregon', 'Seattle'], { times: [0.5, 2] }).carry('.p')
+            const far = (t, place) => { const q = s.$('.p').transform.baseVal.consolidate().matrix; const [x, y] = m.at(place); if (Math.hypot(q.e - x, q.f - y) > 2) throw new Error('wrong: at ' + t + ' it is not in ' + place) }
+            if (r.end !== 2 || m.km('Portland, Oregon', 'Seattle') !== 229) throw new Error('wrong: ' + r.end + ' ' + m.km('Portland, Oregon', 'Seattle'))
+            s.onLate((t) => { if (t < 0.4) far(t, 'Portland, Oregon'); if (t > 2.1) far(t, 'Seattle') }) })</script>"##.replace("WAY", way);
+        assert_eq!(look(way, &scene), fine, "{way}");
+    }
+    // Twelve drawings a second, and a camera that goes on in between. `cam` is where it stands, so it tells the real time.
+    let held = r##"<style>.frame{background:#eee}</style><div class="frame"><svg class="wx" viewBox="0 0 1080 1920"><g class="a" data-depth="1"><rect class="b" x="100" y="800" width="300" height="300"/></g></svg></div><script>RM.scene("scene-001",(s)=>{
+        s.step(12); s.camera({ x: 90 }, { at: 0, dur: s.D, ease: 'none' }); const o = { x: 0 }; s.tl.fromTo(o, { x: 0 }, { x: s.D, duration: s.D, ease: 'none' }, 0); s.tl.fromTo('.b', { x: 0 }, { x: 400, duration: s.D, ease: 'none' }, 0)
+        let between = 0
+        s.onFrame((t) => { const now = (s.cam.x / 90) * s.D; if (now > t + 0.01) between++
+            if (Math.abs(o.x - t) > 0.001 || Math.abs(t * 12 - Math.round(t * 12)) > 0.01) throw new Error('wrong: the drawing is not held at ' + t)
+            if (now < t - 0.001 || now > t + 1 / 12 + 0.001) throw new Error('wrong: the camera is at ' + now + ' and the drawing at ' + t)
+            if (t > s.D - 0.4 && !between) throw new Error('wrong: the camera is held as well') }) })</script>"##;
+    assert_eq!(look("held", held), fine);
+    let other = look("other", &held.replace("s.step(12);", "s.step(12); s.camera = (to, o) => s.tl.to(s.cam, { x: to.x, duration: o.dur / 2, ease: 'none' }, 0);"));
+    assert_ne!(other, fine, "a scene that throws in the middle has to be heard");
+}
 #[test]
 fn exports_the_right_frames_with_sound() {
     let _one = ONE.lock().unwrap_or_else(|e| e.into_inner());

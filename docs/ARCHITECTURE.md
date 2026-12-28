@@ -36,6 +36,8 @@ The window uses the page engine that comes with the system (WebKitGTK on Linux),
 
 Each scene is one HTML file: drawing, styles, and one call to `RM.scene(id, build)` that fills a timeline. Nothing in it runs on a clock. `seek(t)` sets every value for time `t`, so playing, scrubbing and exporting are the same operation and always give the same picture.
 
+A scene can hold its drawings, `s.step(12)`, so that they move like drawings on paper. The time of the timeline then goes in steps, and only the camera is set for the real moment (`seek(t, only)` in `engine.js`).
+
 - `resources/lib/engine.js`: timelines, easing, colour and path animation
 - `resources/lib/kit.js`: figures, props, light, weather and type, shared by all looks
 - `resources/lib/toon.js`: cartoon and stick people, their clothes and faces, and twelve animals
@@ -43,6 +45,7 @@ Each scene is one HTML file: drawing, styles, and one call to `RM.scene(id, buil
 - `resources/lib/hand.js`: pencil, chalk, marker and pen lines, paper and boards, about fifty small ready drawings
 - `resources/lib/scrap.js`: the evidence page with its route and camera, brush ink, printed dots, close-up portraits, hands and comic figures
 - `resources/lib/paper.js`: the paper theatre, cut layers, jointed puppets, lamp light
+- `resources/lib/atlas.js` and `earth.js`: real maps, and the coasts, lakes, rivers and places of the world. Only loaded for films that have a map
 - `resources/lib/drawn.js`: drawings that scenes share, and people drawn in parts who get a skeleton. Only loaded for films that have such drawings
 - `resources/lib/score.js`: what music and sounds are written with
 - `resources/lib/player.js`: puts scenes in order, adds transitions, captions, titles and hand edits, plays sound, answers the window
@@ -166,6 +169,18 @@ A picture itself never gets into the film: a scene that links to one is refused 
 A thing, a room or a person that several scenes show is drawn once, as `parts/<id>.svg` in Claude's folder. The app checks it like a reference drawing, keeps it in the film under the name of its content (`parts` in `project.json`), and puts it into the film page. A scene asks for it by name: `s.place('.things', 'suitcase', { … })`. So the thing stays the same thing, undo brings the old one back, and no scene holds a copy. When a drawing changes, every scene that shows it is tried out again. The drawing of a reference picture is a shared drawing from the start.
 
 A person drawn in parts becomes a figure with `look: 'drawn'`. The joints come from marks in the drawing, or are found by slicing the limbs across. Head and body move as a whole. Arms and legs are redrawn for every frame: each point of the outline follows the two bones next to it, so limbs bend without a seam. The near arm is drawn a second time over the body and fades in while it crosses the chest. All poses, the walk, `reach` and `hold` are those of the kit.
+
+## Maps (`atlas.js`, `earth.js`)
+
+`s.atlas` draws any part of the world as plain shapes and hands them to the scissors, the chalk, the pencil or the brush of the look, so a map needs no look of its own. A route follows the shortest way over the globe, reaches each place at its own second, and can carry a drawing.
+
+`earth.js` holds the shapes as text, 1.1 MB: 7,757 coasts, 1,092 lakes, 1,568 rivers and 7,342 places, exact to about half a kilometre. `scripts/make-atlas.mjs` packs it, and `earth.SOURCES.txt` says from what. `film.rs` adds both files to a film page only when a scene calls `atlas(`. The first map of a page takes about 0.4 s to work out, further ones about 0.05 s.
+
+- **Seen from above.** Up to about 10,000 km across, the map is an equal-area picture from straight above its middle. A coast that holds the point on the other side of the globe comes out inside out there. It is found by counting how often it goes round the middle, and the land is then filled around the picture. What is wider is shown flat
+- **No borders.** Many are disputed, and in some countries a wrong one is an offence. The skill tells Claude not to draw them either
+- **Places by name.** The largest place of a name is meant, unless a region or a country follows. A name that is not known stops the scene with the choices there are, so Claude never guesses
+
+`test/unit/atlas.test.ts` looks at known points of land and sea from 14 directions and at three widths. `engine/tests/drawing.rs` draws a map with every tool in the real page.
 
 ## Hand edits stay out of Claude's files
 
